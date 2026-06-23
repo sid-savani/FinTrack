@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "DEMOapp",
-    "slug": "DEMOapp",
+    "name": "FinTrack",
+    "slug": "FinTrack",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/applogo.png",

@@ -10,7 +10,7 @@ export default function BudgetOverview({ budgetSummary, categorySummaries }) {
       <View style={styles.content}>
         <View style={styles.chartPlaceholder}>
           <View style={styles.chartCircle}>
-            <Text style={styles.chartAmount}>{budgetSummary.formattedIncome}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>{budgetSummary.formattedIncome}</Text>
             <Text style={styles.chartText}>Budget Chart Placeholder</Text>
           </View>
         </View>
@@ -24,9 +24,9 @@ export default function BudgetOverview({ budgetSummary, categorySummaries }) {
                 <View style={styles.categoryHeader}>
                   <View style={styles.categoryTitleContainer}>
                     <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
-                    <Text style={styles.categoryTitle}>{category.title}</Text>
+                    <Text numberOfLines={1} style={styles.categoryTitle}>{category.title}</Text>
                   </View>
-                  <Text style={[styles.remainingText, isOverBudget && styles.textRed]}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.remainingText, isOverBudget && styles.textRed]}>
                     {isOverBudget 
                       ? `Over by ${category.formattedRemaining.replace('-', '')}` 
                       : `${category.formattedRemaining} left`}
@@ -48,10 +48,10 @@ export default function BudgetOverview({ budgetSummary, categorySummaries }) {
 
                 {/* Details Footer */}
                 <View style={styles.categoryDetailsRow}>
-                  <Text style={styles.detailsTextSpent}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextSpent}>
                     Spent: <Text style={styles.boldText}>{category.formattedSpent}</Text>
                   </Text>
-                  <Text style={styles.detailsTextLimit}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextLimit}>
                     Budget: <Text style={styles.boldTextNavy}>{category.formattedLimit}</Text> ({category.percent})
                   </Text>
                 </View>
@@ -121,6 +121,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    flexShrink: 1,
+    marginRight: spacing.sm,
   },
   categoryDot: {
     width: 24,
@@ -131,11 +133,13 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 16,
     fontWeight: '800',
+    flexShrink: 1,
   },
   remainingText: {
     fontSize: 14,
     fontWeight: '800',
     color: colors.primaryDark,
+    flexShrink: 1,
   },
   progressBarTrack: {
     height: 8,
@@ -158,6 +162,8 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 13,
     fontWeight: '600',
+    flexShrink: 1,
+    marginRight: spacing.sm,
   },
   boldText: {
     fontWeight: '800',
@@ -167,6 +173,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 13,
     fontWeight: '600',
+    flexShrink: 1,
   },
   boldTextNavy: {
     fontWeight: '800',

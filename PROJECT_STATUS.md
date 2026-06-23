@@ -6,7 +6,10 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 
 ## Completed Features
 
-- Category budgets allowing custom monthly limits for Rent, Bills, Groceries, Transport with horizontal progress bars and limit comparisons
+- Dynamic user-managed category system (Create, Edit, Delete categories, assign custom budgets and colors) stored in AsyncStorage
+- Strict category validation rules (whitespace trimming, case-insensitive uniqueness, empty check, and 20-character limit checks)
+- Advanced color picker modal presenting 30 curated fintech colors
+- Currency amount text wrapping protection (single-line layouts and auto-scaling font sizes using native styling to prevent layout breaks on large numbers)
 - Manual tab navigation in [App.js](App.js)
 - Bottom navigation containing Dashboard, Budgets, Add, and Transactions
 - Dashboard layout and styling
@@ -35,7 +38,8 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 ## Developer Notes
 
 - Transaction edits and deletes now flow through [App.js](App.js), which keeps React state and AsyncStorage in sync.
-- Category totals are updated by adjusting the affected category buckets instead of rebuilding the entire budget state.
+- Category total spending (`expensesByCategory`) is dynamically derived from the transactions list on state updates (`rebuildExpensesByCategory`), ensuring legacy transaction history is correctly retained when categories are deleted.
+- Validation checks for categories are executed synchronously in the [App.js](App.js) handlers to ensure that modal interfaces receive accurate transactional feedback.
 - Monthly income now lives in the same persisted budget snapshot as transactions, and the Budget Center modals update it through the root React state owner.
 - The Transactions screen opens a modal for editing and uses a confirmation alert before deletion.
 
@@ -57,7 +61,6 @@ Build the next budget workflow area, likely shopping lists or budget visualizati
 
 ## Future Features
 
-- Editable categories
 - Real budget chart visualization
 - Shopping list workflow
 - Export and import of budget data

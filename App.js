@@ -5,7 +5,6 @@ import { StatusBar } from 'expo-status-bar';
 import BottomNavigation from './src/components/BottomNavigation';
 import {
   buildDashboardData,
-  expenseCategoryIds,
   formatTransactionAmount,
   getCurrentDateLabel,
   initialBudgetState,
@@ -21,25 +20,17 @@ import ProfileScreen from './src/screens/ProfileScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import { colors } from './src/theme/theme';
 
-const expenseCategoryIdSet = new Set(expenseCategoryIds);
-
-const isExpenseCategory = (category) => expenseCategoryIdSet.has(category);
-
-const updateExpenseTotalsForTransaction = (currentTotals, oldTransaction, nextTransaction) => {
-  const nextTotals = { ...currentTotals };
-  const oldAmount = Math.abs(parseTransactionAmount(oldTransaction.amountValue ?? oldTransaction.amount));
-  const nextAmount = Math.abs(parseTransactionAmount(nextTransaction.amountValue ?? nextTransaction.amount));
-
-  if (isExpenseCategory(oldTransaction.category)) {
-    nextTotals[oldTransaction.category] = Math.max(0, (nextTotals[oldTransaction.category] ?? 0) - oldAmount);
+const rebuildExpensesByCategory = (transactions) => {
+  const totals = {};
+  for (const t of transactions) {
+    if (t.category !== 'income') {
+      totals[t.category] = (totals[t.category] ?? 0) + t.amountValue;
+    }
   }
-
-  if (isExpenseCategory(nextTransaction.category)) {
-    nextTotals[nextTransaction.category] = (nextTotals[nextTransaction.category] ?? 0) + nextAmount;
-  }
-
-  return nextTotals;
+  return totals;
 };
+
+
 
 const createTransactionRecord = ({ title, amount, category }) => {
   const numericAmount = Math.abs(Number(amount) || 0);
@@ -193,36 +184,14 @@ export default function App() {
 
     const nextTransaction = createTransactionRecord(expense);
 
-    setBudgetState((currentState) => ({
-      ...currentState,
-      expensesByCategory: {
-        ...currentState.expensesByCategory,
-        [expense.category]: (currentState.expensesByCategory[expense.category] ?? 0) + nextTransaction.amountValue,
-      },
-      transactions: [
-        nextTransaction,
-        ...currentState.transactions,
-      ],
-    }));
-
-    return true;
-  };
-
-  const handleUpdateCategoryBudgets = (nextCategoryBudgets) => {
-    const updatedBudgets = {};
-    for (const categoryId of expenseCategoryIds) {
-      const amount = Number(nextCategoryBudgets[categoryId]);
-
-      if (!Number.isFinite(amount) || amount < 0) {
-        return false;
-      }
-      updatedBudgets[categoryId] = amount;
-    }
-
-    setBudgetState((currentState) => ({
-      ...currentState,
-      categoryBudgets: updatedBudgets,
-    }));
+    setBudgetState((currentState) => {
+      const nextTransactions = [nextTransaction, ...currentState.transactions];
+      return {
+        ...currentState,
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
+      };
+    });
 
     return true;
   };
@@ -242,6 +211,78 @@ export default function App() {
     return true;
   };
 
+  const handleAddCategory = (newCategory) => {
+    const title = newCategory.title.trim();
+    const budget = Number(newCategory.budget);
+    const color = newCategory.color;
+
+    if (!title || title.length > 20 || !Number.isFinite(budget) || budget < 0 || !color) {
+      return false;
+    }
+
+    const isDuplicate = budgetState.categories.some(
+      (cat) => cat.title.trim().toLowerCase() === title.toLowerCase()
+    );
+    if (isDuplicate) {
+      return false;
+    }
+
+    const categoryId = title.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now();
+    setBudgetState((currentState) => {
+      const nextCategories = [
+        ...currentState.categories,
+        { id: categoryId, title, color, budget },
+      ];
+      return {
+        ...currentState,
+        categories: nextCategories,
+      };
+    });
+
+    return true;
+  };
+
+  const handleUpdateCategory = (categoryId, updates) => {
+    const title = updates.title.trim();
+    const budget = Number(updates.budget);
+    const color = updates.color;
+
+    if (!title || title.length > 20 || !Number.isFinite(budget) || budget < 0 || !color) {
+      return false;
+    }
+
+    const isDuplicate = budgetState.categories.some(
+      (cat) => cat.title.trim().toLowerCase() === title.toLowerCase() && cat.id !== categoryId
+    );
+    if (isDuplicate) {
+      return false;
+    }
+
+    setBudgetState((currentState) => {
+      const nextCategories = currentState.categories.map((cat) =>
+        cat.id === categoryId ? { ...cat, title, color, budget } : cat
+      );
+      return {
+        ...currentState,
+        categories: nextCategories,
+      };
+    });
+
+    return true;
+  };
+
+  const handleDeleteCategory = (categoryId) => {
+    setBudgetState((currentState) => {
+      const nextCategories = currentState.categories.filter((cat) => cat.id !== categoryId);
+      return {
+        ...currentState,
+        categories: nextCategories,
+      };
+    });
+
+    return true;
+  };
+
   const handleUpdateTransaction = (transactionId, updates) => {
     const amount = Number(updates.amount);
 
@@ -249,7 +290,13 @@ export default function App() {
       return false;
     }
 
-    let didUpdate = false;
+    const transactionExists = budgetState.transactions.some(
+      (transaction) => transaction.id === transactionId
+    );
+
+    if (!transactionExists) {
+      return false;
+    }
 
     setBudgetState((currentState) => {
       const transactionIndex = currentState.transactions.findIndex((transaction) => transaction.id === transactionId);
@@ -267,54 +314,40 @@ export default function App() {
         amount: formatTransactionAmount(Math.abs(amount), updates.category),
       };
 
-      didUpdate = true;
+      const nextTransactions = currentState.transactions.map((transaction) =>
+        transaction.id === transactionId ? nextTransaction : transaction
+      );
 
       return {
         ...currentState,
-        expensesByCategory: updateExpenseTotalsForTransaction(
-          currentState.expensesByCategory,
-          currentTransaction,
-          nextTransaction
-        ),
-        transactions: currentState.transactions.map((transaction) =>
-          transaction.id === transactionId ? nextTransaction : transaction
-        ),
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
       };
     });
 
-    return didUpdate;
+    return true;
   };
 
   const handleDeleteTransaction = (transactionId) => {
-    let didDelete = false;
+    const transactionExists = budgetState.transactions.some(
+      (transaction) => transaction.id === transactionId
+    );
+
+    if (!transactionExists) {
+      return false;
+    }
 
     setBudgetState((currentState) => {
-      const transactionToDelete = currentState.transactions.find((transaction) => transaction.id === transactionId);
-
-      if (!transactionToDelete) {
-        return currentState;
-      }
-
-      didDelete = true;
-
-      const nextTotals = { ...currentState.expensesByCategory };
-
-      if (isExpenseCategory(transactionToDelete.category)) {
-        const deletedAmount = Math.abs(parseTransactionAmount(transactionToDelete.amountValue ?? transactionToDelete.amount));
-        nextTotals[transactionToDelete.category] = Math.max(
-          0,
-          (nextTotals[transactionToDelete.category] ?? 0) - deletedAmount
-        );
-      }
+      const nextTransactions = currentState.transactions.filter((transaction) => transaction.id !== transactionId);
 
       return {
         ...currentState,
-        expensesByCategory: nextTotals,
-        transactions: currentState.transactions.filter((transaction) => transaction.id !== transactionId),
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
       };
     });
 
-    return didDelete;
+    return true;
   };
 
   if (!isHydrated) {
@@ -336,15 +369,18 @@ export default function App() {
         ) : activeScreen === 'budgets' ? (
           <BudgetCenterScreen
             monthlyIncome={budgetState.monthlyIncome}
-            categoryBudgets={budgetState.categoryBudgets}
+            categories={budgetState.categories}
             onUpdateMonthlyIncome={handleUpdateMonthlyIncome}
-            onUpdateCategoryBudgets={handleUpdateCategoryBudgets}
+            onAddCategory={handleAddCategory}
+            onUpdateCategory={handleUpdateCategory}
+            onDeleteCategory={handleDeleteCategory}
             onOpenProfile={() => setActiveScreen('profile')}
             onOpenSettings={() => setActiveScreen('settings')}
           />
         ) : activeScreen === 'add' ? (
           <AddExpenseScreen
             title={screens[activeScreen].label}
+            categories={budgetState.categories}
             onSaveExpense={handleSaveExpense}
             onOpenProfile={() => setActiveScreen('profile')}
             onOpenSettings={() => setActiveScreen('settings')}
@@ -354,6 +390,7 @@ export default function App() {
             title={screens[activeScreen].label}
             budgetSummary={dashboardData.budgetSummary}
             transactions={budgetState.transactions}
+            categories={budgetState.categories}
             onUpdateTransaction={handleUpdateTransaction}
             onDeleteTransaction={handleDeleteTransaction}
             onOpenProfile={() => setActiveScreen('profile')}

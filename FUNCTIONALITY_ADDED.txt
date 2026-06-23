@@ -6,3 +6,5 @@ Added transaction details editing and deletion with immediate dashboard/category
 Added editable monthly income in Settings with AsyncStorage persistence and automatic dashboard/summary recalculation.
 Added editable category budgets in Settings with AsyncStorage persistence and horizontal progress bars comparing actual spending vs configured limits on the Dashboard.
 Added a dedicated Budgets tab (Budget Center Screen) in the bottom navigation tab bar containing Monthly Income and Category Budget editors, and cleaned up Settings screen to serve as a configurations placeholder.
+Added strict category validation (whitespace trimming, case-insensitive uniqueness, empty value rejection, and 20-character limit checks) and a custom color picker modal presenting 30 curated fintech colors.
+Added currency amount text wrapping protection across the Dashboard, Budgets, and Transactions screens, forcing single-line layouts and auto-scaling font sizes using native styling to prevent layout breaks on large numbers.

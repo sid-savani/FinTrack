@@ -15,7 +15,7 @@ export default function TransactionItem({ transaction, categoryLabel, showCatego
         {showCategory ? <Text style={styles.category}>{categoryLabel}</Text> : null}
         <Text style={styles.date}>{transaction.date}</Text>
       </View>
-      <Text style={[styles.amount, isIncome && styles.incomeAmount]}>{transaction.amount}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, isIncome && styles.incomeAmount]}>{transaction.amount}</Text>
     </>
   );
 
@@ -84,6 +84,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 15,
     fontWeight: '900',
+    flexShrink: 1,
   },
   incomeAmount: {
     color: colors.primaryDark,

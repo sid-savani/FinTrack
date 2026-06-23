@@ -1,25 +1,11 @@
-export const categoryDetails = [
-  { id: 'rent', title: 'Rent', color: '#3B82F6' },
-  { id: 'bills', title: 'Bills', color: '#EF7185' },
-  { id: 'groceries', title: 'Groceries', color: '#FBBF24' },
-  { id: 'transport', title: 'Transport', color: '#10B981' },
-];
-
-export const expenseCategoryIds = categoryDetails.map((category) => category.id);
-
-export const transactionCategoryDetails = [
-  { id: 'income', title: 'Income', color: '#10B981' },
-  ...categoryDetails,
-];
-
 export const initialBudgetState = {
   monthlyIncome: 1500,
-  categoryBudgets: {
-    rent: 600,
-    bills: 400,
-    groceries: 300,
-    transport: 150,
-  },
+  categories: [
+    { id: 'rent', title: 'Rent', color: '#3B82F6', budget: 600 },
+    { id: 'bills', title: 'Bills', color: '#EF7185', budget: 400 },
+    { id: 'groceries', title: 'Groceries', color: '#FBBF24', budget: 300 },
+    { id: 'transport', title: 'Transport', color: '#10B981', budget: 150 },
+  ],
   expensesByCategory: {
     rent: 500,
     bills: 375,
@@ -109,6 +95,8 @@ export const getCurrentDateLabel = (date = new Date()) =>
   }).format(date);
 
 export const buildDashboardData = (budgetState) => {
+  const categoriesList = Array.isArray(budgetState.categories) ? budgetState.categories : [];
+
   const totalExpenses = Object.values(budgetState.expensesByCategory).reduce(
     (total, amount) => total + amount,
     0
@@ -124,14 +112,16 @@ export const buildDashboardData = (budgetState) => {
     formattedRemainingBalance: formatCurrency(remainingBalance),
   };
 
-  const categorySummaries = categoryDetails.map((category) => {
+  const categorySummaries = categoriesList.map((category) => {
     const spent = budgetState.expensesByCategory[category.id] ?? 0;
-    const limit = budgetState.categoryBudgets?.[category.id] ?? 0;
+    const limit = category.budget ?? 0;
     const remaining = limit - spent;
     const percentVal = limit > 0 ? Math.round((spent / limit) * 100) : 0;
 
     return {
-      ...category,
+      id: category.id,
+      title: category.title,
+      color: category.color,
       spent,
       formattedSpent: formatCurrency(spent),
       limit,

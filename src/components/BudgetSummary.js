@@ -14,7 +14,7 @@ export default function BudgetSummary({ summary }) {
       {cards.map((card) => (
         <View key={card.label} style={styles.card}>
           <Text style={styles.label}>{card.label}</Text>
-          <Text style={styles.value}>{card.value}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={styles.value}>{card.value}</Text>
         </View>
       ))}
     </View>

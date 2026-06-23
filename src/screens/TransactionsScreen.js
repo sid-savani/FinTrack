@@ -5,27 +5,36 @@ import AppHeader from '../components/AppHeader';
 import BudgetSummary from '../components/BudgetSummary';
 import TransactionDetailsModal from '../components/TransactionDetailsModal';
 import TransactionItem from '../components/TransactionItem';
-import { categoryDetails } from '../data/dashboardData';
 import { colors, radii, shadows, spacing } from '../theme/theme';
-
-const categoryFilters = [{ id: 'all', title: 'All' }, { id: 'income', title: 'Income' }, ...categoryDetails];
-
-const categoryLabels = categoryDetails.reduce(
-  (labels, category) => ({ ...labels, [category.id]: category.title }),
-  { income: 'Income' }
-);
-
-const editCategoryOptions = [{ id: 'income', title: 'Income' }, ...categoryDetails];
 
 export default function TransactionsScreen({
   title,
   budgetSummary,
   transactions,
+  categories = [],
   onUpdateTransaction,
   onDeleteTransaction,
   onOpenProfile,
   onOpenSettings,
 }) {
+  const categoryFilters = useMemo(
+    () => [{ id: 'all', title: 'All' }, { id: 'income', title: 'Income' }, ...categories],
+    [categories]
+  );
+
+  const categoryLabels = useMemo(
+    () =>
+      categories.reduce(
+        (labels, category) => ({ ...labels, [category.id]: category.title }),
+        { income: 'Income' }
+      ),
+    [categories]
+  );
+
+  const editCategoryOptions = useMemo(
+    () => [{ id: 'income', title: 'Income' }, ...categories],
+    [categories]
+  );
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedTransactionId, setSelectedTransactionId] = useState(null);
 
