@@ -3,47 +3,48 @@ Vision
 An offline-first budgeting application that helps users understand where their money goes and how much they can safely spend after essential expenses.
 
 Phase 1 - Foundation
-Status: In Progress
+Status: Completed
 Goals:
 
-Create app theme
-Create reusable layout structure
-Create dashboard screen
-Create sample data
-Add editable monthly income
-Create summary cards
+- Create app theme [x]
+- Create reusable layout structure [x]
+- Create dashboard screen [x]
+- Create sample data [x]
+- Add editable monthly income [x]
+- Create summary cards [x]
 
 Deliverables:
 
-Editable monthly income
-Total Income card
-Total Expenses card
-Remaining Balance card
+- Editable monthly income [x]
+- Total Income card [x]
+- Total Expenses card [x]
+- Remaining Balance card [x]
 
-Phase 2 - Expense Categories
-Status: Not Started
+Phase 2 - Expense Categories & Budget Center
+Status: Completed
 Goals:
 
-Add categories
-Edit categories
-Delete categories
+- Add categories [x]
+- Edit categories [x]
+- Delete categories [x]
+- Dedicated Budget Center & navigation tab [x]
 
 Example Categories:
 
-Rent
-Groceries
-Bills
-Transport
-Savings
-Other
+- Rent
+- Groceries
+- Bills
+- Transport
+- Savings
+- Other
 
 Phase 3 - Local Storage
-Status: Not Started
+Status: Completed
 Goals:
 
-Persist data locally
-Restore data on app launch
-Handle empty state
+- Persist data locally [x]
+- Restore data on app launch [x]
+- Handle empty state [x]
 
 Phase 4 - Shopping List
 Status: Not Started

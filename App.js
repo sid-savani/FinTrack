@@ -13,6 +13,7 @@ import {
 } from './src/data/dashboardData';
 import { loadBudgetState, saveBudgetState } from './src/data/budgetStorage';
 import DashboardScreen from './src/screens/DashboardScreen';
+import BudgetCenterScreen from './src/screens/BudgetCenterScreen';
 import AddExpenseScreen from './src/screens/AddExpenseScreen';
 import TransactionsScreen from './src/screens/TransactionsScreen';
 import PlaceholderScreen from './src/screens/PlaceholderScreen';
@@ -60,6 +61,11 @@ const screens = {
     icon: require('./assets/home.png'),
     component: DashboardScreen,
   },
+  budgets: {
+    label: 'Budgets',
+    icon: require('./assets/applogo.png'),
+    component: BudgetCenterScreen,
+  },
   transactions: {
     label: 'Transactions',
     icon: require('./assets/wallet.png'),
@@ -88,7 +94,7 @@ const screens = {
   },
 };
 
-const bottomTabs = ['dashboard', 'add', 'transactions'];
+const bottomTabs = ['dashboard', 'budgets', 'add', 'transactions'];
 
 export default function App() {
   const [budgetState, setBudgetState] = useState(initialBudgetState);
@@ -327,6 +333,15 @@ export default function App() {
             onOpenProfile={() => setActiveScreen('profile')}
             onOpenSettings={() => setActiveScreen('settings')}
           />
+        ) : activeScreen === 'budgets' ? (
+          <BudgetCenterScreen
+            monthlyIncome={budgetState.monthlyIncome}
+            categoryBudgets={budgetState.categoryBudgets}
+            onUpdateMonthlyIncome={handleUpdateMonthlyIncome}
+            onUpdateCategoryBudgets={handleUpdateCategoryBudgets}
+            onOpenProfile={() => setActiveScreen('profile')}
+            onOpenSettings={() => setActiveScreen('settings')}
+          />
         ) : activeScreen === 'add' ? (
           <AddExpenseScreen
             title={screens[activeScreen].label}
@@ -346,10 +361,6 @@ export default function App() {
           />
         ) : activeScreen === 'settings' ? (
           <SettingsScreen
-            monthlyIncome={budgetState.monthlyIncome}
-            categoryBudgets={budgetState.categoryBudgets}
-            onUpdateMonthlyIncome={handleUpdateMonthlyIncome}
-            onUpdateCategoryBudgets={handleUpdateCategoryBudgets}
             onOpenProfile={() => setActiveScreen('profile')}
             onOpenSettings={() => setActiveScreen('settings')}
           />

@@ -1,54 +1,29 @@
-Next Task
-Current Status:
-Completed:
+# Next Task
 
-Navigation
-Dashboard UI
-Settings Screen
-Profile Screen
-Mock Budget Data
-Dashboard Calculations
+## Current Status
 
-Next Goal:
-Implement Add Expense functionality.
-Requirements:
-The Add screen should become a functional Add Expense screen.
-Create a form containing:
+### Completed:
+- Dashboard shell and layout structure
+- App theme configuration (`theme.js`)
+- Manual bottom navigation (Dashboard | Budgets | Add | Transactions)
+- Add Expense flow with React state updates
+- Transactions screen with sorting, category filters, and details modal
+- AsyncStorage persistence matching Expo SDK 54 compatibility
+- Dedicated Budget Center Screen for managing Monthly Income and Category limits
+- Cleaned up SettingsScreen to serve as a configurations placeholder
 
-Expense Title
-Amount
-Category
+## Next Goal
+Implement Phase 4 - Shopping List workflow.
 
-Categories:
+### Requirements:
+- Add a new screen or sub-workflow for Shopping Lists.
+- Allow users to:
+  - Add items to the shopping list with estimated costs.
+  - Edit/remove shopping list items.
+  - View the estimated total cost dynamically.
+  - Keep the remaining spendable budget visible while shopping.
 
-Rent
-Bills
-Groceries
-Transport
-
-Add a Save button.
-For now:
-
-Store data only in React state.
-Do not use AsyncStorage yet.
-Do not add external dependencies.
-
-When a new expense is saved:
-
-Add it to Transactions.
-Update Total Expenses.
-Update Remaining Balance.
-Update Dashboard category totals.
-
-Keep the current UI design.
-Do not redesign the application.
-Response Rules:
-
-Keep responses short.
-Do not print code.
-Only provide:
-
-Files created
-Files modified
-Dependencies added
-Any blockers
+### Design Guidelines:
+- Reuse the existing card, modal, and input styling patterns.
+- Ensure proper local persistence for shopping lists.
+- Avoid introducing any external styling or UI libraries.

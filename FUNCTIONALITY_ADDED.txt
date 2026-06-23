@@ -5,3 +5,4 @@ Fixed AsyncStorage persistence by aligning the package with Expo SDK 54 and addi
 Added transaction details editing and deletion with immediate dashboard/category updates and AsyncStorage persistence.
 Added editable monthly income in Settings with AsyncStorage persistence and automatic dashboard/summary recalculation.
 Added editable category budgets in Settings with AsyncStorage persistence and horizontal progress bars comparing actual spending vs configured limits on the Dashboard.
+Added a dedicated Budgets tab (Budget Center Screen) in the bottom navigation tab bar containing Monthly Income and Category Budget editors, and cleaned up Settings screen to serve as a configurations placeholder.
