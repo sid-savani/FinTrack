@@ -1,0 +1,79 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import {
+  formatTransactionAmount,
+  getCurrentDateLabel,
+  initialBudgetState,
+  parseTransactionAmount,
+} from './dashboardData';
+
+const STORAGE_KEY = 'fintrack-budget-state-v1';
+
+const normalizeTransaction = (transaction, index) => {
+  const fallbackCreatedAt = Date.now() - index;
+  const normalizedCategory = String(transaction?.category ?? 'unknown');
+  const numericAmount = Number.isFinite(transaction?.amountValue)
+    ? transaction.amountValue
+    : parseTransactionAmount(transaction?.amount);
+  const normalizedAmount = Math.abs(numericAmount);
+
+  return {
+    id: String(transaction?.id ?? `${fallbackCreatedAt}`),
+    title: String(transaction?.title ?? ''),
+    category: normalizedCategory,
+    date: String(transaction?.date ?? getCurrentDateLabel()),
+    createdAt: Number.isFinite(transaction?.createdAt) ? transaction.createdAt : fallbackCreatedAt,
+    amountValue: normalizedAmount,
+    amount: String(transaction?.amount ?? formatTransactionAmount(normalizedAmount, normalizedCategory)),
+  };
+};
+
+const normalizeBudgetState = (storedState) => {
+  const storedExpenses = storedState?.expensesByCategory ?? {};
+  const storedTransactions = Array.isArray(storedState?.transactions) ? storedState.transactions : [];
+
+  return {
+    ...initialBudgetState,
+    monthlyIncome: Number.isFinite(storedState?.monthlyIncome)
+      ? storedState.monthlyIncome
+      : initialBudgetState.monthlyIncome,
+    expensesByCategory: {
+      ...initialBudgetState.expensesByCategory,
+      ...storedExpenses,
+    },
+    transactions: storedTransactions.length > 0
+      ? storedTransactions.map(normalizeTransaction)
+      : initialBudgetState.transactions,
+  };
+};
+
+export const loadBudgetState = async () => {
+  console.log('[FinTrack] loadBudgetState:start');
+  const storedValue = await AsyncStorage.getItem(STORAGE_KEY);
+
+  console.log('[FinTrack] loadBudgetState:raw', storedValue);
+
+  if (!storedValue) {
+    console.log('[FinTrack] loadBudgetState:fallback-default');
+    return initialBudgetState;
+  }
+
+  try {
+    const parsedValue = JSON.parse(storedValue);
+    console.log('[FinTrack] loadBudgetState:parsed', parsedValue);
+    return normalizeBudgetState(parsedValue);
+  } catch {
+    console.log('[FinTrack] loadBudgetState:parse-error-fallback-default');
+    return initialBudgetState;
+  }
+};
+
+export const saveBudgetState = async (budgetState) => {
+  console.log('[FinTrack] saveBudgetState:start', {
+    monthlyIncome: budgetState.monthlyIncome,
+    totalTransactions: budgetState.transactions.length,
+    categories: budgetState.expensesByCategory,
+  });
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(budgetState));
+  console.log('[FinTrack] saveBudgetState:done');
+};

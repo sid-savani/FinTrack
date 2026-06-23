@@ -1,0 +1,67 @@
+import { Image, StyleSheet, Text, View } from 'react-native';
+
+import IconButton from './IconButton';
+import { colors, spacing } from '../theme/theme';
+
+export default function AppHeader({ title = 'FinTrack', subtitle, onOpenProfile, onOpenSettings }) {
+  return (
+    <View style={styles.header}>
+      <View style={styles.titleGroup}>
+        <Image source={require('../../assets/applogo.png')} style={styles.logo} resizeMode="contain" />
+        <View>
+          <Text style={styles.title}>{title}</Text>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        </View>
+      </View>
+      <View style={styles.actions}>
+        <IconButton
+          icon={require('../../assets/profile.png')}
+          label="Open profile"
+          onPress={onOpenProfile}
+        />
+        <IconButton
+          icon={require('../../assets/settings.png')}
+          label="Open settings"
+          onPress={onOpenSettings}
+        />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  titleGroup: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  logo: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+  },
+  title: {
+    color: colors.navy,
+    fontSize: 28,
+    fontWeight: '800',
+  },
+  subtitle: {
+    marginTop: 2,
+    color: colors.textMuted,
+    fontSize: 14,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+});

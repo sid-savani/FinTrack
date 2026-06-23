@@ -1,0 +1,7 @@
+Added a functional Add Expense flow that updates dashboard totals, recent transactions, and category spending from React state.
+Added a fully functional Transactions screen with sorting, category filters, and summary totals.
+Updated the bottom navigation to remove Reports and the bottom Profile tab, keeping Add centered and Transactions on the right.
+Fixed AsyncStorage persistence by aligning the package with Expo SDK 54 and adding startup restore plus background save handling.
+Added transaction details editing and deletion with immediate dashboard/category updates and AsyncStorage persistence.
+Added editable monthly income in Settings with AsyncStorage persistence and automatic dashboard/summary recalculation.
+

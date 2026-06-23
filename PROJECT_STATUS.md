@@ -1,0 +1,72 @@
+# Project Status
+
+## Project Overview
+
+FinTrack is an offline-first personal budgeting app built with Expo and React Native. It currently centers on a polished dashboard shell with manual navigation, a functional Add Expense flow, a functional Transactions screen, and working local AsyncStorage persistence.
+
+## Completed Features
+
+- Manual tab navigation in [App.js](App.js)
+- Bottom navigation reduced to Dashboard, Add, and Transactions
+- Dashboard layout and styling
+- Header actions for profile and settings
+- Functional Add Expense flow powered by React state
+- Functional Transactions screen with filters and sorted history
+- Local persistence with Expo SDK 54 compatible AsyncStorage
+- Editable monthly income with Settings-based modal editing
+- Transaction details modal with edit and delete actions
+- Summary cards, balance card, budget overview, tip card, and recent transactions UI
+- Shared theme system in [src/theme/theme.js](src/theme/theme.js)
+- Reusable presentational components for the main dashboard shell
+
+## In Progress
+
+- None in code
+
+## Not Started
+
+- Reports screen
+- Real budget chart visualization
+- Editable profile and settings features
+- Search
+- Shopping list workflow
+
+## Developer Notes
+
+- Transaction edits and deletes now flow through [App.js](App.js), which keeps React state and AsyncStorage in sync.
+- Category totals are updated by adjusting the affected category buckets instead of rebuilding the entire budget state.
+- Monthly income now lives in the same persisted budget snapshot as transactions, and the Settings modal updates it through the root React state owner.
+- The Transactions screen opens a modal for editing and uses a confirmation alert before deletion.
+
+## Current Architecture
+
+[App.js](App.js) holds the active screen state, restores the saved budget snapshot on launch, and renders a screen component plus the bottom navigation. Dashboard content is assembled from reusable components that read from the shared budget state in [src/data/dashboardData.js](src/data/dashboardData.js), while shared spacing, colors, radii, and shadows live in [src/theme/theme.js](src/theme/theme.js). The Add screen writes new expenses into React state, the Transactions screen reads the same transaction array without duplicating data, and the current state is saved back to AsyncStorage on change and when the app backgrounds.
+
+## Known Limitations
+
+- The budget chart is only a visual placeholder
+- Profile and settings screens are still placeholders
+- Reports still exists in code but is not part of the bottom navigation
+- Transactions can be viewed, filtered, edited, and deleted
+- Persistence depends on Expo Go or a build that includes the SDK 54 AsyncStorage module
+
+## Next Recommended Feature
+
+Build the next budget workflow area, likely shopping lists or budget visualization.
+
+## Future Features
+
+- Editable categories
+- Real budget chart visualization
+- Shopping list workflow
+- Export and import of budget data
+- Monthly history
+- Recurring expenses
+- Savings goals
+
+## Dependencies
+
+- expo
+- react
+- react-native
+- expo-status-bar
