@@ -202,6 +202,25 @@ export default function App() {
     return true;
   };
 
+  const handleUpdateCategoryBudgets = (nextCategoryBudgets) => {
+    const updatedBudgets = {};
+    for (const categoryId of expenseCategoryIds) {
+      const amount = Number(nextCategoryBudgets[categoryId]);
+
+      if (!Number.isFinite(amount) || amount < 0) {
+        return false;
+      }
+      updatedBudgets[categoryId] = amount;
+    }
+
+    setBudgetState((currentState) => ({
+      ...currentState,
+      categoryBudgets: updatedBudgets,
+    }));
+
+    return true;
+  };
+
   const handleUpdateMonthlyIncome = (nextMonthlyIncome) => {
     const amount = Number(nextMonthlyIncome);
 
@@ -322,6 +341,15 @@ export default function App() {
             transactions={budgetState.transactions}
             onUpdateTransaction={handleUpdateTransaction}
             onDeleteTransaction={handleDeleteTransaction}
+            onOpenProfile={() => setActiveScreen('profile')}
+            onOpenSettings={() => setActiveScreen('settings')}
+          />
+        ) : activeScreen === 'settings' ? (
+          <SettingsScreen
+            monthlyIncome={budgetState.monthlyIncome}
+            categoryBudgets={budgetState.categoryBudgets}
+            onUpdateMonthlyIncome={handleUpdateMonthlyIncome}
+            onUpdateCategoryBudgets={handleUpdateCategoryBudgets}
             onOpenProfile={() => setActiveScreen('profile')}
             onOpenSettings={() => setActiveScreen('settings')}
           />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import AppHeader from '../components/AppHeader';
 import { formatMoney } from '../data/dashboardData';
@@ -13,46 +13,76 @@ const formatIncomeInputValue = (amount) => {
   return amount.toFixed(2);
 };
 
-export default function SettingsScreen({ monthlyIncome, onUpdateMonthlyIncome, onOpenProfile, onOpenSettings }) {
+export default function SettingsScreen({
+  monthlyIncome,
+  categoryBudgets,
+  onUpdateMonthlyIncome,
+  onUpdateCategoryBudgets,
+  onOpenProfile,
+  onOpenSettings,
+}) {
+  // Income Modal State
   const [isIncomeModalVisible, setIsIncomeModalVisible] = useState(false);
   const [incomeInput, setIncomeInput] = useState(formatIncomeInputValue(monthlyIncome));
-  const [errorMessage, setErrorMessage] = useState('');
+  const [incomeErrorMessage, setIncomeErrorMessage] = useState('');
+
+  // Budgets Modal State
+  const [isBudgetsModalVisible, setIsBudgetsModalVisible] = useState(false);
+  const [budgetsInput, setBudgetsInput] = useState({
+    rent: '',
+    bills: '',
+    groceries: '',
+    transport: '',
+  });
+  const [budgetsErrorMessage, setBudgetsErrorMessage] = useState('');
 
   useEffect(() => {
     if (!isIncomeModalVisible) {
       setIncomeInput(formatIncomeInputValue(monthlyIncome));
-      setErrorMessage('');
+      setIncomeErrorMessage('');
     }
   }, [isIncomeModalVisible, monthlyIncome]);
 
+  useEffect(() => {
+    if (!isBudgetsModalVisible && categoryBudgets) {
+      setBudgetsInput({
+        rent: (categoryBudgets.rent ?? 0).toFixed(2),
+        bills: (categoryBudgets.bills ?? 0).toFixed(2),
+        groceries: (categoryBudgets.groceries ?? 0).toFixed(2),
+        transport: (categoryBudgets.transport ?? 0).toFixed(2),
+      });
+      setBudgetsErrorMessage('');
+    }
+  }, [isBudgetsModalVisible, categoryBudgets]);
+
   const openIncomeEditor = () => {
     setIncomeInput(formatIncomeInputValue(monthlyIncome));
-    setErrorMessage('');
+    setIncomeErrorMessage('');
     setIsIncomeModalVisible(true);
   };
 
   const closeIncomeEditor = () => {
     setIsIncomeModalVisible(false);
-    setErrorMessage('');
+    setIncomeErrorMessage('');
   };
 
   const handleSaveIncome = () => {
     const trimmedValue = incomeInput.trim();
 
     if (!trimmedValue) {
-      setErrorMessage('Enter a monthly income.');
+      setIncomeErrorMessage('Enter a monthly income.');
       return;
     }
 
     const parsedValue = Number(trimmedValue);
 
     if (!Number.isFinite(parsedValue)) {
-      setErrorMessage('Enter a valid number.');
+      setIncomeErrorMessage('Enter a valid number.');
       return;
     }
 
     if (parsedValue < 0) {
-      setErrorMessage('Income cannot be negative.');
+      setIncomeErrorMessage('Income cannot be negative.');
       return;
     }
 
@@ -63,7 +93,40 @@ export default function SettingsScreen({ monthlyIncome, onUpdateMonthlyIncome, o
       return;
     }
 
-    setErrorMessage('Unable to save income. Check the value and try again.');
+    setIncomeErrorMessage('Unable to save income. Check the value and try again.');
+  };
+
+  const handleSaveBudgets = () => {
+    const updated = {};
+    const categories = ['rent', 'bills', 'groceries', 'transport'];
+
+    for (const key of categories) {
+      const val = budgetsInput[key].trim();
+      if (!val) {
+        setBudgetsErrorMessage('All category budget limits must be filled.');
+        return;
+      }
+
+      const parsed = Number(val);
+      if (!Number.isFinite(parsed)) {
+        setBudgetsErrorMessage('All budget limits must be valid numbers.');
+        return;
+      }
+
+      if (parsed < 0) {
+        setBudgetsErrorMessage('Budget limits cannot be negative.');
+        return;
+      }
+      updated[key] = parsed;
+    }
+
+    const wasSaved = onUpdateCategoryBudgets(updated);
+    if (wasSaved) {
+      setIsBudgetsModalVisible(false);
+      setBudgetsErrorMessage('');
+    } else {
+      setBudgetsErrorMessage('Unable to save budgets. Please try again.');
+    }
   };
 
   return (
@@ -74,7 +137,8 @@ export default function SettingsScreen({ monthlyIncome, onUpdateMonthlyIncome, o
         onOpenProfile={onOpenProfile}
         onOpenSettings={onOpenSettings}
       />
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Income Card */}
         <View style={styles.card}>
           <Text style={styles.sectionLabel}>Income Management</Text>
           <Text style={styles.title}>Monthly income</Text>
@@ -89,8 +153,39 @@ export default function SettingsScreen({ monthlyIncome, onUpdateMonthlyIncome, o
             <Text style={styles.editButtonText}>Edit Income</Text>
           </Pressable>
         </View>
-      </View>
 
+        {/* Budgets Card */}
+        <View style={[styles.card, styles.budgetsCard]}>
+          <Text style={styles.sectionLabel}>Category Budgets</Text>
+          <Text style={styles.title}>Budget Limits</Text>
+          <Text style={styles.body}>Define the monthly spending limit for each individual expense category.</Text>
+
+          <View style={styles.budgetsList}>
+            {[
+              { id: 'rent', label: 'Rent', color: colors.blue },
+              { id: 'bills', label: 'Bills', color: colors.red },
+              { id: 'groceries', label: 'Groceries', color: colors.amber },
+              { id: 'transport', label: 'Transport', color: colors.primary },
+            ].map((item) => (
+              <View key={item.id} style={styles.budgetItemRow}>
+                <View style={styles.budgetItemLeft}>
+                  <View style={[styles.bulletPoint, { backgroundColor: item.color }]} />
+                  <Text style={styles.budgetItemLabel}>{item.label}</Text>
+                </View>
+                <Text style={styles.budgetItemValue}>
+                  {formatMoney(categoryBudgets?.[item.id] ?? 0)}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          <Pressable onPress={() => setIsBudgetsModalVisible(true)} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
+            <Text style={styles.editButtonText}>Edit Budgets</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+
+      {/* Income Editor Modal */}
       <Modal animationType="fade" transparent visible={isIncomeModalVisible} onRequestClose={closeIncomeEditor}>
         <View style={styles.overlay}>
           <Pressable style={styles.backdrop} onPress={closeIncomeEditor} />
@@ -112,8 +207,8 @@ export default function SettingsScreen({ monthlyIncome, onUpdateMonthlyIncome, o
                 value={incomeInput}
                 onChangeText={(value) => {
                   setIncomeInput(value);
-                  if (errorMessage) {
-                    setErrorMessage('');
+                  if (incomeErrorMessage) {
+                    setIncomeErrorMessage('');
                   }
                 }}
                 placeholder="0.00"
@@ -122,7 +217,7 @@ export default function SettingsScreen({ monthlyIncome, onUpdateMonthlyIncome, o
                 style={styles.input}
               />
 
-              {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+              {incomeErrorMessage ? <Text style={styles.errorText}>{incomeErrorMessage}</Text> : null}
 
               <View style={styles.footer}>
                 <Pressable onPress={closeIncomeEditor} style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}>
@@ -136,6 +231,57 @@ export default function SettingsScreen({ monthlyIncome, onUpdateMonthlyIncome, o
           </View>
         </View>
       </Modal>
+
+      {/* Budgets Editor Modal */}
+      <Modal animationType="fade" transparent visible={isBudgetsModalVisible} onRequestClose={() => setIsBudgetsModalVisible(false)}>
+        <View style={styles.overlay}>
+          <Pressable style={styles.backdrop} onPress={() => setIsBudgetsModalVisible(false)} />
+          <View style={styles.sheet}>
+            <View style={styles.handle} />
+            <Text style={styles.modalTitle}>Edit Category Budgets</Text>
+            <Text style={styles.modalSubtitle}>Set the monthly limit for each category.</Text>
+
+            <ScrollView contentContainerStyle={styles.formScroll} showsVerticalScrollIndicator={false}>
+              <View style={styles.form}>
+                {[
+                  { id: 'rent', label: 'Rent' },
+                  { id: 'bills', label: 'Bills' },
+                  { id: 'groceries', label: 'Groceries' },
+                  { id: 'transport', label: 'Transport' },
+                ].map((item) => (
+                  <View key={item.id} style={styles.formGroup}>
+                    <Text style={styles.label}>{item.label} Budget</Text>
+                    <TextInput
+                      value={budgetsInput[item.id]}
+                      onChangeText={(value) => {
+                        setBudgetsInput((curr) => ({ ...curr, [item.id]: value }));
+                        if (budgetsErrorMessage) {
+                          setBudgetsErrorMessage('');
+                        }
+                      }}
+                      placeholder="0.00"
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="decimal-pad"
+                      style={styles.input}
+                    />
+                  </View>
+                ))}
+
+                {budgetsErrorMessage ? <Text style={styles.errorText}>{budgetsErrorMessage}</Text> : null}
+
+                <View style={styles.footer}>
+                  <Pressable onPress={() => setIsBudgetsModalVisible(false)} style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}>
+                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable onPress={handleSaveBudgets} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
+                    <Text style={styles.saveButtonText}>Save Budgets</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -146,6 +292,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: spacing.xl,
+    gap: spacing.xl,
   },
   card: {
     padding: spacing.xl,
@@ -154,6 +301,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     ...shadows.card,
+  },
+  budgetsCard: {
+    marginTop: spacing.sm,
   },
   sectionLabel: {
     color: colors.primaryDark,
@@ -222,6 +372,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     backgroundColor: colors.surface,
     ...shadows.card,
+    maxHeight: '90%',
   },
   handle: {
     alignSelf: 'center',
@@ -229,6 +380,7 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 999,
     backgroundColor: colors.border,
+    marginBottom: spacing.xs,
   },
   modalTitle: {
     color: colors.navy,
@@ -263,6 +415,13 @@ const styles = StyleSheet.create({
   form: {
     gap: spacing.sm,
   },
+  formScroll: {
+    paddingBottom: spacing.sm,
+  },
+  formGroup: {
+    gap: spacing.xs,
+    marginBottom: spacing.xs,
+  },
   label: {
     marginTop: spacing.xs,
     color: colors.navy,
@@ -284,6 +443,7 @@ const styles = StyleSheet.create({
     color: '#C2415A',
     fontSize: 13,
     fontWeight: '700',
+    marginTop: spacing.xs,
   },
   footer: {
     flexDirection: 'row',
@@ -319,5 +479,37 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.78,
+  },
+  budgetsList: {
+    marginTop: spacing.lg,
+    gap: spacing.sm,
+  },
+  budgetItemRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  budgetItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  bulletPoint: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+  },
+  budgetItemLabel: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  budgetItemValue: {
+    color: colors.navy,
+    fontSize: 16,
+    fontWeight: '800',
   },
 });

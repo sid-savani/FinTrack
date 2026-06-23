@@ -37,6 +37,10 @@ const normalizeBudgetState = (storedState) => {
     monthlyIncome: Number.isFinite(storedState?.monthlyIncome)
       ? storedState.monthlyIncome
       : initialBudgetState.monthlyIncome,
+    categoryBudgets: {
+      ...initialBudgetState.categoryBudgets,
+      ...(storedState?.categoryBudgets ?? {}),
+    },
     expensesByCategory: {
       ...initialBudgetState.expensesByCategory,
       ...storedExpenses,

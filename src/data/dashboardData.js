@@ -14,6 +14,12 @@ export const transactionCategoryDetails = [
 
 export const initialBudgetState = {
   monthlyIncome: 1500,
+  categoryBudgets: {
+    rent: 600,
+    bills: 400,
+    groceries: 300,
+    transport: 150,
+  },
   expensesByCategory: {
     rent: 500,
     bills: 375,
@@ -119,13 +125,22 @@ export const buildDashboardData = (budgetState) => {
   };
 
   const categorySummaries = categoryDetails.map((category) => {
-    const amount = budgetState.expensesByCategory[category.id] ?? 0;
-    const percent = budgetState.monthlyIncome > 0 ? Math.round((amount / budgetState.monthlyIncome) * 100) : 0;
+    const spent = budgetState.expensesByCategory[category.id] ?? 0;
+    const limit = budgetState.categoryBudgets?.[category.id] ?? 0;
+    const remaining = limit - spent;
+    const percentVal = limit > 0 ? Math.round((spent / limit) * 100) : 0;
 
     return {
       ...category,
-      amount: formatCurrency(amount),
-      percent: `${percent}%`,
+      spent,
+      formattedSpent: formatCurrency(spent),
+      limit,
+      formattedLimit: formatCurrency(limit),
+      remaining,
+      formattedRemaining: formatCurrency(remaining),
+      percentVal,
+      percent: `${percentVal}%`,
+      amount: formatCurrency(spent),
     };
   });
 

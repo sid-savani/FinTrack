@@ -15,18 +15,49 @@ export default function BudgetOverview({ budgetSummary, categorySummaries }) {
           </View>
         </View>
         <View style={styles.categories}>
-          {categorySummaries.map((category) => (
-            <View key={category.id} style={styles.categoryCard}>
-              <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
-              <View style={styles.categoryCopy}>
-                <Text style={styles.categoryTitle}>{category.title}</Text>
-                <Text style={styles.categoryAmount}>{category.amount}</Text>
+          {categorySummaries.map((category) => {
+            const isOverBudget = category.remaining < 0;
+            const progressPercent = Math.min(category.percentVal, 100);
+
+            return (
+              <View key={category.id} style={styles.categoryCard}>
+                <View style={styles.categoryHeader}>
+                  <View style={styles.categoryTitleContainer}>
+                    <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
+                    <Text style={styles.categoryTitle}>{category.title}</Text>
+                  </View>
+                  <Text style={[styles.remainingText, isOverBudget && styles.textRed]}>
+                    {isOverBudget 
+                      ? `Over by ${category.formattedRemaining.replace('-', '')}` 
+                      : `${category.formattedRemaining} left`}
+                  </Text>
+                </View>
+
+                {/* Progress Bar */}
+                <View style={styles.progressBarTrack}>
+                  <View
+                    style={[
+                      styles.progressBarFill,
+                      {
+                        width: `${progressPercent}%`,
+                        backgroundColor: isOverBudget ? colors.red : category.color,
+                      },
+                    ]}
+                  />
+                </View>
+
+                {/* Details Footer */}
+                <View style={styles.categoryDetailsRow}>
+                  <Text style={styles.detailsTextSpent}>
+                    Spent: <Text style={styles.boldText}>{category.formattedSpent}</Text>
+                  </Text>
+                  <Text style={styles.detailsTextLimit}>
+                    Budget: <Text style={styles.boldTextNavy}>{category.formattedLimit}</Text> ({category.percent})
+                  </Text>
+                </View>
               </View>
-              <Text style={[styles.categoryPercent, { color: category.color }]}>
-                {category.percent}
-              </Text>
-            </View>
-          ))}
+            );
+          })}
         </View>
       </View>
     </View>
@@ -74,36 +105,74 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   categoryCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radii.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  categoryDot: {
-    width: 38,
-    height: 38,
-    borderRadius: 14,
+  categoryHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  categoryCopy: {
-    flex: 1,
+  categoryTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  categoryDot: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
   },
   categoryTitle: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
   },
-  categoryAmount: {
-    marginTop: 2,
+  remainingText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.primaryDark,
+  },
+  progressBarTrack: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
+    marginTop: spacing.xs,
+  },
+  progressBarFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
+  categoryDetailsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.xs,
+  },
+  detailsTextSpent: {
     color: colors.textMuted,
     fontSize: 13,
     fontWeight: '600',
   },
-  categoryPercent: {
-    fontSize: 15,
-    fontWeight: '900',
+  boldText: {
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  detailsTextLimit: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  boldTextNavy: {
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  textRed: {
+    color: '#C2415A',
   },
 });

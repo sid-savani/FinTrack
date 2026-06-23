@@ -4,4 +4,4 @@ Updated the bottom navigation to remove Reports and the bottom Profile tab, keep
 Fixed AsyncStorage persistence by aligning the package with Expo SDK 54 and adding startup restore plus background save handling.
 Added transaction details editing and deletion with immediate dashboard/category updates and AsyncStorage persistence.
 Added editable monthly income in Settings with AsyncStorage persistence and automatic dashboard/summary recalculation.
-
+Added editable category budgets in Settings with AsyncStorage persistence and horizontal progress bars comparing actual spending vs configured limits on the Dashboard.

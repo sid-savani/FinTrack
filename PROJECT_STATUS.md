@@ -6,6 +6,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 
 ## Completed Features
 
+- Category budgets allowing custom monthly limits for Rent, Bills, Groceries, Transport with horizontal progress bars and limit comparisons
 - Manual tab navigation in [App.js](App.js)
 - Bottom navigation reduced to Dashboard, Add, and Transactions
 - Dashboard layout and styling
