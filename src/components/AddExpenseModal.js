@@ -18,21 +18,28 @@ export default function AddExpenseModal({
   useEffect(() => {
     if (visible) {
       setShouldRender(true);
+    } else if (shouldRender) {
+      Animated.timing(anim, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) {
+          setShouldRender(false);
+        }
+      });
+    }
+  }, [visible, shouldRender, anim]);
+
+  useEffect(() => {
+    if (shouldRender && visible) {
       Animated.timing(anim, {
         toValue: 1,
         duration: 300,
         useNativeDriver: true,
       }).start();
-    } else {
-      Animated.timing(anim, {
-        toValue: 0,
-        duration: 250,
-        useNativeDriver: true,
-      }).start(() => {
-        setShouldRender(false);
-      });
     }
-  }, [visible, anim]);
+  }, [shouldRender, visible, anim]);
 
   const backdropOpacity = anim;
   const sheetTranslateY = anim.interpolate({
