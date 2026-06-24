@@ -9,6 +9,10 @@ import {
   getCurrentDateLabel,
   initialBudgetState,
   parseTransactionAmount,
+  getScheduledPaydaysBetween,
+  getNextPaydayDate,
+  parseLocalDate,
+  getLocalDateString,
 } from './src/data/dashboardData';
 import { loadBudgetState, saveBudgetState } from './src/data/budgetStorage';
 import DashboardScreen from './src/screens/DashboardScreen';
@@ -23,14 +27,13 @@ import { colors } from './src/theme/theme';
 const rebuildExpensesByCategory = (transactions) => {
   const totals = {};
   for (const t of transactions) {
-    if (t.category !== 'income') {
+    const isIncome = t.type === 'income' || t.category === 'income';
+    if (!isIncome) {
       totals[t.category] = (totals[t.category] ?? 0) + t.amountValue;
     }
   }
   return totals;
 };
-
-
 
 const parseDateString = (dateStr, fallbackTime = Date.now()) => {
   if (!dateStr) return fallbackTime;
@@ -44,17 +47,128 @@ const parseDateString = (dateStr, fallbackTime = Date.now()) => {
   return Number.isFinite(parsed) ? parsed : fallbackTime;
 };
 
-const createTransactionRecord = ({ title, amount, category }) => {
+const createTransactionRecord = ({ title, amount, category, type = 'expense', date, isScheduledIncome = false, paydayDate = null }) => {
   const numericAmount = Math.abs(Number(amount) || 0);
+  const dateLabel = date ? date.trim() : getCurrentDateLabel();
+  const parsedCreatedAt = parseDateString(dateLabel, Date.now());
 
   return {
     id: String(Date.now()),
     title: title.trim(),
     category,
-    date: getCurrentDateLabel(),
-    createdAt: Date.now(),
+    type,
+    isScheduledIncome,
+    paydayDate,
+    date: dateLabel,
+    createdAt: parsedCreatedAt,
     amountValue: numericAmount,
-    amount: formatTransactionAmount(numericAmount, category),
+    amount: formatTransactionAmount(numericAmount, category, type),
+  };
+};
+
+const processMissedPaydays = (currentState) => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  const todayStr = `${year}-${month}-${day}`;
+
+  const schedule = currentState.incomeSchedule || { frequency: 'Monthly', incomeDay: 1 };
+  let lastProcessed = currentState.lastProcessedPayday;
+
+  // 1. Clock Rollback Detection
+  if (lastProcessed && todayStr < lastProcessed) {
+    console.log('[FinTrack] processMissedPaydays:rollback-detected', {
+      lastProcessed,
+      todayStr,
+    });
+    lastProcessed = todayStr;
+  }
+
+  if (!lastProcessed) {
+    return {
+      ...currentState,
+      lastProcessedPayday: todayStr,
+    };
+  }
+
+  // Get all paydays that fell between lastProcessed (exclusive) and today (inclusive)
+  const missedPaydays = getScheduledPaydaysBetween(schedule, lastProcessed, todayStr);
+
+  if (missedPaydays.length === 0) {
+    return {
+      ...currentState,
+      lastProcessedPayday: lastProcessed,
+    };
+  }
+
+  const paychecks = [];
+  const amount = currentState.monthlyIncome;
+
+  for (const payday of missedPaydays) {
+    // 2. Duplicate Paycheck Protection Check
+    const exists = currentState.transactions.some(
+      t => t.isScheduledIncome && t.paydayDate === payday
+    );
+
+    if (exists) {
+      console.log('[FinTrack] processMissedPaydays:duplicate-skipped', payday);
+      continue;
+    }
+
+    const d = parseLocalDate(payday);
+    const dateLabel = new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(d);
+
+    const paydayParts = payday.split('-');
+    const localCreatedAt = new Date(
+      parseInt(paydayParts[0], 10),
+      parseInt(paydayParts[1], 10) - 1,
+      parseInt(paydayParts[2], 10),
+      9, 0, 0, 0
+    ).getTime();
+
+    const paycheckTx = {
+      id: `scheduled-paycheck-${payday}-${Date.now()}-${Math.random()}`,
+      title: schedule.frequency === 'Monthly' ? 'Monthly Salary' : 'Scheduled Income',
+      category: 'income',
+      type: 'income',
+      isScheduledIncome: true,
+      paydayDate: payday,
+      date: dateLabel,
+      createdAt: localCreatedAt, // 9:00 AM local time on payday
+      amountValue: amount,
+      amount: formatTransactionAmount(amount, 'income', 'income'),
+    };
+    paychecks.push(paycheckTx);
+  }
+
+  const nextTransactions = [...paychecks, ...currentState.transactions];
+  nextTransactions.sort((a, b) => b.createdAt - a.createdAt);
+
+  let nextIncomeSchedule = { ...schedule };
+  if (schedule.frequency === 'Bi-Weekly' || schedule.frequency === 'Custom') {
+    const latestPayday = missedPaydays[missedPaydays.length - 1];
+    const nextDate = getNextPaydayDate(schedule, latestPayday);
+    nextIncomeSchedule.nextPayday = getLocalDateString(nextDate);
+  }
+
+  const latestPayday = missedPaydays[missedPaydays.length - 1];
+
+  console.log('[FinTrack] processMissedPaydays:applied', {
+    missedCount: paychecks.length,
+    lastProcessedPayday: latestPayday,
+  });
+
+  return {
+    ...currentState,
+    lastProcessedPayday: latestPayday,
+    incomeSchedule: nextIncomeSchedule,
+    transactions: nextTransactions,
+    expensesByCategory: rebuildExpensesByCategory(nextTransactions),
   };
 };
 
@@ -117,6 +231,7 @@ export default function App() {
     console.log('[FinTrack] persistBudgetState:requested', {
       monthlyIncome: nextBudgetState.monthlyIncome,
       totalTransactions: nextBudgetState.transactions.length,
+      lastProcessedPayday: nextBudgetState.lastProcessedPayday,
     });
 
     try {
@@ -137,7 +252,9 @@ export default function App() {
         return;
       }
 
-      setBudgetState(savedBudgetState);
+      // Automatically check and process any missed paydays on startup
+      const processedState = processMissedPaydays(savedBudgetState);
+      setBudgetState(processedState);
       setIsHydrated(true);
     };
 
@@ -171,6 +288,9 @@ export default function App() {
       if (nextAppState === 'background' || nextAppState === 'inactive') {
         console.log('[FinTrack] appState:background-save');
         persistBudgetState(latestBudgetStateRef.current);
+      } else if (nextAppState === 'active') {
+        console.log('[FinTrack] appState:active-check-paydays');
+        setBudgetState((currentState) => processMissedPaydays(currentState));
       }
     });
 
@@ -187,17 +307,18 @@ export default function App() {
     []
   );
 
-  const handleSaveExpense = (expense) => {
-    const amount = Number(expense.amount);
+  const handleSaveTransaction = (transactionData) => {
+    const amount = Number(transactionData.amount);
 
-    if (!expense.title.trim() || !expense.category || !Number.isFinite(amount) || amount <= 0) {
+    if (!transactionData.title.trim() || !Number.isFinite(amount) || amount <= 0) {
       return false;
     }
 
-    const nextTransaction = createTransactionRecord(expense);
+    const nextTransaction = createTransactionRecord(transactionData);
 
     setBudgetState((currentState) => {
       const nextTransactions = [nextTransaction, ...currentState.transactions];
+      nextTransactions.sort((a, b) => b.createdAt - a.createdAt);
       return {
         ...currentState,
         transactions: nextTransactions,
@@ -208,17 +329,56 @@ export default function App() {
     return true;
   };
 
-  const handleUpdateMonthlyIncome = (nextMonthlyIncome) => {
-    const amount = Number(nextMonthlyIncome);
+  const handleUpdateIncomeAndSchedule = (incomeAmount, schedule) => {
+    const amount = Number(incomeAmount);
 
     if (!Number.isFinite(amount) || amount < 0) {
       return false;
     }
 
-    setBudgetState((currentState) => ({
-      ...currentState,
-      monthlyIncome: amount,
-    }));
+    const d = new Date();
+    const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    setBudgetState((currentState) => {
+      let foundBase = false;
+      const nextTransactions = currentState.transactions.map((t) => {
+        if (t.isBaseIncome) {
+          foundBase = true;
+          return {
+            ...t,
+            amountValue: amount,
+            amount: formatTransactionAmount(amount, t.category, t.type),
+          };
+        }
+        return t;
+      });
+
+      if (!foundBase) {
+        const baseTx = {
+          id: 'base-income-' + Date.now(),
+          title: 'Monthly Income',
+          category: 'income',
+          type: 'income',
+          isBaseIncome: true,
+          date: getCurrentDateLabel(),
+          createdAt: Date.now(),
+          amountValue: amount,
+          amount: formatTransactionAmount(amount, 'income', 'income'),
+        };
+        nextTransactions.unshift(baseTx);
+        nextTransactions.sort((a, b) => b.createdAt - a.createdAt);
+      }
+
+      // Reset lastProcessedPayday to today on settings change to prevent duplicate or retro paycheck spams
+      return {
+        ...currentState,
+        monthlyIncome: amount,
+        incomeSchedule: schedule,
+        lastProcessedPayday: todayStr,
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
+      };
+    });
 
     return true;
   };
@@ -319,12 +479,15 @@ export default function App() {
 
       const currentTransaction = currentState.transactions[transactionIndex];
       const nextCreatedAt = parseDateString(updates.date, currentTransaction.createdAt);
+      
+      const nextType = currentTransaction.type || (currentTransaction.category === 'income' ? 'income' : 'expense');
+
       const nextTransaction = {
         ...currentTransaction,
         title: updates.title.trim(),
         category: updates.category,
         amountValue: Math.abs(amount),
-        amount: formatTransactionAmount(Math.abs(amount), updates.category),
+        amount: formatTransactionAmount(Math.abs(amount), updates.category, nextType),
         date: updates.date.trim(),
         createdAt: nextCreatedAt,
       };
@@ -333,8 +496,16 @@ export default function App() {
         transaction.id === transactionId ? nextTransaction : transaction
       );
 
+      nextTransactions.sort((a, b) => b.createdAt - a.createdAt);
+
+      let nextMonthlyIncome = currentState.monthlyIncome;
+      if (currentTransaction.isBaseIncome) {
+        nextMonthlyIncome = Math.abs(amount);
+      }
+
       return {
         ...currentState,
+        monthlyIncome: nextMonthlyIncome,
         transactions: nextTransactions,
         expensesByCategory: rebuildExpensesByCategory(nextTransactions),
       };
@@ -344,19 +515,25 @@ export default function App() {
   };
 
   const handleDeleteTransaction = (transactionId) => {
-    const transactionExists = budgetState.transactions.some(
-      (transaction) => transaction.id === transactionId
+    const transaction = budgetState.transactions.find(
+      (t) => t.id === transactionId
     );
 
-    if (!transactionExists) {
+    if (!transaction) {
       return false;
     }
 
     setBudgetState((currentState) => {
-      const nextTransactions = currentState.transactions.filter((transaction) => transaction.id !== transactionId);
+      const nextTransactions = currentState.transactions.filter((t) => t.id !== transactionId);
+
+      let nextMonthlyIncome = currentState.monthlyIncome;
+      if (transaction.isBaseIncome) {
+        nextMonthlyIncome = 0;
+      }
 
       return {
         ...currentState,
+        monthlyIncome: nextMonthlyIncome,
         transactions: nextTransactions,
         expensesByCategory: rebuildExpensesByCategory(nextTransactions),
       };
@@ -384,8 +561,9 @@ export default function App() {
         ) : activeScreen === 'budgets' ? (
           <BudgetCenterScreen
             monthlyIncome={budgetState.monthlyIncome}
+            incomeSchedule={budgetState.incomeSchedule}
             categories={budgetState.categories}
-            onUpdateMonthlyIncome={handleUpdateMonthlyIncome}
+            onUpdateIncomeAndSchedule={handleUpdateIncomeAndSchedule}
             onAddCategory={handleAddCategory}
             onUpdateCategory={handleUpdateCategory}
             onDeleteCategory={handleDeleteCategory}
@@ -396,7 +574,7 @@ export default function App() {
           <AddExpenseScreen
             title={screens[activeScreen].label}
             categories={budgetState.categories}
-            onSaveExpense={handleSaveExpense}
+            onSaveExpense={handleSaveTransaction}
             onOpenProfile={() => setActiveScreen('profile')}
             onOpenSettings={() => setActiveScreen('settings')}
           />
@@ -420,7 +598,7 @@ export default function App() {
           <ActiveScreen
             title={screens[activeScreen].label}
             monthlyIncome={budgetState.monthlyIncome}
-            onUpdateMonthlyIncome={handleUpdateMonthlyIncome}
+            onUpdateMonthlyIncome={handleUpdateIncomeAndSchedule}
             onOpenProfile={() => setActiveScreen('profile')}
             onOpenSettings={() => setActiveScreen('settings')}
           />

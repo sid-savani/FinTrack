@@ -9,9 +9,18 @@ import {
 
 const STORAGE_KEY = 'fintrack-budget-state-v1';
 
+const getTodayDateString = () => {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const normalizeTransaction = (transaction, index) => {
   const fallbackCreatedAt = Date.now() - index;
   const normalizedCategory = String(transaction?.category ?? 'unknown');
+  const type = String(transaction?.type ?? (normalizedCategory === 'income' ? 'income' : 'expense'));
   const numericAmount = Number.isFinite(transaction?.amountValue)
     ? transaction.amountValue
     : parseTransactionAmount(transaction?.amount);
@@ -21,16 +30,22 @@ const normalizeTransaction = (transaction, index) => {
     id: String(transaction?.id ?? `${fallbackCreatedAt}`),
     title: String(transaction?.title ?? ''),
     category: normalizedCategory,
+    type,
+    isBaseIncome: Boolean(transaction?.isBaseIncome),
+    isScheduledIncome: Boolean(transaction?.isScheduledIncome),
+    paydayDate: transaction?.paydayDate ? String(transaction.paydayDate) : null,
     date: String(transaction?.date ?? getCurrentDateLabel()),
     createdAt: Number.isFinite(transaction?.createdAt) ? transaction.createdAt : fallbackCreatedAt,
     amountValue: normalizedAmount,
-    amount: String(transaction?.amount ?? formatTransactionAmount(normalizedAmount, normalizedCategory)),
+    amount: String(transaction?.amount ?? formatTransactionAmount(normalizedAmount, normalizedCategory, type)),
   };
 };
 
 const normalizeBudgetState = (storedState) => {
   const storedExpenses = storedState?.expensesByCategory ?? {};
   const storedTransactions = Array.isArray(storedState?.transactions) ? storedState.transactions : [];
+  const incomeSchedule = storedState?.incomeSchedule ?? initialBudgetState.incomeSchedule;
+  const lastProcessedPayday = storedState?.lastProcessedPayday ?? getTodayDateString();
 
   let categories = storedState?.categories;
   if (!Array.isArray(categories)) {
@@ -48,13 +63,15 @@ const normalizeBudgetState = (storedState) => {
     monthlyIncome: Number.isFinite(storedState?.monthlyIncome)
       ? storedState.monthlyIncome
       : initialBudgetState.monthlyIncome,
+    incomeSchedule,
+    lastProcessedPayday,
     categories,
     expensesByCategory: {
       ...initialBudgetState.expensesByCategory,
       ...storedExpenses,
     },
     transactions: storedTransactions.length > 0
-      ? storedTransactions.map(normalizeTransaction)
+      ? storedTransactions.map((t, idx) => normalizeTransaction(t, idx))
       : initialBudgetState.transactions,
   };
 };
@@ -85,6 +102,7 @@ export const saveBudgetState = async (budgetState) => {
     monthlyIncome: budgetState.monthlyIncome,
     totalTransactions: budgetState.transactions.length,
     categories: budgetState.expensesByCategory,
+    lastProcessedPayday: budgetState.lastProcessedPayday,
   });
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(budgetState));
   console.log('[FinTrack] saveBudgetState:done');

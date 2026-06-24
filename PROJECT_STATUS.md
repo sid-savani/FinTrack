@@ -22,11 +22,18 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Replaced top dashboard card with a dynamic "Money Remaining" health indicator card featuring an animated progress bar and status badges
 - Replaced third summary card with a "Smart Daily Spending Guidance" / "Daily Recovery" card showing daily spendable budgets and recovery plans
 - Standardized all dashboard summary cards to ensure side-by-side visual symmetry, vertical text alignments, and responsive font scaling
+- Upgraded the fixed-income system to a dynamic Cash Flow Tracker calculating `Available Money = Starting Income + Additional Income - Expenses`
+- Created the "Income Schedule" configuration section in settings, supporting Monthly, Weekly, Bi-Weekly, Daily, and Custom payday frequencies
+- Added dynamic "Days until payday" calculation logic to compute correct daily spend limits and recovery guides
+- Built the "Add Income" transaction flow inside the Add tab to record freelance, bonuses, salary adjustments, and gifts
+- Added type-based filters (All, Income, Expenses) with dynamic category chip updating on the Transactions screen
+- Enabled positive sign formatting (+$X) and positive styling (green text) for all income transactions across lists and details modals
 - Summary cards, balance card, budget overview, tip card, and recent transactions UI
 - Shared theme system in [src/theme/theme.js](src/theme/theme.js)
 - Reusable presentational components for the main dashboard shell
 - Real, dynamic SVG-based budget donut chart visualization on the Dashboard mapping category colors and spending proportions dynamically
 - Visual budget overspending feedback states (warning at 80%+, budget reached at 100%, and "Over by $X" at >100%) on category budget cards with amber/red styling, and a subtle warning indicator bar ("X budgets exceeded") on the Dashboard when limits are exceeded
+- Automatic, timezone-safe Pay-Cycle Rollover & Payday Income Processing that logs scheduled paychecks dynamically and rolls available balances forward without duplication
 
 ## In Progress
 
@@ -48,6 +55,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - The Transactions screen opens a modal for editing and uses a confirmation alert before deletion.
 - Unified currency formatting is done globally in `formatCurrency` by rounding to the nearest integer and stripping decimal places, ensuring zero discrepancy across different statistics and breakdown charts.
 - Days remaining for daily spending limits are calculated using the device calendar days remaining in the current month: `daysRemaining = totalDaysInMonth - currentDayOfMonth + 1`. This includes the current day as spendable.
+- Automatic payday rollover logs salary transactions when paydays are crossed. When schedule configurations are modified, rollover tracking initializes to today's date string to prevent retro or duplicate paycheck generation. Timezone offset shifting is avoided by using local date parsing and formatting helper functions.
 
 ## Current Architecture
 

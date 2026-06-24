@@ -1,5 +1,12 @@
 export const initialBudgetState = {
   monthlyIncome: 1500,
+  lastProcessedPayday: '', // YYYY-MM-DD
+  incomeSchedule: {
+    frequency: 'Monthly', // 'Monthly', 'Bi-Weekly', 'Weekly', 'Daily', 'Custom'
+    incomeDay: 1, // 1-31
+    dayOfWeek: 'Monday', // 'Monday' - 'Sunday'
+    nextPayday: '', // YYYY-MM-DD
+  },
   categories: [
     { id: 'rent', title: 'Rent', color: '#3B82F6', budget: 600 },
     { id: 'bills', title: 'Bills', color: '#EF7185', budget: 400 },
@@ -17,6 +24,7 @@ export const initialBudgetState = {
       id: '1',
       title: 'Groceries',
       category: 'groceries',
+      type: 'expense',
       date: 'May 24, 9:30 AM',
       createdAt: new Date(2026, 4, 24, 9, 30).getTime(),
       amountValue: 45.6,
@@ -26,6 +34,7 @@ export const initialBudgetState = {
       id: '2',
       title: 'Electricity Bill',
       category: 'bills',
+      type: 'expense',
       date: 'May 23, 6:15 PM',
       createdAt: new Date(2026, 4, 23, 18, 15).getTime(),
       amountValue: 75,
@@ -35,6 +44,7 @@ export const initialBudgetState = {
       id: '3',
       title: 'Rent',
       category: 'rent',
+      type: 'expense',
       date: 'May 01, 10:00 AM',
       createdAt: new Date(2026, 4, 1, 10, 0).getTime(),
       amountValue: 500,
@@ -44,6 +54,8 @@ export const initialBudgetState = {
       id: '4',
       title: 'Monthly Income',
       category: 'income',
+      type: 'income',
+      isBaseIncome: true,
       date: 'May 01, 8:00 AM',
       createdAt: new Date(2026, 4, 1, 8, 0).getTime(),
       amountValue: 1500,
@@ -84,9 +96,10 @@ export const parseTransactionAmount = (amount) => {
   return amount.trim().startsWith('-') ? -Math.abs(parsedAmount) : Math.abs(parsedAmount);
 };
 
-export const formatTransactionAmount = (amount, category) => {
+export const formatTransactionAmount = (amount, category, type) => {
   const numericAmount = Math.abs(Number(amount) || 0);
-  const sign = category === 'income' ? '+' : '-';
+  const isIncome = type === 'income' || category === 'income';
+  const sign = isIncome ? '+' : '-';
 
   return `${sign}${formatCurrency(numericAmount)}`;
 };
@@ -99,22 +112,206 @@ export const getCurrentDateLabel = (date = new Date()) =>
     minute: '2-digit',
   }).format(date);
 
+export const parseLocalDate = (dateVal) => {
+  if (dateVal instanceof Date) {
+    const d = new Date(dateVal);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+  if (typeof dateVal === 'string') {
+    const parts = dateVal.split('-');
+    if (parts.length === 3) {
+      const year = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
+        return new Date(year, month, day, 0, 0, 0, 0);
+      }
+    }
+  }
+  const d = new Date(dateVal);
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
+export const getLocalDateString = (date) => {
+  if (!(date instanceof Date) || isNaN(date.getTime())) {
+    return '';
+  }
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+export const getNextPaydayDate = (schedule, fromDate) => {
+  const { frequency = 'Monthly', incomeDay = 1, dayOfWeek = 'Monday', nextPayday = '' } = schedule || {};
+  
+  const base = parseLocalDate(fromDate);
+  
+  if (frequency === 'Daily') {
+    const next = new Date(base);
+    next.setDate(base.getDate() + 1);
+    return next;
+  }
+  
+  if (frequency === 'Weekly') {
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const targetDayIndex = days.indexOf(dayOfWeek);
+    const currentDayIndex = base.getDay();
+    
+    let diff = targetDayIndex - currentDayIndex;
+    if (diff <= 0) {
+      diff += 7; // strictly in the future
+    }
+    
+    const next = new Date(base);
+    next.setDate(base.getDate() + diff);
+    return next;
+  }
+  
+  if (frequency === 'Bi-Weekly') {
+    let anchor = parseLocalDate(nextPayday);
+    if (isNaN(anchor.getTime())) {
+      anchor = new Date(base);
+    }
+    
+    const msPerDay = 24 * 60 * 60 * 1000;
+    if (anchor.getTime() > base.getTime()) {
+      return anchor;
+    }
+    
+    const diffMs = base.getTime() - anchor.getTime();
+    const periods = Math.floor(diffMs / (14 * msPerDay)) + 1;
+    return new Date(anchor.getTime() + periods * 14 * msPerDay);
+  }
+  
+  if (frequency === 'Monthly') {
+    let year = base.getFullYear();
+    let month = base.getMonth();
+    
+    let candidate = new Date(year, month, incomeDay);
+    const maxDaysThisMonth = new Date(year, month + 1, 0).getDate();
+    if (incomeDay > maxDaysThisMonth) {
+      candidate = new Date(year, month, maxDaysThisMonth);
+    }
+    candidate.setHours(0, 0, 0, 0);
+    
+    if (candidate.getTime() > base.getTime()) {
+      return candidate;
+    }
+    
+    let nextMonth = month + 1;
+    let nextYear = year;
+    if (nextMonth > 11) {
+      nextMonth = 0;
+      nextYear += 1;
+    }
+    
+    let candidateNext = new Date(nextYear, nextMonth, incomeDay);
+    const maxDaysNextMonth = new Date(nextYear, nextMonth + 1, 0).getDate();
+    if (incomeDay > maxDaysNextMonth) {
+      candidateNext = new Date(nextYear, nextMonth, maxDaysNextMonth);
+    }
+    candidateNext.setHours(0, 0, 0, 0);
+    return candidateNext;
+  }
+  
+  if (frequency === 'Custom') {
+    let payday = parseLocalDate(nextPayday);
+    if (isNaN(payday.getTime()) || payday.getTime() <= base.getTime()) {
+      const next = new Date(base);
+      next.setDate(base.getDate() + 1);
+      return next;
+    }
+    return payday;
+  }
+  
+  const next = new Date(base);
+  next.setDate(base.getDate() + 1);
+  return next;
+};
+
+export const getScheduledPaydaysBetween = (schedule, startDateStr, endDateStr) => {
+  const paydays = [];
+  if (!startDateStr || !endDateStr) {
+    return paydays;
+  }
+
+  let current = parseLocalDate(startDateStr);
+  const end = parseLocalDate(endDateStr);
+  
+  if (current.getTime() >= end.getTime()) {
+    return paydays;
+  }
+  
+  let iterations = 0;
+  const maxIterations = 500;
+  
+  while (current.getTime() < end.getTime() && iterations < maxIterations) {
+    iterations++;
+    let nextPayday = getNextPaydayDate(schedule, current);
+    if (nextPayday.getTime() <= current.getTime()) {
+      break;
+    }
+    if (nextPayday.getTime() <= end.getTime()) {
+      paydays.push(getLocalDateString(nextPayday));
+      current = nextPayday;
+    } else {
+      break;
+    }
+  }
+  
+  return paydays;
+};
+
+export const calculateDaysUntilNextIncome = (incomeSchedule) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  
+  const targetPayday = getNextPaydayDate(incomeSchedule, today);
+  
+  const msPerDay = 24 * 60 * 60 * 1000;
+  const diffMs = targetPayday.getTime() - today.getTime();
+  const days = Math.round(diffMs / msPerDay);
+  return Math.max(0, days);
+};
+
 export const buildDashboardData = (budgetState) => {
   const categoriesList = Array.isArray(budgetState.categories) ? budgetState.categories : [];
+  
+  const todayStr = getLocalDateString(new Date());
+  
+  const activeTransactions = budgetState.transactions.filter(t => {
+    if (t.isScheduledIncome && t.paydayDate && t.paydayDate > todayStr) {
+      return false;
+    }
+    return true;
+  });
 
-  const totalExpenses = Object.values(budgetState.expensesByCategory).reduce(
-    (total, amount) => total + amount,
-    0
-  );
-  const remainingBalance = budgetState.monthlyIncome - totalExpenses;
+  const totalExpenses = activeTransactions
+    .filter(t => t.type !== 'income' && t.category !== 'income')
+    .reduce((sum, t) => sum + t.amountValue, 0);
+
+  const totalAdditionalIncome = activeTransactions
+    .filter(t => (t.type === 'income' || t.category === 'income') && !t.isBaseIncome)
+    .reduce((sum, t) => sum + t.amountValue, 0);
+
+  const totalIncome = budgetState.monthlyIncome + totalAdditionalIncome;
+  const remainingBalance = totalIncome - totalExpenses;
+  
+  const daysUntilNextIncome = calculateDaysUntilNextIncome(budgetState.incomeSchedule);
 
   const budgetSummary = {
-    income: budgetState.monthlyIncome,
+    income: totalIncome,
     totalExpenses,
     remainingBalance,
-    formattedIncome: formatCurrency(budgetState.monthlyIncome),
+    formattedIncome: formatCurrency(totalIncome),
     formattedTotalExpenses: formatCurrency(totalExpenses),
     formattedRemainingBalance: formatCurrency(remainingBalance),
+    daysUntilNextIncome,
+    additionalIncome: totalAdditionalIncome,
+    expenseCount: activeTransactions.filter(t => t.type !== 'income' && t.category !== 'income').length,
   };
 
   const categorySummaries = categoriesList.map((category) => {

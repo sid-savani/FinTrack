@@ -3,41 +3,45 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, radii, spacing } from '../theme/theme';
 import { formatMoney } from '../data/dashboardData';
 
-const getDaysRemainingInMonth = () => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth(); // 0-indexed
-  const totalDays = new Date(year, month + 1, 0).getDate();
-  const currentDay = today.getDate();
-  return totalDays - currentDay + 1;
-};
-
 export default function BudgetSummary({ summary }) {
-  const daysRemaining = getDaysRemainingInMonth();
+  const daysUntilNextIncome = summary.daysUntilNextIncome ?? 1;
 
   let thirdCardTitle = 'Safe Daily Spend';
   let thirdCardValue = '$0/day';
   let thirdCardColor = null; // null defaults to colors.navy style
+  let thirdCardSubtext = '';
 
   const income = summary.income ?? 0;
   const remainingBalance = summary.remainingBalance ?? 0;
 
+  // Format the subtext for days count
+  if (daysUntilNextIncome === 0) {
+    thirdCardSubtext = 'Payday today!';
+  } else if (daysUntilNextIncome === 1) {
+    thirdCardSubtext = '1 day until income';
+  } else {
+    thirdCardSubtext = `${daysUntilNextIncome} days until income`;
+  }
+
+  // Divisor to prevent divide by zero
+  const divisor = daysUntilNextIncome === 0 ? 1 : daysUntilNextIncome;
+
   if (remainingBalance < 0) {
     thirdCardTitle = 'Daily Recovery';
-    if (daysRemaining <= 0) {
+    if (daysUntilNextIncome === 0) {
       thirdCardValue = 'Review Budget';
     } else {
-      const dailyRecovery = Math.abs(remainingBalance) / daysRemaining;
+      const dailyRecovery = Math.abs(remainingBalance) / divisor;
       thirdCardValue = `Save ${formatMoney(dailyRecovery)}/day`;
     }
     thirdCardColor = colors.red;
   } else {
     thirdCardTitle = 'Safe Daily Spend';
-    if (income === 0 || daysRemaining <= 0) {
+    if (income === 0) {
       thirdCardValue = '$0/day';
       thirdCardColor = null;
     } else {
-      const dailySpend = remainingBalance / daysRemaining;
+      const dailySpend = remainingBalance / divisor;
       thirdCardValue = `${formatMoney(dailySpend)}/day`;
 
       const ratio = remainingBalance / income;
@@ -49,10 +53,26 @@ export default function BudgetSummary({ summary }) {
     }
   }
 
+  const additionalIncome = summary.additionalIncome ?? 0;
+  const expenseCount = summary.expenseCount ?? 0;
+
   const cards = [
-    { label: 'Income', value: summary.formattedIncome },
-    { label: 'Total Expenses', value: summary.formattedTotalExpenses },
-    { label: thirdCardTitle, value: thirdCardValue, color: thirdCardColor },
+    {
+      label: 'Income',
+      value: summary.formattedIncome,
+      subtext: additionalIncome > 0 ? `+${formatMoney(additionalIncome)} extra` : 'Base monthly income',
+    },
+    {
+      label: 'Total Expenses',
+      value: summary.formattedTotalExpenses,
+      subtext: expenseCount === 1 ? '1 expense' : `${expenseCount} expenses`,
+    },
+    {
+      label: thirdCardTitle,
+      value: thirdCardValue,
+      color: thirdCardColor,
+      subtext: thirdCardSubtext,
+    },
   ];
 
   return (
@@ -64,7 +84,7 @@ export default function BudgetSummary({ summary }) {
               {card.label}
             </Text>
           </View>
-          <View style={styles.valueContainer}>
+          <View style={styles.valueSection}>
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -72,6 +92,11 @@ export default function BudgetSummary({ summary }) {
             >
               {card.value}
             </Text>
+            {card.subtext ? (
+              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+                {card.subtext}
+              </Text>
+            ) : null}
           </View>
         </View>
       ))}
@@ -86,7 +111,7 @@ const styles = StyleSheet.create({
   },
   card: {
     flex: 1,
-    height: 96,
+    height: 104,
     padding: spacing.md,
     borderRadius: radii.md,
     backgroundColor: colors.surface,
@@ -104,14 +129,21 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 16,
   },
-  valueContainer: {
-    height: 24,
+  valueSection: {
+    height: 38,
     justifyContent: 'center',
+    gap: 2,
   },
   value: {
     color: colors.navy,
     fontSize: 14,
     fontWeight: '900',
     lineHeight: 18,
+  },
+  subtext: {
+    color: colors.textMuted,
+    fontSize: 10,
+    fontWeight: '700',
+    lineHeight: 14,
   },
 });
