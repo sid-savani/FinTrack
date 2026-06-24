@@ -44,6 +44,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Rendered horizontal active filter tags directly under the search row on the Transactions tab, displaying selected filters and allowing quick removal by tapping '✕'
 - Added an interactive, theme-matched search icon (magnifying glass) inside the Transactions search bar that transitions border and stroke colors to emerald green (`colors.primary`) upon text input focus
 - Created a lightweight custom calendar date picker modal to choose specific day filters without installing external date libraries
+- Truncated category names strictly longer than 9 characters inside the Budget Limits listing on the Budget Center screen to "9 characters + ..." (e.g., "Entertain..."), resolving horizontal text layout overlaps with budget limit amounts while preserving original category names elsewhere in modals, inputs, and charts
 
 
 ## In Progress

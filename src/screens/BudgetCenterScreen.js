@@ -38,6 +38,13 @@ const extendedColorPalette = [
   '#64748B', '#475569', '#334155', // Slate/Grays
 ];
 
+const truncateCategoryTitle = (title) => {
+  if (title && title.length > 9) {
+    return title.substring(0, 9) + '...';
+  }
+  return title;
+};
+
 export default function BudgetCenterScreen({
   monthlyIncome,
   incomeSchedule = { frequency: 'Monthly', incomeDay: 1 },
@@ -301,7 +308,7 @@ export default function BudgetCenterScreen({
                 >
                   <View style={styles.budgetItemLeft}>
                     <View style={[styles.bulletPoint, { backgroundColor: item.color }]} />
-                    <Text numberOfLines={1} style={styles.budgetItemLabel}>{item.title}</Text>
+                    <Text numberOfLines={1} style={styles.budgetItemLabel}>{truncateCategoryTitle(item.title)}</Text>
                   </View>
                   <View style={styles.budgetItemRight}>
                     <Text numberOfLines={1} adjustsFontSizeToFit style={styles.budgetItemValue}>{formatMoney(item.budget ?? 0)}</Text>
