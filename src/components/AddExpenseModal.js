@@ -11,6 +11,7 @@ export default function AddExpenseModal({
   onClose,
   categories = [],
   onSaveExpense,
+  onAddCategory,
 }) {
   const [shouldRender, setShouldRender] = useState(visible);
   const anim = useRef(new Animated.Value(0)).current;
@@ -111,6 +112,7 @@ export default function AddExpenseModal({
               <AddExpenseForm
                 categories={categories}
                 onSaveExpense={onSaveExpense}
+                onAddCategory={onAddCategory}
                 autoFocus={true}
               />
             </ScrollView>

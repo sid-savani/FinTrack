@@ -8,6 +8,7 @@ export default function AddExpenseScreen({
   title,
   categories = [],
   onSaveExpense,
+  onAddCategory,
   onOpenProfile,
   onOpenSettings,
 }) {
@@ -27,6 +28,7 @@ export default function AddExpenseScreen({
         <AddExpenseForm
           categories={categories}
           onSaveExpense={onSaveExpense}
+          onAddCategory={onAddCategory}
           autoFocus={false}
         />
       </ScrollView>

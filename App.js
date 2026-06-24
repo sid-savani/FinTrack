@@ -428,7 +428,7 @@ export default function App() {
       };
     });
 
-    return true;
+    return categoryId;
   };
 
   const handleUpdateCategory = (categoryId, updates) => {
@@ -592,6 +592,7 @@ export default function App() {
             title={screens[activeScreen].label}
             categories={budgetState.categories}
             onSaveExpense={handleSaveTransaction}
+            onAddCategory={handleAddCategory}
             onOpenProfile={() => setActiveScreen('profile')}
             onOpenSettings={() => setActiveScreen('settings')}
           />
@@ -635,6 +636,7 @@ export default function App() {
           onClose={() => setModalVisible(false)}
           categories={budgetState.categories}
           onSaveExpense={handleSaveExpenseInModal}
+          onAddCategory={handleAddCategory}
         />
         <Toast
           visible={toast.visible}

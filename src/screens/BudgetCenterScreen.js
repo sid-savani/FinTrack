@@ -893,6 +893,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
+    justifyContent: 'center',
   },
   extendedColorCircle: {
     width: 46,

@@ -36,6 +36,10 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Automatic, timezone-safe Pay-Cycle Rollover & Payday Income Processing that logs scheduled paychecks dynamically and rolls available balances forward without duplication
 - Removed dedicated Add tab and introduced a Floating Action Button (FAB) on Dashboard, Budgets, and Transactions screens to open the transaction form overlay modal
 - Implemented custom animated success Toast/Snackbar notifications fading and sliding in/out above the bottom navigation bar upon saving new transactions
+- Implemented a 5-chip limit logic for category selection in the transaction logging form, showing the first 5 categories and appending the selected category as a 6th chip if it is not in the first 5
+- Added a "More... ▼" category selector chip opening a bottom-sheet styled list of all dynamic categories showing their names, custom colors, and budget limits
+- Enabled inline category creation via a "+ New" chip in the transaction form, opening a creation overlay (Name, Budget, Color picker circles) that saves the category dynamically and auto-selects it
+- Integrated the 30-color extended picker modal inside the inline category creation modal and aligned the grid layouts centrally for layout symmetry across both the Budgets and Add Transaction flows
 
 ## In Progress
 
