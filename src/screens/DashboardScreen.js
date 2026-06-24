@@ -18,7 +18,7 @@ export default function DashboardScreen({ budgetSummary, categorySummaries, rece
         onOpenSettings={onOpenSettings}
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <BalanceCard amount={budgetSummary.formattedIncome} />
+        <BalanceCard summary={budgetSummary} />
         <BudgetSummary summary={budgetSummary} />
         <BudgetOverview budgetSummary={budgetSummary} categorySummaries={categorySummaries} transactions={recentTransactions} />
         <TipCard />
