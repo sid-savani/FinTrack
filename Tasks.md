@@ -1,4 +1,4 @@
-# Tasks Checklist - Dynamic Categories & Color Picker
+# Tasks Checklist - Completed Milestones
 
 - [x] Create workspace documentation files (ImplementationPlan.md, Tasks.md, Risks.md, DataMigration.md)
 - [x] Refactor dashboardData.js to remove hardcoded limits and categories list
@@ -8,8 +8,15 @@
 - [x] Update TransactionsScreen.js to render filters dynamically based on current user categories
 - [x] Update AddExpenseScreen.js to display category chips dynamically
 - [x] Complete BudgetCenterScreen.js layout by creating a Category Management panel and color picker selection grid
-- [ ] Implement category uniqueness validation rules (case-insensitive, whitespace trimmed)
-- [ ] Enforce name length constraint (<= 20 characters) and display validation errors
-- [ ] Integrate secondary Custom Color Modal with 30 curated financial color circles
-- [ ] Verify persistence of categories, customized colors, and upgrades across restarts
-- [ ] Document project completion statuses in AGENTS.md, PROJECT_PLAN.md
+- [x] Implement category uniqueness validation rules (case-insensitive, whitespace trimmed)
+- [x] Enforce name length constraint (<= 20 characters) and display validation errors
+- [x] Integrate secondary Custom Color Modal with 30 curated financial color circles
+- [x] Verify persistence of categories, customized colors, and upgrades across restarts
+- [x] Document project completion statuses in AGENTS.md, PROJECT_PLAN.md
+- [x] Replaced dedicated Add navigation tab with a Floating Action Button (FAB) overlay modal and snackbar toast notifications
+- [x] Implemented a 5-chip limit logic for expense category selection with a list scroll modal for additional options
+- [x] Implemented an inline category creator modal containing a centered extended 30-color picker grid inside the transaction form
+- [x] Designed a consolidated Filters Bottom Sheet Modal on the Transactions screen containing Transaction Type, Date Range, and collapsible Category chips
+- [x] Rendered horizontal active filter tags directly under the search row on the Transactions tab, displaying selected filters and allowing quick removal by tapping '✕'
+- [x] Created a lightweight custom calendar date picker modal to choose specific day filters without installing external date libraries
+- [x] Added interactive, theme-matched search input with dynamic focus highlights and polished SVG search icon alignment
