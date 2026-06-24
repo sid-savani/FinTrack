@@ -3,6 +3,9 @@ import { AppState, Platform, SafeAreaView, StatusBar as NativeStatusBar, StyleSh
 import { StatusBar } from 'expo-status-bar';
 
 import BottomNavigation from './src/components/BottomNavigation';
+import FloatingActionButton from './src/components/FloatingActionButton';
+import AddExpenseModal from './src/components/AddExpenseModal';
+import Toast from './src/components/Toast';
 import {
   buildDashboardData,
   formatTransactionAmount,
@@ -211,12 +214,14 @@ const screens = {
   },
 };
 
-const bottomTabs = ['dashboard', 'budgets', 'add', 'transactions'];
+const bottomTabs = ['dashboard', 'budgets', 'transactions'];
 
 export default function App() {
   const [budgetState, setBudgetState] = useState(initialBudgetState);
   const [activeScreen, setActiveScreen] = useState('dashboard');
   const [isHydrated, setIsHydrated] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [toast, setToast] = useState({ visible: false, message: '' });
   const latestBudgetStateRef = useRef(initialBudgetState);
   const dashboardData = useMemo(() => buildDashboardData(budgetState), [budgetState]);
   const ActiveScreen = screens[activeScreen].component;
@@ -327,6 +332,18 @@ export default function App() {
     });
 
     return true;
+  };
+
+  const handleSaveExpenseInModal = (form) => {
+    const success = handleSaveTransaction(form);
+    if (success) {
+      setModalVisible(false);
+      setToast({
+        visible: true,
+        message: form.type === 'income' ? 'Income added' : 'Expense added',
+      });
+    }
+    return success;
   };
 
   const handleUpdateIncomeAndSchedule = (incomeAmount, schedule) => {
@@ -610,6 +627,20 @@ export default function App() {
             onTabPress={setActiveScreen}
           />
         </View>
+        {['dashboard', 'budgets', 'transactions'].includes(activeScreen) && !modalVisible && (
+          <FloatingActionButton onPress={() => setModalVisible(true)} />
+        )}
+        <AddExpenseModal
+          visible={modalVisible}
+          onClose={() => setModalVisible(false)}
+          categories={budgetState.categories}
+          onSaveExpense={handleSaveExpenseInModal}
+        />
+        <Toast
+          visible={toast.visible}
+          message={toast.message}
+          onClose={() => setToast((t) => ({ ...t, visible: false }))}
+        />
       </View>
     </SafeAreaView>
   );

@@ -34,10 +34,6 @@ export default function AddExpenseModal({
     }
   }, [visible, anim]);
 
-  if (!shouldRender) {
-    return null;
-  }
-
   const backdropOpacity = anim;
   const sheetTranslateY = anim.interpolate({
     inputRange: [0, 1],
@@ -51,7 +47,8 @@ export default function AddExpenseModal({
       onRequestClose={onClose}
       animationType="none"
     >
-      <View style={styles.overlay}>
+      {shouldRender && (
+        <View style={styles.overlay}>
         <Animated.View
           style={[
             styles.backdrop,
@@ -113,6 +110,7 @@ export default function AddExpenseModal({
           </Animated.View>
         </KeyboardAvoidingView>
       </View>
+      )}
     </Modal>
   );
 }
