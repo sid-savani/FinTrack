@@ -8,13 +8,13 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 
 - Category budgets allowing custom monthly limits for Rent, Bills, Groceries, Transport with horizontal progress bars and limit comparisons
 - Manual tab navigation in [App.js](App.js)
-- Bottom navigation reduced to Dashboard, Add, and Transactions
+- Bottom navigation containing Dashboard, Budgets, Add, and Transactions
 - Dashboard layout and styling
 - Header actions for profile and settings
 - Functional Add Expense flow powered by React state
 - Functional Transactions screen with filters and sorted history
 - Local persistence with Expo SDK 54 compatible AsyncStorage
-- Editable monthly income with Settings-based modal editing
+- Dedicated Budget Center screen with Monthly Income and Category Budget modal editors
 - Transaction details modal with edit and delete actions
 - Summary cards, balance card, budget overview, tip card, and recent transactions UI
 - Shared theme system in [src/theme/theme.js](src/theme/theme.js)
@@ -36,17 +36,17 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 
 - Transaction edits and deletes now flow through [App.js](App.js), which keeps React state and AsyncStorage in sync.
 - Category totals are updated by adjusting the affected category buckets instead of rebuilding the entire budget state.
-- Monthly income now lives in the same persisted budget snapshot as transactions, and the Settings modal updates it through the root React state owner.
+- Monthly income now lives in the same persisted budget snapshot as transactions, and the Budget Center modals update it through the root React state owner.
 - The Transactions screen opens a modal for editing and uses a confirmation alert before deletion.
 
 ## Current Architecture
 
-[App.js](App.js) holds the active screen state, restores the saved budget snapshot on launch, and renders a screen component plus the bottom navigation. Dashboard content is assembled from reusable components that read from the shared budget state in [src/data/dashboardData.js](src/data/dashboardData.js), while shared spacing, colors, radii, and shadows live in [src/theme/theme.js](src/theme/theme.js). The Add screen writes new expenses into React state, the Transactions screen reads the same transaction array without duplicating data, and the current state is saved back to AsyncStorage on change and when the app backgrounds.
+[App.js](App.js) holds the active screen state, restores the saved budget snapshot on launch, and renders a screen component plus the bottom navigation. Dashboard content is assembled from reusable components that read from the shared budget state in [src/data/dashboardData.js](src/data/dashboardData.js), while shared spacing, colors, radii, and shadows live in [src/theme/theme.js](src/theme/theme.js). The new Budget Center screen manages monthly income and budget limits, while the Add screen writes new expenses into React state. The Transactions screen reads the same transaction array without duplicating data, and the current state is saved back to AsyncStorage on change and when the app backgrounds.
 
 ## Known Limitations
 
 - The budget chart is only a visual placeholder
-- Profile and settings screens are still placeholders
+- Profile and settings screens are still placeholders (settings screen cleaned up to host preferences in the future)
 - Reports still exists in code but is not part of the bottom navigation
 - Transactions can be viewed, filtered, edited, and deleted
 - Persistence depends on Expo Go or a build that includes the SDK 54 AsyncStorage module

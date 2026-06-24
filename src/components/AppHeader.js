@@ -8,9 +8,25 @@ export default function AppHeader({ title = 'FinTrack', subtitle, onOpenProfile,
     <View style={styles.header}>
       <View style={styles.titleGroup}>
         <Image source={require('../../assets/applogo.png')} style={styles.logo} resizeMode="contain" />
-        <View>
-          <Text style={styles.title}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        <View style={styles.textContainer}>
+          <Text
+            style={styles.title}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumScaleFactor={0.75}
+          >
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text
+              style={styles.subtitle}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumScaleFactor={0.85}
+            >
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
       </View>
       <View style={styles.actions}>
@@ -44,6 +60,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+  },
+  textContainer: {
+    flex: 1,
   },
   logo: {
     width: 42,
