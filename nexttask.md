@@ -11,6 +11,9 @@
 - AsyncStorage persistence matching Expo SDK 54 compatibility
 - Dedicated Budget Center Screen for managing Monthly Income and Category limits
 - Cleaned up SettingsScreen to serve as a configurations placeholder
+- Replaced top card with dynamic "Money Remaining" indicator card with animated progress bar and color states
+- Replaced third summary card with "Smart Daily Spending Guidance" showing daily spend limit or recovery savings
+- Standardized summary card heights, alignments, and sizes for visual symmetry
 
 ## Next Goal
 Implement Phase 4 - Shopping List workflow.

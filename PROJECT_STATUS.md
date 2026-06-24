@@ -19,6 +19,9 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Local persistence with Expo SDK 54 compatible AsyncStorage
 - Dedicated Budget Center screen with Monthly Income and Category Budget modal editors
 - Transaction editing (Title, Amount, Category, Date) and deletion with long-press or overflow/menu button triggers and deletion confirmation dialog
+- Replaced top dashboard card with a dynamic "Money Remaining" health indicator card featuring an animated progress bar and status badges
+- Replaced third summary card with a "Smart Daily Spending Guidance" / "Daily Recovery" card showing daily spendable budgets and recovery plans
+- Standardized all dashboard summary cards to ensure side-by-side visual symmetry, vertical text alignments, and responsive font scaling
 - Summary cards, balance card, budget overview, tip card, and recent transactions UI
 - Shared theme system in [src/theme/theme.js](src/theme/theme.js)
 - Reusable presentational components for the main dashboard shell
@@ -43,6 +46,8 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Validation checks for categories are executed synchronously in the [App.js](App.js) handlers to ensure that modal interfaces receive accurate transactional feedback.
 - Monthly income now lives in the same persisted budget snapshot as transactions, and the Budget Center modals update it through the root React state owner.
 - The Transactions screen opens a modal for editing and uses a confirmation alert before deletion.
+- Unified currency formatting is done globally in `formatCurrency` by rounding to the nearest integer and stripping decimal places, ensuring zero discrepancy across different statistics and breakdown charts.
+- Days remaining for daily spending limits are calculated using the device calendar days remaining in the current month: `daysRemaining = totalDaysInMonth - currentDayOfMonth + 1`. This includes the current day as spendable.
 
 ## Current Architecture
 

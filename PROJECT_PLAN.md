@@ -14,11 +14,11 @@ Goals:
 - Create summary cards [x]
 
 Deliverables:
-
 - Editable monthly income [x]
 - Total Income card [x]
 - Total Expenses card [x]
-- Remaining Balance card [x]
+- Remaining Balance card (Replaced with Smart Daily Spending Guidance) [x]
+- Money Remaining card [x]
 
 Phase 2 - Expense Categories & Budget Center
 Status: Completed
@@ -65,10 +65,11 @@ Expense breakdown
 Remaining balance visualization
 
 Phase 6 - Polish
-Status: Not Started
+Status: Not Started (Card standardizations and animations completed)
 Goals:
 
-Better animations
+Standardize summary cards layout [x]
+Better animations [/]
 Empty states
 Loading states
 Dark mode
