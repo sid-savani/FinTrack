@@ -11,7 +11,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Advanced color picker modal presenting 30 curated fintech colors
 - Currency amount text wrapping protection (single-line layouts and auto-scaling font sizes using native styling to prevent layout breaks on large numbers)
 - Manual tab navigation in [App.js](App.js)
-- Bottom navigation containing Dashboard, Budgets, Add, and Transactions
+- Bottom navigation containing Dashboard, Budgets, and Transactions
 - Dashboard layout and styling
 - Header actions for profile and settings
 - Functional Add Expense flow powered by React state
@@ -34,6 +34,8 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Real, dynamic SVG-based budget donut chart visualization on the Dashboard mapping category colors and spending proportions dynamically
 - Visual budget overspending feedback states (warning at 80%+, budget reached at 100%, and "Over by $X" at >100%) on category budget cards with amber/red styling, and a subtle warning indicator bar ("X budgets exceeded") on the Dashboard when limits are exceeded
 - Automatic, timezone-safe Pay-Cycle Rollover & Payday Income Processing that logs scheduled paychecks dynamically and rolls available balances forward without duplication
+- Removed dedicated Add tab and introduced a Floating Action Button (FAB) on Dashboard, Budgets, and Transactions screens to open the transaction form overlay modal
+- Implemented custom animated success Toast/Snackbar notifications fading and sliding in/out above the bottom navigation bar upon saving new transactions
 
 ## In Progress
 
