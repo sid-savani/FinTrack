@@ -52,11 +52,16 @@ export const initialBudgetState = {
   ],
 };
 
-const formatCurrency = (amount) =>
-  new Intl.NumberFormat('en-US', {
+const formatCurrency = (amount) => {
+  const numericVal = Number(amount) || 0;
+  const rounded = Math.round(numericVal);
+  return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-  }).format(amount);
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(rounded);
+};
 
 export const formatMoney = formatCurrency;
 
