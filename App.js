@@ -534,20 +534,19 @@ export default function App() {
     return true;
   };
 
-  const handleDeleteTransaction = (transactionId) => {
-    const transaction = budgetState.transactions.find(
-      (t) => t.id === transactionId
-    );
-
-    if (!transaction) {
-      return false;
-    }
+  const handleDeleteTransaction = (transactionIdOrIds) => {
+    const idsToDelete = Array.isArray(transactionIdOrIds)
+      ? transactionIdOrIds
+      : [transactionIdOrIds];
 
     setBudgetState((currentState) => {
-      const nextTransactions = currentState.transactions.filter((t) => t.id !== transactionId);
+      const nextTransactions = currentState.transactions.filter((t) => !idsToDelete.includes(t.id));
 
       let nextMonthlyIncome = currentState.monthlyIncome;
-      if (transaction.isBaseIncome) {
+      const containsBaseIncome = currentState.transactions.some(
+        (t) => idsToDelete.includes(t.id) && t.isBaseIncome
+      );
+      if (containsBaseIncome) {
         nextMonthlyIncome = 0;
       }
 
@@ -578,6 +577,7 @@ export default function App() {
             onOpenProfile={() => setActiveScreen('profile')}
             onOpenSettings={() => setActiveScreen('settings')}
             onViewAllTransactions={() => setActiveScreen('transactions')}
+            onDeleteTransaction={handleDeleteTransaction}
           />
         ) : activeScreen === 'budgets' ? (
           <BudgetCenterScreen
