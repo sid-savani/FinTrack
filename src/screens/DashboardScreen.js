@@ -8,7 +8,7 @@ import RecentTransactions from '../components/RecentTransactions';
 import TipCard from '../components/TipCard';
 import { spacing } from '../theme/theme';
 
-export default function DashboardScreen({ budgetSummary, categorySummaries, recentTransactions, onOpenProfile, onOpenSettings }) {
+export default function DashboardScreen({ budgetSummary, categorySummaries, recentTransactions, onOpenProfile, onOpenSettings, onViewAllTransactions }) {
   return (
     <View style={styles.screen}>
       <AppHeader
@@ -22,7 +22,7 @@ export default function DashboardScreen({ budgetSummary, categorySummaries, rece
         <BudgetSummary summary={budgetSummary} />
         <BudgetOverview budgetSummary={budgetSummary} categorySummaries={categorySummaries} transactions={recentTransactions} />
         <TipCard />
-        <RecentTransactions recentTransactions={recentTransactions} />
+        <RecentTransactions recentTransactions={recentTransactions} onViewAll={onViewAllTransactions} />
       </ScrollView>
     </View>
   );

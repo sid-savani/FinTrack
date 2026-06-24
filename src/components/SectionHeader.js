@@ -1,12 +1,16 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { colors, spacing } from '../theme/theme';
 
-export default function SectionHeader({ title, actionLabel }) {
+export default function SectionHeader({ title, actionLabel, onActionPress }) {
   return (
     <View style={styles.header}>
       <Text style={styles.title}>{title}</Text>
-      {actionLabel ? <Text style={styles.action}>{actionLabel}</Text> : null}
+      {actionLabel ? (
+        <TouchableOpacity onPress={onActionPress} activeOpacity={0.7}>
+          <Text style={styles.action}>{actionLabel}</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }

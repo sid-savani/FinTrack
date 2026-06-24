@@ -574,6 +574,7 @@ export default function App() {
             recentTransactions={dashboardData.recentTransactions}
             onOpenProfile={() => setActiveScreen('profile')}
             onOpenSettings={() => setActiveScreen('settings')}
+            onViewAllTransactions={() => setActiveScreen('transactions')}
           />
         ) : activeScreen === 'budgets' ? (
           <BudgetCenterScreen
