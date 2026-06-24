@@ -15,8 +15,9 @@
 - Replaced third summary card with "Smart Daily Spending Guidance" showing daily spend limit or recovery savings
 - Standardized summary card heights, alignments, and sizes for visual symmetry
 - Replaced dedicated Add navigation tab with a Floating Action Button (FAB) overlay modal and snackbar/toast saving success notifications
-- Implemented a 5-chip limit logic for expense category selection with a list scroll modal for additional options, plus an inline category creator modal containing a centered extended 30-color picker grid
+- Implemented a 5-chip limit logic for expense category selection with a list scroll modal for additional options, plus an inline category creator modal containing a centered extended randomized 80-color picker grid
 - Added interactive, theme-matched search input with dynamic focus highlights, a custom calendar date picker modal for specific day filtering, and moved all layout filters (Type, Date, Categories) into a consolidated Filters Bottom Sheet Modal on the Transactions screen
+- Implemented category label truncation for names strictly longer than 9 characters (e.g. "Entertain...") inside the Budget Limits listing on the Budget Center screen, preventing horizontal text layout overflows
 
 ## Next Goal
 Implement Phase 4 - Shopping List workflow.

@@ -33,6 +33,57 @@ export default function TransactionsScreen({
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedTransactionId, setSelectedTransactionId] = useState(null);
 
+  // Selection mode states
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(new Set());
+
+  const handleTransactionLongPress = (transaction) => {
+    setIsSelectionMode(true);
+    setSelectedIds(new Set([transaction.id]));
+  };
+
+  const handleTransactionPress = (transaction) => {
+    if (isSelectionMode) {
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(transaction.id)) {
+          next.delete(transaction.id);
+        } else {
+          next.add(transaction.id);
+        }
+        return next;
+      });
+    } else {
+      setSelectedTransactionId(transaction.id);
+    }
+  };
+
+  const handleCancelSelection = () => {
+    setIsSelectionMode(false);
+    setSelectedIds(new Set());
+  };
+
+  const handleBulkDelete = () => {
+    if (selectedIds.size === 0) return;
+
+    Alert.alert(
+      'Delete Selected?',
+      `Are you sure you want to delete the ${selectedIds.size} selected transactions? This action cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete All',
+          style: 'destructive',
+          onPress: () => {
+            const idsToDelete = Array.from(selectedIds);
+            onDeleteTransaction(idsToDelete);
+            handleCancelSelection();
+          },
+        },
+      ]
+    );
+  };
+
   // Search and date filters
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -313,6 +364,30 @@ export default function TransactionsScreen({
         onOpenProfile={onOpenProfile}
         onOpenSettings={onOpenSettings}
       />
+      {isSelectionMode && (
+        <View style={styles.selectionBar}>
+          <Text style={styles.selectionTitle}>{selectedIds.size} Selected</Text>
+          <View style={styles.selectionActions}>
+            <Pressable
+              onPress={handleCancelSelection}
+              style={({ pressed }) => [styles.selectionCancelButton, pressed && styles.pressed]}
+            >
+              <Text style={styles.selectionCancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleBulkDelete}
+              disabled={selectedIds.size === 0}
+              style={({ pressed }) => [
+                styles.selectionDeleteButton,
+                selectedIds.size === 0 && styles.disabledButton,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.selectionDeleteText}>Delete ({selectedIds.size})</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
       <FlatList
         data={filteredTransactions}
         keyExtractor={(item) => item.id}
@@ -321,9 +396,11 @@ export default function TransactionsScreen({
             transaction={item}
             categoryLabel={categoryLabels[item.category] ?? item.category ?? 'Uncategorized'}
             showCategory
-            onPress={() => setSelectedTransactionId(item.id)}
-            onLongPress={handleTransactionAction}
-            onMenuPress={handleTransactionAction}
+            onPress={() => handleTransactionPress(item)}
+            onLongPress={handleTransactionLongPress}
+            onMenuPress={isSelectionMode ? undefined : handleTransactionAction}
+            isSelectionMode={isSelectionMode}
+            isSelected={selectedIds.has(item.id)}
           />
         )}
         showsVerticalScrollIndicator={false}
@@ -987,5 +1064,54 @@ const styles = StyleSheet.create({
   },
   toggleFilterText: {
     color: colors.primaryDark,
+  },
+  selectionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    ...shadows.card,
+  },
+  selectionTitle: {
+    color: colors.navy,
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  selectionActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  selectionCancelButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  selectionCancelText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  selectionDeleteButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.sm,
+    backgroundColor: '#FFE7EB',
+    borderWidth: 1,
+    borderColor: '#FDBCC5',
+  },
+  selectionDeleteText: {
+    color: '#D62F4C',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
 });

@@ -9,11 +9,18 @@ export default function TransactionItem({
   onPress,
   onLongPress,
   onMenuPress,
+  isSelectionMode = false,
+  isSelected = false,
 }) {
   const isIncome = transaction.amount.startsWith('+');
 
   const content = (
     <>
+      {isSelectionMode && (
+        <View style={[styles.checkboxContainer, isSelected && styles.checkboxSelected]}>
+          {isSelected && <View style={styles.checkboxInner} />}
+        </View>
+      )}
       <View style={[styles.avatar, isIncome ? styles.incomeAvatar : styles.expenseAvatar]}>
         <Text style={styles.avatarText}>{transaction.title.charAt(0)}</Text>
       </View>
@@ -24,7 +31,7 @@ export default function TransactionItem({
       </View>
       <View style={styles.rightContainer}>
         <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, isIncome && styles.incomeAmount]}>{transaction.amount}</Text>
-        {onMenuPress ? (
+        {onMenuPress && !isSelectionMode ? (
           <Pressable
             onPress={(e) => {
               e.stopPropagation();
@@ -129,5 +136,24 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 20,
     fontWeight: 'bold',
+  },
+  checkboxContainer: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  checkboxInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
   },
 });

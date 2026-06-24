@@ -15,8 +15,9 @@
 - [x] Document project completion statuses in AGENTS.md, PROJECT_PLAN.md
 - [x] Replaced dedicated Add navigation tab with a Floating Action Button (FAB) overlay modal and snackbar toast notifications
 - [x] Implemented a 5-chip limit logic for expense category selection with a list scroll modal for additional options
-- [x] Implemented an inline category creator modal containing a centered extended 30-color picker grid inside the transaction form
+- [x] Implemented an inline category creator modal containing a centered extended randomized 80-color picker grid inside the transaction form
 - [x] Designed a consolidated Filters Bottom Sheet Modal on the Transactions screen containing Transaction Type, Date Range, and collapsible Category chips
 - [x] Rendered horizontal active filter tags directly under the search row on the Transactions tab, displaying selected filters and allowing quick removal by tapping '✕'
 - [x] Created a lightweight custom calendar date picker modal to choose specific day filters without installing external date libraries
 - [x] Added interactive, theme-matched search input with dynamic focus highlights and polished SVG search icon alignment
+- [x] Implemented category label truncation for names strictly longer than 9 characters (e.g. "Entertain...") inside the Budget Limits listing on the Budget Center screen, preventing horizontal text layout overflows

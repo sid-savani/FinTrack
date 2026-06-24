@@ -26,17 +26,30 @@ const colorPalette = [
 ];
 
 const extendedColorPalette = [
-  '#10B981', '#059669', '#047857', // Greens
-  '#3B82F6', '#2563EB', '#1D4ED8', // Blues
-  '#EF7185', '#E11D48', '#B91C1C', // Reds
-  '#FBBF24', '#D97706', '#B45309', // Ambers/Browns
-  '#8B5CF6', '#7C3AED', '#6D28D9', // Purples
-  '#6366F1', '#4F46E5', '#4338CA', // Indigos
-  '#14B8A6', '#0D9488', '#0F766E', // Teals
-  '#F97316', '#EA580C', '#C2410C', // Oranges
-  '#EC4899', '#DB2777', '#BE185D', // Pinks
-  '#64748B', '#475569', '#334155', // Slate/Grays
+  '#10B981', '#3B82F6', '#EF4444', '#F59E0B', '#8B5CF6',
+  '#F97316', '#14B8A6', '#EC4899', '#06B6D4', '#6366F1',
+  '#047857', '#1D4ED8', '#B91C1C', '#B45309', '#6D28D9',
+  '#C2410C', '#0F766E', '#BE185D', '#0E7490', '#4338CA',
+  '#34D399', '#60A5FA', '#F87171', '#FBBF24', '#A78BFA',
+  '#FB923C', '#2DD4BF', '#F472B6', '#22D3EE', '#818CF8',
+  '#065F46', '#1E40AF', '#991B1B', '#92400E', '#5B21B6',
+  '#9A3412', '#115E59', '#9D174D', '#155E75', '#3730A3',
+  '#A7F3D0', '#BFDBFE', '#FCA5A5', '#FEF3C7', '#DDD6FE',
+  '#FFEDD5', '#99F6E4', '#FBCFE8', '#A5F3FC', '#C7D2FE',
+  '#059669', '#2563EB', '#FE2E62', '#D97706', '#7C3AED',
+  '#EA580C', '#0D9488', '#F43F5E', '#0891B2', '#4F46E5',
+  '#6EE7B7', '#93C5FD', '#DC2626', '#FCD34D', '#C4B5FD',
+  '#FDBA74', '#5EEAD4', '#DB2777', '#67E8F9', '#A5B4FC',
+  '#D1FAE5', '#DBEAFE', '#FECACA', '#78350F', '#EDE9FE',
+  '#FFEFD5', '#CCFBF1', '#FDF2F8', '#CFFAFE', '#E0E7FF'
 ];
+
+const truncateCategoryTitle = (title) => {
+  if (title && title.length > 9) {
+    return title.substring(0, 9) + '...';
+  }
+  return title;
+};
 
 export default function BudgetCenterScreen({
   monthlyIncome,
@@ -68,6 +81,61 @@ export default function BudgetCenterScreen({
 
   // Extended Color Picker State
   const [isExtendedColorModalVisible, setIsExtendedColorModalVisible] = useState(false);
+
+  // Selection Mode State
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState(new Set());
+
+  const handleCategoryLongPress = (item) => {
+    setIsSelectionMode(true);
+    setSelectedCategoryIds(new Set([item.id]));
+  };
+
+  const handleCategoryPress = (item) => {
+    if (isSelectionMode) {
+      setSelectedCategoryIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(item.id)) {
+          next.delete(item.id);
+        } else {
+          next.add(item.id);
+        }
+        return next;
+      });
+    } else {
+      openEditCategory(item);
+    }
+  };
+
+  const handleCancelSelection = () => {
+    setIsSelectionMode(false);
+    setSelectedCategoryIds(new Set());
+  };
+
+  const handleBulkDelete = () => {
+    if (selectedCategoryIds.size === 0) {
+      return;
+    }
+
+    Alert.alert(
+      'Delete Selected?',
+      `Are you sure you want to delete the ${selectedCategoryIds.size} selected categories? Existing transactions will remain intact.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete All',
+          style: 'destructive',
+          onPress: () => {
+            const idsToDelete = Array.from(selectedCategoryIds);
+            const wasDeleted = onDeleteCategory(idsToDelete);
+            if (wasDeleted) {
+              handleCancelSelection();
+            }
+          },
+        },
+      ]
+    );
+  };
 
   useEffect(() => {
     if (!isIncomeModalVisible) {
@@ -285,9 +353,36 @@ export default function BudgetCenterScreen({
 
         {/* Categories Card */}
         <View style={[styles.card, styles.budgetsCard]}>
-          <Text style={styles.sectionLabel}>Category Budgets</Text>
-          <Text style={styles.title}>Budget Limits</Text>
-          <Text style={styles.body}>Define the monthly spending limit for each individual category. Tap a category to edit it.</Text>
+          {isSelectionMode ? (
+            <View style={styles.selectionHeaderContainer}>
+              <Text style={styles.selectionTitle}>{selectedCategoryIds.size} Selected</Text>
+              <View style={styles.selectionActions}>
+                <Pressable
+                  onPress={handleCancelSelection}
+                  style={({ pressed }) => [styles.selectionCancelButton, pressed && styles.pressed]}
+                >
+                  <Text style={styles.selectionCancelText}>Cancel</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleBulkDelete}
+                  disabled={selectedCategoryIds.size === 0}
+                  style={({ pressed }) => [
+                    styles.selectionDeleteButton,
+                    selectedCategoryIds.size === 0 && styles.disabledButton,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.selectionDeleteText}>Delete ({selectedCategoryIds.size})</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.sectionLabel}>Category Budgets</Text>
+              <Text style={styles.title}>Budget Limits</Text>
+              <Text style={styles.body}>Define the monthly spending limit for each individual category. Tap a category to edit it.</Text>
+            </>
+          )}
 
           <View style={styles.budgetsList}>
             {categories.length === 0 ? (
@@ -296,25 +391,33 @@ export default function BudgetCenterScreen({
               categories.map((item) => (
                 <Pressable
                   key={item.id}
-                  onPress={() => openEditCategory(item)}
+                  onPress={() => handleCategoryPress(item)}
+                  onLongPress={() => handleCategoryLongPress(item)}
                   style={({ pressed }) => [styles.budgetItemRow, pressed && styles.pressed]}
                 >
                   <View style={styles.budgetItemLeft}>
+                    {isSelectionMode && (
+                      <View style={[styles.checkboxContainer, selectedCategoryIds.has(item.id) && styles.checkboxSelected]}>
+                        {selectedCategoryIds.has(item.id) && <View style={styles.checkboxInner} />}
+                      </View>
+                    )}
                     <View style={[styles.bulletPoint, { backgroundColor: item.color }]} />
-                    <Text numberOfLines={1} style={styles.budgetItemLabel}>{item.title}</Text>
+                    <Text numberOfLines={1} style={styles.budgetItemLabel}>{truncateCategoryTitle(item.title)}</Text>
                   </View>
-                  <View style={styles.budgetItemRight}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.budgetItemValue}>{formatMoney(item.budget ?? 0)}</Text>
-                    <Text style={styles.editIndicatorText}>Edit</Text>
+                  <View style={[styles.budgetItemRight, isSelectionMode && styles.budgetItemRightSelection]}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.budgetItemValue, isSelectionMode && styles.budgetItemValueSelection]}>{formatMoney(item.budget ?? 0)}</Text>
+                    {!isSelectionMode && <Text style={styles.editIndicatorText}>Edit</Text>}
                   </View>
                 </Pressable>
               ))
             )}
           </View>
 
-          <Pressable onPress={openAddCategory} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
-            <Text style={styles.editButtonText}>+ Add Category</Text>
-          </Pressable>
+          {!isSelectionMode && (
+            <Pressable onPress={openAddCategory} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
+              <Text style={styles.editButtonText}>+ Add Category</Text>
+            </Pressable>
+          )}
         </View>
       </ScrollView>
 
@@ -952,5 +1055,77 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.8,
+  },
+  checkboxContainer: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  checkboxInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
+  },
+  selectionHeaderContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.lg,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  selectionTitle: {
+    color: colors.navy,
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  selectionActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  selectionCancelButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  selectionCancelText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  selectionDeleteButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.sm,
+    backgroundColor: '#FFE7EB',
+    borderWidth: 1,
+    borderColor: '#FDBCC5',
+  },
+  selectionDeleteText: {
+    color: '#D62F4C',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  disabledButton: {
+    opacity: 0.5,
+  },
+  budgetItemRightSelection: {
+    justifyContent: 'flex-end',
+  },
+  budgetItemValueSelection: {
+    textAlign: 'right',
   },
 });

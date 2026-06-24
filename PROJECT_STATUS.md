@@ -39,11 +39,12 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Implemented a 5-chip limit logic for category selection in the transaction logging form, showing the first 5 categories and appending the selected category as a 6th chip if it is not in the first 5
 - Added a "More... ▼" category selector chip opening a bottom-sheet styled list of all dynamic categories showing their names, custom colors, and budget limits
 - Enabled inline category creation via a "+ New" chip in the transaction form, opening a creation overlay (Name, Budget, Color picker circles) that saves the category dynamically and auto-selects it
-- Integrated the 30-color extended picker modal inside the inline category creation modal and aligned the grid layouts centrally for layout symmetry across both the Budgets and Add Transaction flows
+- Integrated the expanded 80-color custom picker modal inside the inline category creation modal, featuring a statically randomized row-by-row color distribution for layout variety, and aligned the grid layouts centrally for symmetry
 - Designed a consolidated Filters Bottom Sheet Modal on the Transactions screen containing Transaction Type, Date Range, and collapsible Category chips, resolving list vertical clutter
 - Rendered horizontal active filter tags directly under the search row on the Transactions tab, displaying selected filters and allowing quick removal by tapping '✕'
 - Added an interactive, theme-matched search icon (magnifying glass) inside the Transactions search bar that transitions border and stroke colors to emerald green (`colors.primary`) upon text input focus
 - Created a lightweight custom calendar date picker modal to choose specific day filters without installing external date libraries
+- Truncated category names strictly longer than 9 characters inside the Budget Limits listing on the Budget Center screen to "9 characters + ..." (e.g., "Entertain..."), resolving horizontal text layout overlaps with budget limit amounts while preserving original category names elsewhere in modals, inputs, and charts
 
 
 ## In Progress
