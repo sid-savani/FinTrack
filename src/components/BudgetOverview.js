@@ -1,35 +1,284 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PanResponder, ScrollView, StyleSheet, Text, TouchableOpacity, Vibration, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import SectionHeader from './SectionHeader';
 
-export default function BudgetOverview({ budgetSummary, categorySummaries }) {
+export default function BudgetOverview({ budgetSummary, categorySummaries, transactions = [] }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [activePopupCategory, setActivePopupCategory] = useState(null);
+
+  const activeCategoryRef = useRef(null);
+  const startYRef = useRef(0);
+  const holdTimer = useRef(null);
+  const scrollInterval = useRef(null);
+  const scrollOffset = useRef(0);
+  const scrollVelocity = useRef(0);
+  const popupScrollRef = useRef(null);
+
+  const activePopupCategoryRef = useRef(null);
+  useEffect(() => {
+    activePopupCategoryRef.current = activePopupCategory;
+  }, [activePopupCategory]);
+
+  const startScrollLoop = () => {
+    if (scrollInterval.current) return;
+    scrollInterval.current = setInterval(() => {
+      if (scrollVelocity.current !== 0) {
+        scrollOffset.current = Math.max(0, scrollOffset.current + scrollVelocity.current);
+        popupScrollRef.current?.scrollTo({ y: scrollOffset.current, animated: false });
+      }
+    }, 16);
+  };
+
+  const stopScrollLoop = () => {
+    if (scrollInterval.current) {
+      clearInterval(scrollInterval.current);
+      scrollInterval.current = null;
+    }
+    scrollVelocity.current = 0;
+  };
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => {
+        return !activePopupCategoryRef.current;
+      },
+      onPanResponderGrant: (evt, gestureState) => {
+        startYRef.current = gestureState.y0;
+        holdTimer.current = setTimeout(() => {
+          if (activeCategoryRef.current) {
+            setActivePopupCategory(activeCategoryRef.current);
+            Vibration.vibrate(10);
+            scrollOffset.current = 0;
+            scrollVelocity.current = 0;
+            startScrollLoop();
+          }
+        }, 300);
+      },
+      onPanResponderMove: (evt, gestureState) => {
+        if (!activePopupCategoryRef.current) {
+          const moveDist = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
+          if (moveDist > 10) {
+            clearTimeout(holdTimer.current);
+          }
+          return;
+        }
+
+        const diffY = gestureState.moveY - startYRef.current;
+        const threshold = 30;
+        if (diffY > threshold) {
+          scrollVelocity.current = Math.min((diffY - threshold) * 0.12, 10);
+        } else if (diffY < -threshold) {
+          scrollVelocity.current = Math.max((diffY + threshold) * 0.12, -10);
+        } else {
+          scrollVelocity.current = 0;
+        }
+      },
+      onPanResponderRelease: () => {
+        clearTimeout(holdTimer.current);
+        stopScrollLoop();
+        setActivePopupCategory(null);
+        activeCategoryRef.current = null;
+      },
+      onPanResponderTerminate: () => {
+        clearTimeout(holdTimer.current);
+        stopScrollLoop();
+        setActivePopupCategory(null);
+        activeCategoryRef.current = null;
+      },
+    })
+  ).current;
+
+  useEffect(() => {
+    return () => {
+      clearTimeout(holdTimer.current);
+      if (scrollInterval.current) {
+        clearInterval(scrollInterval.current);
+      }
+    };
+  }, []);
+
+  const popupTransactions = useMemo(() => {
+    if (!activePopupCategory) return [];
+    return transactions.filter((t) => t.category === activePopupCategory.id);
+  }, [activePopupCategory, transactions]);
+
+  const activeCategories = categorySummaries.filter(cat => cat.spent > 0);
+  const totalSpent = activeCategories.reduce((sum, cat) => sum + cat.spent, 0);
+
+  const exceededCount = categorySummaries.reduce((count, cat) => {
+    const spentRound = Math.round(cat.spent * 100) / 100;
+    const limitRound = Math.round(cat.limit * 100) / 100;
+    const isExceeded = limitRound > 0 ? spentRound > limitRound : spentRound > 0;
+    return isExceeded ? count + 1 : count;
+  }, 0);
+
+  const size = 140;
+  const strokeWidth = 18;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  let accumulatedPercent = 0;
+  const segments = activeCategories.map((category) => {
+    const percentage = category.spent / totalSpent;
+    const strokeLength = percentage * circumference;
+    const angle = accumulatedPercent * 360 - 90;
+    accumulatedPercent += percentage;
+
+    return {
+      key: category.id,
+      stroke: category.color,
+      strokeLength,
+      angle,
+    };
+  });
+
   return (
     <View>
       <SectionHeader title="Budget Overview" />
       <View style={styles.content}>
         <View style={styles.chartPlaceholder}>
-          <View style={styles.chartCircle}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>{budgetSummary.formattedIncome}</Text>
-            <Text style={styles.chartText}>Budget Chart Placeholder</Text>
+          <View style={styles.chartContainer}>
+            <Svg width={size} height={size}>
+              {/* Fallback gray track */}
+              <Circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                stroke={colors.border}
+                strokeWidth={strokeWidth}
+                fill="none"
+              />
+              {/* Categories segments */}
+              {totalSpent > 0 &&
+                segments.map((seg) => (
+                  <Circle
+                    key={seg.key}
+                    cx={size / 2}
+                    cy={size / 2}
+                    r={radius}
+                    stroke={seg.stroke}
+                    strokeWidth={strokeWidth}
+                    strokeDasharray={[seg.strokeLength, circumference]}
+                    strokeDashoffset={0}
+                    transform={`rotate(${seg.angle} ${size / 2} ${size / 2})`}
+                    fill="none"
+                  />
+                ))}
+            </Svg>
+            <View style={styles.chartCenterTextContainer}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>
+                {budgetSummary.formattedTotalExpenses}
+              </Text>
+              <Text style={styles.chartText}>Total Spent</Text>
+            </View>
           </View>
+          {activeCategories.length > 0 && (
+            <View style={styles.breakdownWrapper}>
+              <TouchableOpacity
+                style={styles.collapseHeader}
+                onPress={() => setIsExpanded(!isExpanded)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.collapseHeaderText}>
+                  Category Breakdown (Hold to preview) {isExpanded ? '▲' : '▼'}
+                </Text>
+              </TouchableOpacity>
+              {isExpanded && (
+                <View style={styles.breakdownGrid}>
+                  {activeCategories.map((cat) => (
+                    <View
+                      key={cat.id}
+                      {...panResponder.panHandlers}
+                      onTouchStart={() => {
+                        activeCategoryRef.current = cat;
+                      }}
+                      style={styles.breakdownItem}
+                    >
+                      <View style={styles.breakdownLeft}>
+                        <View style={[styles.breakdownDot, { backgroundColor: cat.color }]} />
+                        <Text numberOfLines={1} style={styles.breakdownCategoryName}>
+                          {cat.title}
+                        </Text>
+                      </View>
+                      <Text numberOfLines={1} adjustsFontSizeToFit style={styles.breakdownAmount}>
+                        {cat.formattedSpent}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
         </View>
         <View style={styles.categories}>
+          {exceededCount > 0 && (
+            <View style={styles.warningBanner}>
+              <Text style={styles.warningBannerText}>
+                ⚠️ {exceededCount} {exceededCount === 1 ? 'budget' : 'budgets'} overspent
+              </Text>
+            </View>
+          )}
           {categorySummaries.map((category) => {
-            const isOverBudget = category.remaining < 0;
-            const progressPercent = Math.min(category.percentVal, 100);
+            const spent = category.spent;
+            const limit = category.limit;
+            const percentVal = category.percentVal;
+
+            const spentRound = Math.round(spent * 100) / 100;
+            const limitRound = Math.round(limit * 100) / 100;
+
+            const isOverspent = limitRound > 0 ? spentRound > limitRound : spentRound > 0;
+            const isReached = limitRound > 0 && spentRound === limitRound;
+            const isWarning = limitRound > 0 && !isOverspent && !isReached && spentRound >= limitRound * 0.8;
+
+            const progressPercent = limitRound > 0 ? Math.min((spentRound / limitRound) * 100, 100) : 0;
+
+            let remainingText = '';
+            let remainingTextColor = colors.primaryDark; // Default green
+            let progressBarColor = category.color; // Default category color
+            let cardStyle = null;
+
+            if (isOverspent) {
+              const overAmount = spentRound - limitRound;
+              const formattedOverAmount = new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+              }).format(overAmount);
+              remainingText = `Over by ${formattedOverAmount}`;
+              remainingTextColor = '#C2415A'; // textRed color
+              progressBarColor = colors.red;
+              cardStyle = styles.cardOverspent;
+            } else if (isReached) {
+              remainingText = 'Budget Reached';
+              remainingTextColor = '#C2415A'; // textRed color
+              progressBarColor = colors.red;
+              cardStyle = styles.cardReached;
+            } else if (isWarning) {
+              remainingText = `${category.formattedRemaining} left`;
+              remainingTextColor = '#D97706'; // warning text amber
+              progressBarColor = colors.amber;
+              cardStyle = styles.cardWarning;
+            } else {
+              remainingText = `${category.formattedRemaining} left`;
+              remainingTextColor = colors.primaryDark;
+              progressBarColor = category.color;
+            }
+
+            const displayPercent = (spentRound < limitRound && percentVal >= 100) ? '99%' : category.percent;
 
             return (
-              <View key={category.id} style={styles.categoryCard}>
+              <View key={category.id} style={[styles.categoryCard, cardStyle]}>
                 <View style={styles.categoryHeader}>
                   <View style={styles.categoryTitleContainer}>
                     <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
                     <Text numberOfLines={1} style={styles.categoryTitle}>{category.title}</Text>
                   </View>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.remainingText, isOverBudget && styles.textRed]}>
-                    {isOverBudget 
-                      ? `Over by ${category.formattedRemaining.replace('-', '')}` 
-                      : `${category.formattedRemaining} left`}
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.remainingText, { color: remainingTextColor }]}>
+                    {remainingText}
                   </Text>
                 </View>
 
@@ -40,7 +289,7 @@ export default function BudgetOverview({ budgetSummary, categorySummaries }) {
                       styles.progressBarFill,
                       {
                         width: `${progressPercent}%`,
-                        backgroundColor: isOverBudget ? colors.red : category.color,
+                        backgroundColor: progressBarColor,
                       },
                     ]}
                   />
@@ -52,7 +301,7 @@ export default function BudgetOverview({ budgetSummary, categorySummaries }) {
                     Spent: <Text style={styles.boldText}>{category.formattedSpent}</Text>
                   </Text>
                   <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextLimit}>
-                    Budget: <Text style={styles.boldTextNavy}>{category.formattedLimit}</Text> ({category.percent})
+                    Budget: <Text style={styles.boldTextNavy}>{category.formattedLimit}</Text> ({displayPercent})
                   </Text>
                 </View>
               </View>
@@ -60,6 +309,51 @@ export default function BudgetOverview({ budgetSummary, categorySummaries }) {
           })}
         </View>
       </View>
+      {activePopupCategory && (
+        <View style={styles.overlayContainer} pointerEvents="none">
+          <View style={styles.popupCard}>
+            <View style={styles.popupTitleContainer}>
+              <View style={[styles.popupDot, { backgroundColor: activePopupCategory.color }]} />
+              <Text numberOfLines={1} style={styles.popupTitle}>
+                {activePopupCategory.title} Transactions
+              </Text>
+            </View>
+            <Text style={styles.popupInstruction}>
+              Drag finger up/down while holding to scroll
+            </Text>
+            <ScrollView
+              ref={popupScrollRef}
+              style={[
+                styles.popupScroll,
+                {
+                  height:
+                    popupTransactions.length === 0
+                      ? 60
+                      : popupTransactions.length <= 6
+                      ? popupTransactions.length * 40
+                      : 6 * 40,
+                },
+              ]}
+              showsVerticalScrollIndicator={true}
+            >
+              {popupTransactions.length > 0 ? (
+                popupTransactions.map((t) => (
+                  <View key={t.id} style={styles.transactionRow}>
+                    <Text numberOfLines={1} style={styles.transactionTitle}>
+                      {t.title}
+                    </Text>
+                    <Text numberOfLines={1} style={styles.transactionAmount}>
+                      {t.amount}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <Text style={styles.popupEmptyText}>No transactions in this category</Text>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -69,7 +363,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   chartPlaceholder: {
-    minHeight: 180,
+    paddingVertical: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.lg,
@@ -78,16 +372,21 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     ...shadows.card,
   },
-  chartCircle: {
+  chartContainer: {
     width: 140,
     height: 140,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.md,
-    borderRadius: 70,
-    borderWidth: 18,
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
+    position: 'relative',
+  },
+  chartCenterTextContainer: {
+    position: 'absolute',
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xs,
   },
   chartAmount: {
     color: colors.navy,
@@ -181,5 +480,174 @@ const styles = StyleSheet.create({
   },
   textRed: {
     color: '#C2415A',
+  },
+  breakdownWrapper: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+  },
+  collapseHeader: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    marginTop: spacing.md,
+  },
+  collapseHeaderText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textMuted,
+    letterSpacing: 0.5,
+  },
+  breakdownGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
+    rowGap: spacing.sm,
+    columnGap: spacing.sm,
+    alignSelf: 'stretch',
+  },
+  breakdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.background,
+    borderRadius: 10,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    width: '48%',
+  },
+  breakdownLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    marginRight: spacing.xs,
+  },
+  breakdownDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: spacing.sm,
+  },
+  breakdownCategoryName: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.text,
+    flexShrink: 1,
+  },
+  breakdownAmount: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  overlayContainer: {
+    position: 'absolute',
+    top: -500,
+    bottom: -800,
+    left: -24,
+    right: -24,
+    backgroundColor: 'rgba(10, 31, 51, 0.85)',
+    zIndex: 9999,
+    alignItems: 'center',
+  },
+  popupCard: {
+    position: 'absolute',
+    top: 620,
+    width: '90%',
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
+    elevation: 5,
+  },
+  popupTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingBottom: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  popupDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+  },
+  popupTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  popupScroll: {
+    flexGrow: 0,
+  },
+  transactionRow: {
+    height: 40,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.background,
+  },
+  transactionTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text,
+    flexShrink: 1,
+    marginRight: spacing.sm,
+  },
+  transactionAmount: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  popupEmptyText: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingVertical: spacing.lg,
+  },
+  popupInstruction: {
+    fontSize: 10,
+    fontStyle: 'italic',
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  cardWarning: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FCD34D',
+  },
+  cardReached: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FCA5A5',
+  },
+  cardOverspent: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FCA5A5',
+  },
+  warningBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FCA5A5',
+    borderWidth: 1,
+    borderRadius: radii.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
+  warningBannerText: {
+    color: '#991B1B',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

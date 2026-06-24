@@ -22,6 +22,8 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Summary cards, balance card, budget overview, tip card, and recent transactions UI
 - Shared theme system in [src/theme/theme.js](src/theme/theme.js)
 - Reusable presentational components for the main dashboard shell
+- Real, dynamic SVG-based budget donut chart visualization on the Dashboard mapping category colors and spending proportions dynamically
+- Visual budget overspending feedback states (warning at 80%+, budget reached at 100%, and "Over by $X" at >100%) on category budget cards with amber/red styling, and a subtle warning indicator bar ("X budgets exceeded") on the Dashboard when limits are exceeded
 
 ## In Progress
 
@@ -30,7 +32,6 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 ## Not Started
 
 - Reports screen
-- Real budget chart visualization
 - Editable profile and settings features
 - Search
 - Shopping list workflow
@@ -49,7 +50,6 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 
 ## Known Limitations
 
-- The budget chart is only a visual placeholder
 - Profile and settings screens are still placeholders (settings screen cleaned up to host preferences in the future)
 - Reports still exists in code but is not part of the bottom navigation
 - Transactions can be viewed, filtered, edited (including Date), and deleted
@@ -61,7 +61,6 @@ Build the next budget workflow area, likely shopping lists or budget visualizati
 
 ## Future Features
 
-- Real budget chart visualization
 - Shopping list workflow
 - Export and import of budget data
 - Monthly history
@@ -74,3 +73,4 @@ Build the next budget workflow area, likely shopping lists or budget visualizati
 - react
 - react-native
 - expo-status-bar
+- react-native-svg
