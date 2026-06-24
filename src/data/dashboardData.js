@@ -1,5 +1,6 @@
 export const initialBudgetState = {
   monthlyIncome: 1500,
+  lastProcessedPayday: '', // YYYY-MM-DD
   incomeSchedule: {
     frequency: 'Monthly', // 'Monthly', 'Bi-Weekly', 'Weekly', 'Daily', 'Custom'
     incomeDay: 1, // 1-31
@@ -111,114 +112,164 @@ export const getCurrentDateLabel = (date = new Date()) =>
     minute: '2-digit',
   }).format(date);
 
-const getNextMonthlyPayday = (incomeDay) => {
-  const today = new Date();
-  const currentYear = today.getFullYear();
-  const currentMonth = today.getMonth(); // 0-indexed
-  
-  let candidate = new Date(currentYear, currentMonth, incomeDay);
-  const maxDaysThisMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-  if (incomeDay > maxDaysThisMonth) {
-    candidate = new Date(currentYear, currentMonth, maxDaysThisMonth);
+export const parseLocalDate = (dateVal) => {
+  if (dateVal instanceof Date) {
+    const d = new Date(dateVal);
+    d.setHours(0, 0, 0, 0);
+    return d;
   }
-  
-  candidate.setHours(0, 0, 0, 0);
-  const todayNormalized = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  
-  if (candidate.getTime() >= todayNormalized.getTime()) {
-    return candidate;
+  if (typeof dateVal === 'string') {
+    const parts = dateVal.split('-');
+    if (parts.length === 3) {
+      const year = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
+        return new Date(year, month, day, 0, 0, 0, 0);
+      }
+    }
   }
-  
-  let nextMonth = currentMonth + 1;
-  let nextYear = currentYear;
-  if (nextMonth > 11) {
-    nextMonth = 0;
-    nextYear += 1;
-  }
-  
-  let candidateNext = new Date(nextYear, nextMonth, incomeDay);
-  const maxDaysNextMonth = new Date(nextYear, nextMonth + 1, 0).getDate();
-  if (incomeDay > maxDaysNextMonth) {
-    candidateNext = new Date(nextYear, nextMonth, maxDaysNextMonth);
-  }
-  candidateNext.setHours(0, 0, 0, 0);
-  return candidateNext;
+  const d = new Date(dateVal);
+  d.setHours(0, 0, 0, 0);
+  return d;
 };
 
-const getNextWeeklyPayday = (dayOfWeekStr) => {
-  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const targetDayIndex = days.indexOf(dayOfWeekStr);
-  if (targetDayIndex === -1) return new Date();
-  
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const currentDayIndex = today.getDay();
-  
-  let diff = targetDayIndex - currentDayIndex;
-  if (diff < 0) {
-    diff += 7;
+export const getLocalDateString = (date) => {
+  if (!(date instanceof Date) || isNaN(date.getTime())) {
+    return '';
   }
-  
-  const nextPayday = new Date(today);
-  nextPayday.setDate(today.getDate() + diff);
-  return nextPayday;
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 };
 
-const getNextBiWeeklyPayday = (basePaydayStr) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+export const getNextPaydayDate = (schedule, fromDate) => {
+  const { frequency = 'Monthly', incomeDay = 1, dayOfWeek = 'Monday', nextPayday = '' } = schedule || {};
   
-  let payday = new Date(basePaydayStr);
-  if (isNaN(payday.getTime())) {
-    payday = new Date(today);
+  const base = parseLocalDate(fromDate);
+  
+  if (frequency === 'Daily') {
+    const next = new Date(base);
+    next.setDate(base.getDate() + 1);
+    return next;
   }
-  payday.setHours(0, 0, 0, 0);
   
-  if (payday.getTime() >= today.getTime()) {
+  if (frequency === 'Weekly') {
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const targetDayIndex = days.indexOf(dayOfWeek);
+    const currentDayIndex = base.getDay();
+    
+    let diff = targetDayIndex - currentDayIndex;
+    if (diff <= 0) {
+      diff += 7; // strictly in the future
+    }
+    
+    const next = new Date(base);
+    next.setDate(base.getDate() + diff);
+    return next;
+  }
+  
+  if (frequency === 'Bi-Weekly') {
+    let anchor = parseLocalDate(nextPayday);
+    if (isNaN(anchor.getTime())) {
+      anchor = new Date(base);
+    }
+    
+    const msPerDay = 24 * 60 * 60 * 1000;
+    if (anchor.getTime() > base.getTime()) {
+      return anchor;
+    }
+    
+    const diffMs = base.getTime() - anchor.getTime();
+    const periods = Math.floor(diffMs / (14 * msPerDay)) + 1;
+    return new Date(anchor.getTime() + periods * 14 * msPerDay);
+  }
+  
+  if (frequency === 'Monthly') {
+    let year = base.getFullYear();
+    let month = base.getMonth();
+    
+    let candidate = new Date(year, month, incomeDay);
+    const maxDaysThisMonth = new Date(year, month + 1, 0).getDate();
+    if (incomeDay > maxDaysThisMonth) {
+      candidate = new Date(year, month, maxDaysThisMonth);
+    }
+    candidate.setHours(0, 0, 0, 0);
+    
+    if (candidate.getTime() > base.getTime()) {
+      return candidate;
+    }
+    
+    let nextMonth = month + 1;
+    let nextYear = year;
+    if (nextMonth > 11) {
+      nextMonth = 0;
+      nextYear += 1;
+    }
+    
+    let candidateNext = new Date(nextYear, nextMonth, incomeDay);
+    const maxDaysNextMonth = new Date(nextYear, nextMonth + 1, 0).getDate();
+    if (incomeDay > maxDaysNextMonth) {
+      candidateNext = new Date(nextYear, nextMonth, maxDaysNextMonth);
+    }
+    candidateNext.setHours(0, 0, 0, 0);
+    return candidateNext;
+  }
+  
+  if (frequency === 'Custom') {
+    let payday = parseLocalDate(nextPayday);
+    if (isNaN(payday.getTime()) || payday.getTime() <= base.getTime()) {
+      const next = new Date(base);
+      next.setDate(base.getDate() + 1);
+      return next;
+    }
     return payday;
   }
   
-  const msPerDay = 24 * 60 * 60 * 1000;
-  const diffMs = today.getTime() - payday.getTime();
-  const periods = Math.ceil(diffMs / (14 * msPerDay));
-  
-  return new Date(payday.getTime() + periods * 14 * msPerDay);
+  const next = new Date(base);
+  next.setDate(base.getDate() + 1);
+  return next;
 };
 
-const getNextCustomPayday = (customDateStr) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  let payday = new Date(customDateStr);
-  if (isNaN(payday.getTime())) {
-    payday = new Date(today);
+export const getScheduledPaydaysBetween = (schedule, startDateStr, endDateStr) => {
+  const paydays = [];
+  if (!startDateStr || !endDateStr) {
+    return paydays;
   }
-  payday.setHours(0, 0, 0, 0);
-  if (payday.getTime() < today.getTime()) {
-    return today;
+
+  let current = parseLocalDate(startDateStr);
+  const end = parseLocalDate(endDateStr);
+  
+  if (current.getTime() >= end.getTime()) {
+    return paydays;
   }
-  return payday;
+  
+  let iterations = 0;
+  const maxIterations = 500;
+  
+  while (current.getTime() < end.getTime() && iterations < maxIterations) {
+    iterations++;
+    let nextPayday = getNextPaydayDate(schedule, current);
+    if (nextPayday.getTime() <= current.getTime()) {
+      break;
+    }
+    if (nextPayday.getTime() <= end.getTime()) {
+      paydays.push(getLocalDateString(nextPayday));
+      current = nextPayday;
+    } else {
+      break;
+    }
+  }
+  
+  return paydays;
 };
 
 export const calculateDaysUntilNextIncome = (incomeSchedule) => {
-  const { frequency = 'Monthly', incomeDay = 1, dayOfWeek = 'Monday', nextPayday = '' } = incomeSchedule || {};
-  
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   
-  let targetPayday = new Date(today);
-  
-  if (frequency === 'Monthly') {
-    targetPayday = getNextMonthlyPayday(Number(incomeDay) || 1);
-  } else if (frequency === 'Weekly') {
-    targetPayday = getNextWeeklyPayday(dayOfWeek);
-  } else if (frequency === 'Bi-Weekly') {
-    targetPayday = getNextBiWeeklyPayday(nextPayday || today.toISOString().split('T')[0]);
-  } else if (frequency === 'Daily') {
-    targetPayday = new Date(today);
-    targetPayday.setDate(today.getDate() + 1);
-  } else if (frequency === 'Custom') {
-    targetPayday = getNextCustomPayday(nextPayday || today.toISOString().split('T')[0]);
-  }
+  const targetPayday = getNextPaydayDate(incomeSchedule, today);
   
   const msPerDay = 24 * 60 * 60 * 1000;
   const diffMs = targetPayday.getTime() - today.getTime();
@@ -228,14 +279,21 @@ export const calculateDaysUntilNextIncome = (incomeSchedule) => {
 
 export const buildDashboardData = (budgetState) => {
   const categoriesList = Array.isArray(budgetState.categories) ? budgetState.categories : [];
+  
+  const todayStr = getLocalDateString(new Date());
+  
+  const activeTransactions = budgetState.transactions.filter(t => {
+    if (t.isScheduledIncome && t.paydayDate && t.paydayDate > todayStr) {
+      return false;
+    }
+    return true;
+  });
 
-  // Filter out any income transactions from expenses calculation
-  const totalExpenses = budgetState.transactions
+  const totalExpenses = activeTransactions
     .filter(t => t.type !== 'income' && t.category !== 'income')
     .reduce((sum, t) => sum + t.amountValue, 0);
 
-  // Sum of all additional income transactions (excluding base income transaction)
-  const totalAdditionalIncome = budgetState.transactions
+  const totalAdditionalIncome = activeTransactions
     .filter(t => (t.type === 'income' || t.category === 'income') && !t.isBaseIncome)
     .reduce((sum, t) => sum + t.amountValue, 0);
 
@@ -253,7 +311,7 @@ export const buildDashboardData = (budgetState) => {
     formattedRemainingBalance: formatCurrency(remainingBalance),
     daysUntilNextIncome,
     additionalIncome: totalAdditionalIncome,
-    expenseCount: budgetState.transactions.filter(t => t.type !== 'income' && t.category !== 'income').length,
+    expenseCount: activeTransactions.filter(t => t.type !== 'income' && t.category !== 'income').length,
   };
 
   const categorySummaries = categoriesList.map((category) => {

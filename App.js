@@ -9,6 +9,10 @@ import {
   getCurrentDateLabel,
   initialBudgetState,
   parseTransactionAmount,
+  getScheduledPaydaysBetween,
+  getNextPaydayDate,
+  parseLocalDate,
+  getLocalDateString,
 } from './src/data/dashboardData';
 import { loadBudgetState, saveBudgetState } from './src/data/budgetStorage';
 import DashboardScreen from './src/screens/DashboardScreen';
@@ -43,7 +47,7 @@ const parseDateString = (dateStr, fallbackTime = Date.now()) => {
   return Number.isFinite(parsed) ? parsed : fallbackTime;
 };
 
-const createTransactionRecord = ({ title, amount, category, type = 'expense', date }) => {
+const createTransactionRecord = ({ title, amount, category, type = 'expense', date, isScheduledIncome = false, paydayDate = null }) => {
   const numericAmount = Math.abs(Number(amount) || 0);
   const dateLabel = date ? date.trim() : getCurrentDateLabel();
   const parsedCreatedAt = parseDateString(dateLabel, Date.now());
@@ -53,10 +57,118 @@ const createTransactionRecord = ({ title, amount, category, type = 'expense', da
     title: title.trim(),
     category,
     type,
+    isScheduledIncome,
+    paydayDate,
     date: dateLabel,
     createdAt: parsedCreatedAt,
     amountValue: numericAmount,
     amount: formatTransactionAmount(numericAmount, category, type),
+  };
+};
+
+const processMissedPaydays = (currentState) => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  const todayStr = `${year}-${month}-${day}`;
+
+  const schedule = currentState.incomeSchedule || { frequency: 'Monthly', incomeDay: 1 };
+  let lastProcessed = currentState.lastProcessedPayday;
+
+  // 1. Clock Rollback Detection
+  if (lastProcessed && todayStr < lastProcessed) {
+    console.log('[FinTrack] processMissedPaydays:rollback-detected', {
+      lastProcessed,
+      todayStr,
+    });
+    lastProcessed = todayStr;
+  }
+
+  if (!lastProcessed) {
+    return {
+      ...currentState,
+      lastProcessedPayday: todayStr,
+    };
+  }
+
+  // Get all paydays that fell between lastProcessed (exclusive) and today (inclusive)
+  const missedPaydays = getScheduledPaydaysBetween(schedule, lastProcessed, todayStr);
+
+  if (missedPaydays.length === 0) {
+    return {
+      ...currentState,
+      lastProcessedPayday: lastProcessed,
+    };
+  }
+
+  const paychecks = [];
+  const amount = currentState.monthlyIncome;
+
+  for (const payday of missedPaydays) {
+    // 2. Duplicate Paycheck Protection Check
+    const exists = currentState.transactions.some(
+      t => t.isScheduledIncome && t.paydayDate === payday
+    );
+
+    if (exists) {
+      console.log('[FinTrack] processMissedPaydays:duplicate-skipped', payday);
+      continue;
+    }
+
+    const d = parseLocalDate(payday);
+    const dateLabel = new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(d);
+
+    const paydayParts = payday.split('-');
+    const localCreatedAt = new Date(
+      parseInt(paydayParts[0], 10),
+      parseInt(paydayParts[1], 10) - 1,
+      parseInt(paydayParts[2], 10),
+      9, 0, 0, 0
+    ).getTime();
+
+    const paycheckTx = {
+      id: `scheduled-paycheck-${payday}-${Date.now()}-${Math.random()}`,
+      title: schedule.frequency === 'Monthly' ? 'Monthly Salary' : 'Scheduled Income',
+      category: 'income',
+      type: 'income',
+      isScheduledIncome: true,
+      paydayDate: payday,
+      date: dateLabel,
+      createdAt: localCreatedAt, // 9:00 AM local time on payday
+      amountValue: amount,
+      amount: formatTransactionAmount(amount, 'income', 'income'),
+    };
+    paychecks.push(paycheckTx);
+  }
+
+  const nextTransactions = [...paychecks, ...currentState.transactions];
+  nextTransactions.sort((a, b) => b.createdAt - a.createdAt);
+
+  let nextIncomeSchedule = { ...schedule };
+  if (schedule.frequency === 'Bi-Weekly' || schedule.frequency === 'Custom') {
+    const latestPayday = missedPaydays[missedPaydays.length - 1];
+    const nextDate = getNextPaydayDate(schedule, latestPayday);
+    nextIncomeSchedule.nextPayday = getLocalDateString(nextDate);
+  }
+
+  const latestPayday = missedPaydays[missedPaydays.length - 1];
+
+  console.log('[FinTrack] processMissedPaydays:applied', {
+    missedCount: paychecks.length,
+    lastProcessedPayday: latestPayday,
+  });
+
+  return {
+    ...currentState,
+    lastProcessedPayday: latestPayday,
+    incomeSchedule: nextIncomeSchedule,
+    transactions: nextTransactions,
+    expensesByCategory: rebuildExpensesByCategory(nextTransactions),
   };
 };
 
@@ -119,6 +231,7 @@ export default function App() {
     console.log('[FinTrack] persistBudgetState:requested', {
       monthlyIncome: nextBudgetState.monthlyIncome,
       totalTransactions: nextBudgetState.transactions.length,
+      lastProcessedPayday: nextBudgetState.lastProcessedPayday,
     });
 
     try {
@@ -139,7 +252,9 @@ export default function App() {
         return;
       }
 
-      setBudgetState(savedBudgetState);
+      // Automatically check and process any missed paydays on startup
+      const processedState = processMissedPaydays(savedBudgetState);
+      setBudgetState(processedState);
       setIsHydrated(true);
     };
 
@@ -173,6 +288,9 @@ export default function App() {
       if (nextAppState === 'background' || nextAppState === 'inactive') {
         console.log('[FinTrack] appState:background-save');
         persistBudgetState(latestBudgetStateRef.current);
+      } else if (nextAppState === 'active') {
+        console.log('[FinTrack] appState:active-check-paydays');
+        setBudgetState((currentState) => processMissedPaydays(currentState));
       }
     });
 
@@ -218,6 +336,9 @@ export default function App() {
       return false;
     }
 
+    const d = new Date();
+    const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
     setBudgetState((currentState) => {
       let foundBase = false;
       const nextTransactions = currentState.transactions.map((t) => {
@@ -248,10 +369,12 @@ export default function App() {
         nextTransactions.sort((a, b) => b.createdAt - a.createdAt);
       }
 
+      // Reset lastProcessedPayday to today on settings change to prevent duplicate or retro paycheck spams
       return {
         ...currentState,
         monthlyIncome: amount,
         incomeSchedule: schedule,
+        lastProcessedPayday: todayStr,
         transactions: nextTransactions,
         expensesByCategory: rebuildExpensesByCategory(nextTransactions),
       };
