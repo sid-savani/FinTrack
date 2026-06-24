@@ -23,6 +23,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Shared theme system in [src/theme/theme.js](src/theme/theme.js)
 - Reusable presentational components for the main dashboard shell
 - Real, dynamic SVG-based budget donut chart visualization on the Dashboard mapping category colors and spending proportions dynamically
+- Visual budget overspending feedback states (warning at 80%+, budget reached at 100%, and "Over by $X" at >100%) on category budget cards with amber/red styling, and a subtle warning indicator bar ("X budgets exceeded") on the Dashboard when limits are exceeded
 
 ## In Progress
 
