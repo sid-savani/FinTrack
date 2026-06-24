@@ -32,15 +32,23 @@ const normalizeBudgetState = (storedState) => {
   const storedExpenses = storedState?.expensesByCategory ?? {};
   const storedTransactions = Array.isArray(storedState?.transactions) ? storedState.transactions : [];
 
+  let categories = storedState?.categories;
+  if (!Array.isArray(categories)) {
+    const oldBudgets = storedState?.categoryBudgets ?? {};
+    categories = [
+      { id: 'rent', title: 'Rent', color: '#3B82F6', budget: Number.isFinite(oldBudgets.rent) ? oldBudgets.rent : 600 },
+      { id: 'bills', title: 'Bills', color: '#EF7185', budget: Number.isFinite(oldBudgets.bills) ? oldBudgets.bills : 400 },
+      { id: 'groceries', title: 'Groceries', color: '#FBBF24', budget: Number.isFinite(oldBudgets.groceries) ? oldBudgets.groceries : 300 },
+      { id: 'transport', title: 'Transport', color: '#10B981', budget: Number.isFinite(oldBudgets.transport) ? oldBudgets.transport : 150 },
+    ];
+  }
+
   return {
     ...initialBudgetState,
     monthlyIncome: Number.isFinite(storedState?.monthlyIncome)
       ? storedState.monthlyIncome
       : initialBudgetState.monthlyIncome,
-    categoryBudgets: {
-      ...initialBudgetState.categoryBudgets,
-      ...(storedState?.categoryBudgets ?? {}),
-    },
+    categories,
     expensesByCategory: {
       ...initialBudgetState.expensesByCategory,
       ...storedExpenses,

@@ -6,7 +6,10 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 
 ## Completed Features
 
-- Category budgets allowing custom monthly limits for Rent, Bills, Groceries, Transport with horizontal progress bars and limit comparisons
+- Dynamic user-managed category system (Create, Edit, Delete categories, assign custom budgets and colors) stored in AsyncStorage
+- Strict category validation rules (whitespace trimming, case-insensitive uniqueness, empty check, and 20-character limit checks)
+- Advanced color picker modal presenting 30 curated fintech colors
+- Currency amount text wrapping protection (single-line layouts and auto-scaling font sizes using native styling to prevent layout breaks on large numbers)
 - Manual tab navigation in [App.js](App.js)
 - Bottom navigation containing Dashboard, Budgets, Add, and Transactions
 - Dashboard layout and styling
@@ -15,7 +18,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Functional Transactions screen with filters and sorted history
 - Local persistence with Expo SDK 54 compatible AsyncStorage
 - Dedicated Budget Center screen with Monthly Income and Category Budget modal editors
-- Transaction details modal with edit and delete actions
+- Transaction editing (Title, Amount, Category, Date) and deletion with long-press or overflow/menu button triggers and deletion confirmation dialog
 - Summary cards, balance card, budget overview, tip card, and recent transactions UI
 - Shared theme system in [src/theme/theme.js](src/theme/theme.js)
 - Reusable presentational components for the main dashboard shell
@@ -35,7 +38,8 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 ## Developer Notes
 
 - Transaction edits and deletes now flow through [App.js](App.js), which keeps React state and AsyncStorage in sync.
-- Category totals are updated by adjusting the affected category buckets instead of rebuilding the entire budget state.
+- Category total spending (`expensesByCategory`) is dynamically derived from the transactions list on state updates (`rebuildExpensesByCategory`), ensuring legacy transaction history is correctly retained when categories are deleted.
+- Validation checks for categories are executed synchronously in the [App.js](App.js) handlers to ensure that modal interfaces receive accurate transactional feedback.
 - Monthly income now lives in the same persisted budget snapshot as transactions, and the Budget Center modals update it through the root React state owner.
 - The Transactions screen opens a modal for editing and uses a confirmation alert before deletion.
 
@@ -48,7 +52,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - The budget chart is only a visual placeholder
 - Profile and settings screens are still placeholders (settings screen cleaned up to host preferences in the future)
 - Reports still exists in code but is not part of the bottom navigation
-- Transactions can be viewed, filtered, edited, and deleted
+- Transactions can be viewed, filtered, edited (including Date), and deleted
 - Persistence depends on Expo Go or a build that includes the SDK 54 AsyncStorage module
 
 ## Next Recommended Feature
@@ -57,7 +61,6 @@ Build the next budget workflow area, likely shopping lists or budget visualizati
 
 ## Future Features
 
-- Editable categories
 - Real budget chart visualization
 - Shopping list workflow
 - Export and import of budget data

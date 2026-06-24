@@ -2,7 +2,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing } from '../theme/theme';
 
-export default function TransactionItem({ transaction, categoryLabel, showCategory = false, onPress }) {
+export default function TransactionItem({
+  transaction,
+  categoryLabel,
+  showCategory = false,
+  onPress,
+  onLongPress,
+  onMenuPress,
+}) {
   const isIncome = transaction.amount.startsWith('+');
 
   const content = (
@@ -15,16 +22,33 @@ export default function TransactionItem({ transaction, categoryLabel, showCatego
         {showCategory ? <Text style={styles.category}>{categoryLabel}</Text> : null}
         <Text style={styles.date}>{transaction.date}</Text>
       </View>
-      <Text style={[styles.amount, isIncome && styles.incomeAmount]}>{transaction.amount}</Text>
+      <View style={styles.rightContainer}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, isIncome && styles.incomeAmount]}>{transaction.amount}</Text>
+        {onMenuPress ? (
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation();
+              onMenuPress(transaction);
+            }}
+            style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.menuText}>⋮</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </>
   );
 
-  if (!onPress) {
+  if (!onPress && !onLongPress) {
     return <View style={styles.row}>{content}</View>;
   }
 
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress ? () => onLongPress(transaction) : undefined}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
       {content}
     </Pressable>
   );
@@ -84,8 +108,26 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 15,
     fontWeight: '900',
+    flexShrink: 1,
   },
   incomeAmount: {
     color: colors.primaryDark,
+  },
+  rightContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flexShrink: 1,
+  },
+  menuButton: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  menuText: {
+    color: colors.textMuted,
+    fontSize: 20,
+    fontWeight: 'bold',
   },
 });

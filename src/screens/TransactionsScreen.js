@@ -1,31 +1,40 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import AppHeader from '../components/AppHeader';
 import BudgetSummary from '../components/BudgetSummary';
 import TransactionDetailsModal from '../components/TransactionDetailsModal';
 import TransactionItem from '../components/TransactionItem';
-import { categoryDetails } from '../data/dashboardData';
 import { colors, radii, shadows, spacing } from '../theme/theme';
-
-const categoryFilters = [{ id: 'all', title: 'All' }, { id: 'income', title: 'Income' }, ...categoryDetails];
-
-const categoryLabels = categoryDetails.reduce(
-  (labels, category) => ({ ...labels, [category.id]: category.title }),
-  { income: 'Income' }
-);
-
-const editCategoryOptions = [{ id: 'income', title: 'Income' }, ...categoryDetails];
 
 export default function TransactionsScreen({
   title,
   budgetSummary,
   transactions,
+  categories = [],
   onUpdateTransaction,
   onDeleteTransaction,
   onOpenProfile,
   onOpenSettings,
 }) {
+  const categoryFilters = useMemo(
+    () => [{ id: 'all', title: 'All' }, { id: 'income', title: 'Income' }, ...categories],
+    [categories]
+  );
+
+  const categoryLabels = useMemo(
+    () =>
+      categories.reduce(
+        (labels, category) => ({ ...labels, [category.id]: category.title }),
+        { income: 'Income' }
+      ),
+    [categories]
+  );
+
+  const editCategoryOptions = useMemo(
+    () => [{ id: 'income', title: 'Income' }, ...categories],
+    [categories]
+  );
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedTransactionId, setSelectedTransactionId] = useState(null);
 
@@ -53,6 +62,51 @@ export default function TransactionsScreen({
     }
   }, [selectedTransaction, selectedTransactionId]);
 
+  const confirmDeleteTransaction = (transaction) => {
+    Alert.alert(
+      'Delete transaction?',
+      'This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            onDeleteTransaction(transaction.id);
+          },
+        },
+      ],
+      { cancelable: true }
+    );
+  };
+
+  const handleTransactionAction = (transaction) => {
+    Alert.alert(
+      'Transaction Actions',
+      `Options for "${transaction.title}"`,
+      [
+        {
+          text: 'Edit',
+          onPress: () => {
+            setSelectedTransactionId(transaction.id);
+          },
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            confirmDeleteTransaction(transaction);
+          },
+        },
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+      ],
+      { cancelable: true }
+    );
+  };
+
   return (
     <View style={styles.screen}>
       <AppHeader
@@ -70,6 +124,8 @@ export default function TransactionsScreen({
             categoryLabel={categoryLabels[item.category] ?? item.category ?? 'Uncategorized'}
             showCategory
             onPress={() => setSelectedTransactionId(item.id)}
+            onLongPress={handleTransactionAction}
+            onMenuPress={handleTransactionAction}
           />
         )}
         showsVerticalScrollIndicator={false}

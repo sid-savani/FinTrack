@@ -7,7 +7,7 @@ export default function BalanceCard({ amount }) {
     <View style={styles.card}>
       <View style={styles.copy}>
         <Text style={styles.label}>Total Money In Hand</Text>
-        <Text style={styles.amount}>{amount}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>{amount}</Text>
       </View>
       <View style={styles.iconWrap}>
         <Image source={require('../../assets/wallet.png')} style={styles.icon} resizeMode="contain" />

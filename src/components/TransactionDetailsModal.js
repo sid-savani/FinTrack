@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { transactionCategoryDetails } from '../data/dashboardData';
 import { colors, radii, shadows, spacing } from '../theme/theme';
-
-const categoryOptions = transactionCategoryDetails;
 
 const getAmountInputValue = (transaction) => {
   if (!transaction) {
@@ -15,12 +12,24 @@ const getAmountInputValue = (transaction) => {
   return numericAmount ? numericAmount.toFixed(2) : '';
 };
 
-export default function TransactionDetailsModal({ transaction, visible, onClose, onSaveTransaction, onDeleteTransaction }) {
-  const [form, setForm] = useState({ title: '', amount: '', category: categoryOptions[0].id });
+export default function TransactionDetailsModal({
+  transaction,
+  visible,
+  categoryOptions = [],
+  onClose,
+  onSaveTransaction,
+  onDeleteTransaction,
+}) {
+  const [form, setForm] = useState(() => ({
+    title: '',
+    amount: '',
+    category: categoryOptions.length > 0 ? categoryOptions[0].id : 'income',
+    date: '',
+  }));
 
   const selectedCategory = useMemo(
     () => categoryOptions.find((category) => category.id === form.category) ?? categoryOptions[0],
-    [form.category]
+    [form.category, categoryOptions]
   );
 
   useEffect(() => {
@@ -31,9 +40,10 @@ export default function TransactionDetailsModal({ transaction, visible, onClose,
     setForm({
       title: transaction.title ?? '',
       amount: getAmountInputValue(transaction),
-      category: transaction.category ?? categoryOptions[0].id,
+      category: transaction.category ?? (categoryOptions.length > 0 ? categoryOptions[0].id : 'income'),
+      date: transaction.date ?? '',
     });
-  }, [transaction]);
+  }, [transaction, categoryOptions]);
 
   if (!transaction) {
     return null;
@@ -81,7 +91,7 @@ export default function TransactionDetailsModal({ transaction, visible, onClose,
               <Text style={styles.previewTitle}>{transaction.title}</Text>
               <Text style={styles.previewMeta}>{transaction.date}</Text>
             </View>
-            <Text style={styles.previewAmount}>{transaction.amount}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.previewAmount}>{transaction.amount}</Text>
           </View>
 
           <View style={styles.form}>
@@ -101,6 +111,15 @@ export default function TransactionDetailsModal({ transaction, visible, onClose,
               placeholder="0.00"
               placeholderTextColor={colors.textMuted}
               keyboardType="decimal-pad"
+              style={styles.input}
+            />
+
+            <Text style={styles.label}>Date</Text>
+            <TextInput
+              value={form.date}
+              onChangeText={(value) => setForm((current) => ({ ...current, date: value }))}
+              placeholder="e.g. May 24, 9:30 AM"
+              placeholderTextColor={colors.textMuted}
               style={styles.input}
             />
 
@@ -214,6 +233,7 @@ const styles = StyleSheet.create({
     color: colors.navy,
     fontSize: 15,
     fontWeight: '900',
+    flexShrink: 1,
   },
   form: {
     gap: spacing.sm,

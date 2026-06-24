@@ -150,31 +150,28 @@ No cloud synchronization.
 Future backup/export functionality may be added later.
 
 Current Product Scope
-Phase 1
-Dashboard
+Phase 1 - Dashboard & Budgets (Completed)
 Features:
 
-Monthly income
-Expense categories
-Remaining spendable amount
-Summary cards
+- Monthly income management
+- Dynamic expense categories
+- Remaining spendable amount
+- Summary cards and details modal
 
-Phase 2
-Shopping List
+Phase 2 - Shopping List (Not Started)
 Features:
 
-Add items
-Edit items
-Delete items
-Estimated total cost
-Remaining spendable amount visible while shopping
+- Add items
+- Edit items
+- Delete items
+- Estimated total cost
+- Remaining spendable amount visible while shopping
 
-Phase 3
-Budget Visualization
+Phase 3 - Budget Visualization (Not Started)
 Features:
 
-Circular or pie-style budget visualization
-Visual breakdown of income allocation
+- Circular or pie-style budget visualization
+- Visual breakdown of income allocation
 
 Agent Behavior
 When assigned a task:

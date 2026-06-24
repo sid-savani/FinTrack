@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import AppHeader from '../components/AppHeader';
 import { formatMoney } from '../data/dashboardData';
@@ -13,11 +13,39 @@ const formatIncomeInputValue = (amount) => {
   return amount.toFixed(2);
 };
 
+const colorPalette = [
+  '#10B981', // green
+  '#3B82F6', // blue
+  '#EF7185', // rose
+  '#FBBF24', // amber
+  '#8B5CF6', // purple
+  '#6366F1', // indigo
+  '#14B8A6', // teal
+  '#F97316', // orange
+  '#EC4899', // pink
+  '#64748B', // gray/slate
+];
+
+const extendedColorPalette = [
+  '#10B981', '#059669', '#047857', // Greens
+  '#3B82F6', '#2563EB', '#1D4ED8', // Blues
+  '#EF7185', '#E11D48', '#B91C1C', // Reds
+  '#FBBF24', '#D97706', '#B45309', // Ambers/Browns
+  '#8B5CF6', '#7C3AED', '#6D28D9', // Purples
+  '#6366F1', '#4F46E5', '#4338CA', // Indigos
+  '#14B8A6', '#0D9488', '#0F766E', // Teals
+  '#F97316', '#EA580C', '#C2410C', // Oranges
+  '#EC4899', '#DB2777', '#BE185D', // Pinks
+  '#64748B', '#475569', '#334155', // Slate/Grays
+];
+
 export default function BudgetCenterScreen({
   monthlyIncome,
-  categoryBudgets,
+  categories = [],
   onUpdateMonthlyIncome,
-  onUpdateCategoryBudgets,
+  onAddCategory,
+  onUpdateCategory,
+  onDeleteCategory,
   onOpenProfile,
   onOpenSettings,
 }) {
@@ -26,15 +54,16 @@ export default function BudgetCenterScreen({
   const [incomeInput, setIncomeInput] = useState(formatIncomeInputValue(monthlyIncome));
   const [incomeErrorMessage, setIncomeErrorMessage] = useState('');
 
-  // Budgets Modal State
-  const [isBudgetsModalVisible, setIsBudgetsModalVisible] = useState(false);
-  const [budgetsInput, setBudgetsInput] = useState({
-    rent: '',
-    bills: '',
-    groceries: '',
-    transport: '',
-  });
-  const [budgetsErrorMessage, setBudgetsErrorMessage] = useState('');
+  // Category Modal State
+  const [isCategoryModalVisible, setIsCategoryModalVisible] = useState(false);
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
+  const [categoryNameInput, setCategoryNameInput] = useState('');
+  const [categoryBudgetInput, setCategoryBudgetInput] = useState('');
+  const [categoryColorInput, setCategoryColorInput] = useState(colorPalette[0]);
+  const [categoryErrorMessage, setCategoryErrorMessage] = useState('');
+
+  // Extended Color Picker State
+  const [isExtendedColorModalVisible, setIsExtendedColorModalVisible] = useState(false);
 
   useEffect(() => {
     if (!isIncomeModalVisible) {
@@ -42,18 +71,6 @@ export default function BudgetCenterScreen({
       setIncomeErrorMessage('');
     }
   }, [isIncomeModalVisible, monthlyIncome]);
-
-  useEffect(() => {
-    if (!isBudgetsModalVisible && categoryBudgets) {
-      setBudgetsInput({
-        rent: (categoryBudgets.rent ?? 0).toFixed(2),
-        bills: (categoryBudgets.bills ?? 0).toFixed(2),
-        groceries: (categoryBudgets.groceries ?? 0).toFixed(2),
-        transport: (categoryBudgets.transport ?? 0).toFixed(2),
-      });
-      setBudgetsErrorMessage('');
-    }
-  }, [isBudgetsModalVisible, categoryBudgets]);
 
   const openIncomeEditor = () => {
     setIncomeInput(formatIncomeInputValue(monthlyIncome));
@@ -96,37 +113,101 @@ export default function BudgetCenterScreen({
     setIncomeErrorMessage('Unable to save income. Check the value and try again.');
   };
 
-  const handleSaveBudgets = () => {
-    const updated = {};
-    const categories = ['rent', 'bills', 'groceries', 'transport'];
+  const openAddCategory = () => {
+    setEditingCategoryId(null);
+    setCategoryNameInput('');
+    setCategoryBudgetInput('');
+    setCategoryColorInput(colorPalette[0]);
+    setCategoryErrorMessage('');
+    setIsCategoryModalVisible(true);
+  };
 
-    for (const key of categories) {
-      const val = budgetsInput[key].trim();
-      if (!val) {
-        setBudgetsErrorMessage('All category budget limits must be filled.');
-        return;
-      }
+  const openEditCategory = (category) => {
+    setEditingCategoryId(category.id);
+    setCategoryNameInput(category.title);
+    setCategoryBudgetInput((category.budget ?? 0).toFixed(2));
+    setCategoryColorInput(category.color ?? colorPalette[0]);
+    setCategoryErrorMessage('');
+    setIsCategoryModalVisible(true);
+  };
 
-      const parsed = Number(val);
-      if (!Number.isFinite(parsed)) {
-        setBudgetsErrorMessage('All budget limits must be valid numbers.');
-        return;
-      }
+  const handleSaveCategory = () => {
+    const title = categoryNameInput.trim();
+    const budgetVal = categoryBudgetInput.trim();
 
-      if (parsed < 0) {
-        setBudgetsErrorMessage('Budget limits cannot be negative.');
-        return;
-      }
-      updated[key] = parsed;
+    if (!title) {
+      setCategoryErrorMessage('Category name is required.');
+      return;
     }
 
-    const wasSaved = onUpdateCategoryBudgets(updated);
-    if (wasSaved) {
-      setIsBudgetsModalVisible(false);
-      setBudgetsErrorMessage('');
+    if (title.length > 20) {
+      setCategoryErrorMessage('Category name must be 20 characters or fewer.');
+      return;
+    }
+
+    const isDuplicate = categories.some(
+      (cat) => cat.title.trim().toLowerCase() === title.toLowerCase() && cat.id !== editingCategoryId
+    );
+
+    if (isDuplicate) {
+      setCategoryErrorMessage('Category already exists.');
+      return;
+    }
+
+    if (!budgetVal) {
+      setCategoryErrorMessage('Enter a budget limit.');
+      return;
+    }
+
+    const budget = Number(budgetVal);
+    if (!Number.isFinite(budget) || budget < 0) {
+      setCategoryErrorMessage('Enter a valid budget limit.');
+      return;
+    }
+
+    if (!categoryColorInput) {
+      setCategoryErrorMessage('Select a category color.');
+      return;
+    }
+
+    let wasSaved = false;
+    if (editingCategoryId) {
+      wasSaved = onUpdateCategory(editingCategoryId, { title, budget, color: categoryColorInput });
     } else {
-      setBudgetsErrorMessage('Unable to save budgets. Please try again.');
+      wasSaved = onAddCategory({ title, budget, color: categoryColorInput });
     }
+
+    if (wasSaved) {
+      setIsCategoryModalVisible(false);
+      setCategoryErrorMessage('');
+    } else {
+      setCategoryErrorMessage('Unable to save category. Please try again.');
+    }
+  };
+
+  const handleDeleteCategoryPress = () => {
+    if (!editingCategoryId) {
+      return;
+    }
+
+    Alert.alert(
+      'Delete Category?',
+      'All budget limits for this category will be removed. Existing transactions will remain intact.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            const wasDeleted = onDeleteCategory(editingCategoryId);
+            if (wasDeleted) {
+              setIsCategoryModalVisible(false);
+              setCategoryErrorMessage('');
+            }
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -146,7 +227,7 @@ export default function BudgetCenterScreen({
 
           <View style={styles.amountPanel}>
             <Text style={styles.amountLabel}>Current monthly income</Text>
-            <Text style={styles.amountValue}>{formatMoney(monthlyIncome)}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.amountValue}>{formatMoney(monthlyIncome)}</Text>
           </View>
 
           <Pressable onPress={openIncomeEditor} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
@@ -154,33 +235,37 @@ export default function BudgetCenterScreen({
           </Pressable>
         </View>
 
-        {/* Budgets Card */}
+        {/* Categories Card */}
         <View style={[styles.card, styles.budgetsCard]}>
           <Text style={styles.sectionLabel}>Category Budgets</Text>
           <Text style={styles.title}>Budget Limits</Text>
-          <Text style={styles.body}>Define the monthly spending limit for each individual expense category.</Text>
+          <Text style={styles.body}>Define the monthly spending limit for each individual category. Tap a category to edit it.</Text>
 
           <View style={styles.budgetsList}>
-            {[
-              { id: 'rent', label: 'Rent', color: colors.blue },
-              { id: 'bills', label: 'Bills', color: colors.red },
-              { id: 'groceries', label: 'Groceries', color: colors.amber },
-              { id: 'transport', label: 'Transport', color: colors.primary },
-            ].map((item) => (
-              <View key={item.id} style={styles.budgetItemRow}>
-                <View style={styles.budgetItemLeft}>
-                  <View style={[styles.bulletPoint, { backgroundColor: item.color }]} />
-                  <Text style={styles.budgetItemLabel}>{item.label}</Text>
-                </View>
-                <Text style={styles.budgetItemValue}>
-                  {formatMoney(categoryBudgets?.[item.id] ?? 0)}
-                </Text>
-              </View>
-            ))}
+            {categories.length === 0 ? (
+              <Text style={styles.emptyCategoriesTextList}>No categories configured. Tap below to create your first category!</Text>
+            ) : (
+              categories.map((item) => (
+                <Pressable
+                  key={item.id}
+                  onPress={() => openEditCategory(item)}
+                  style={({ pressed }) => [styles.budgetItemRow, pressed && styles.pressed]}
+                >
+                  <View style={styles.budgetItemLeft}>
+                    <View style={[styles.bulletPoint, { backgroundColor: item.color }]} />
+                    <Text numberOfLines={1} style={styles.budgetItemLabel}>{item.title}</Text>
+                  </View>
+                  <View style={styles.budgetItemRight}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.budgetItemValue}>{formatMoney(item.budget ?? 0)}</Text>
+                    <Text style={styles.editIndicatorText}>Edit</Text>
+                  </View>
+                </Pressable>
+              ))
+            )}
           </View>
 
-          <Pressable onPress={() => setIsBudgetsModalVisible(true)} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
-            <Text style={styles.editButtonText}>Edit Budgets</Text>
+          <Pressable onPress={openAddCategory} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
+            <Text style={styles.editButtonText}>+ Add Category</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -197,7 +282,7 @@ export default function BudgetCenterScreen({
             <View style={styles.previewRow}>
               <View style={styles.previewCopy}>
                 <Text style={styles.previewLabel}>Current value</Text>
-                <Text style={styles.previewAmount}>{formatMoney(monthlyIncome)}</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.previewAmount}>{formatMoney(monthlyIncome)}</Text>
               </View>
             </View>
 
@@ -232,53 +317,157 @@ export default function BudgetCenterScreen({
         </View>
       </Modal>
 
-      {/* Budgets Editor Modal */}
-      <Modal animationType="fade" transparent visible={isBudgetsModalVisible} onRequestClose={() => setIsBudgetsModalVisible(false)}>
+      {/* Category Creator / Editor Modal */}
+      <Modal animationType="fade" transparent visible={isCategoryModalVisible} onRequestClose={() => setIsCategoryModalVisible(false)}>
         <View style={styles.overlay}>
-          <Pressable style={styles.backdrop} onPress={() => setIsBudgetsModalVisible(false)} />
+          <Pressable style={styles.backdrop} onPress={() => setIsCategoryModalVisible(false)} />
           <View style={styles.sheet}>
             <View style={styles.handle} />
-            <Text style={styles.modalTitle}>Edit Category Budgets</Text>
-            <Text style={styles.modalSubtitle}>Set the monthly limit for each category.</Text>
+            <Text style={styles.modalTitle}>
+              {editingCategoryId ? 'Edit Category' : 'Create Category'}
+            </Text>
+            <Text style={styles.modalSubtitle}>
+              Configure the label, color, and budget limits for this category.
+            </Text>
 
             <ScrollView contentContainerStyle={styles.formScroll} showsVerticalScrollIndicator={false}>
               <View style={styles.form}>
-                {[
-                  { id: 'rent', label: 'Rent' },
-                  { id: 'bills', label: 'Bills' },
-                  { id: 'groceries', label: 'Groceries' },
-                  { id: 'transport', label: 'Transport' },
-                ].map((item) => (
-                  <View key={item.id} style={styles.formGroup}>
-                    <Text style={styles.label}>{item.label} Budget</Text>
-                    <TextInput
-                      value={budgetsInput[item.id]}
-                      onChangeText={(value) => {
-                        setBudgetsInput((curr) => ({ ...curr, [item.id]: value }));
-                        if (budgetsErrorMessage) {
-                          setBudgetsErrorMessage('');
-                        }
-                      }}
-                      placeholder="0.00"
-                      placeholderTextColor={colors.textMuted}
-                      keyboardType="decimal-pad"
-                      style={styles.input}
-                    />
-                  </View>
-                ))}
+                <Text style={styles.label}>Category Name</Text>
+                <TextInput
+                  value={categoryNameInput}
+                  onChangeText={(value) => {
+                    setCategoryNameInput(value);
+                    if (categoryErrorMessage) {
+                      setCategoryErrorMessage('');
+                    }
+                  }}
+                  placeholder="e.g. Rent, Bills, Coffee"
+                  placeholderTextColor={colors.textMuted}
+                  style={styles.input}
+                />
 
-                {budgetsErrorMessage ? <Text style={styles.errorText}>{budgetsErrorMessage}</Text> : null}
+                <Text style={styles.label}>Budget Limit</Text>
+                <TextInput
+                  value={categoryBudgetInput}
+                  onChangeText={(value) => {
+                    setCategoryBudgetInput(value);
+                    if (categoryErrorMessage) {
+                      setCategoryErrorMessage('');
+                    }
+                  }}
+                  placeholder="0.00"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="decimal-pad"
+                  style={styles.input}
+                />
+
+                <Text style={styles.label}>Select Color</Text>
+                <View style={styles.colorGrid}>
+                  {colorPalette.map((color) => {
+                    const isSelected = categoryColorInput === color;
+                    return (
+                      <Pressable
+                        key={color}
+                        onPress={() => setCategoryColorInput(color)}
+                        style={[
+                          styles.colorCircle,
+                          { backgroundColor: color },
+                          isSelected && styles.colorCircleSelected,
+                        ]}
+                      />
+                    );
+                  })}
+                  {categoryColorInput && !colorPalette.includes(categoryColorInput) ? (
+                    <Pressable
+                      key={categoryColorInput}
+                      onPress={() => setCategoryColorInput(categoryColorInput)}
+                      style={[
+                        styles.colorCircle,
+                        { backgroundColor: categoryColorInput },
+                        styles.colorCircleSelected,
+                      ]}
+                    />
+                  ) : null}
+                  <Pressable
+                    onPress={() => setIsExtendedColorModalVisible(true)}
+                    style={({ pressed }) => [
+                      styles.colorCircle,
+                      styles.moreColorsCircle,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.moreColorsText}>+</Text>
+                  </Pressable>
+                </View>
+
+                {categoryErrorMessage ? <Text style={styles.errorText}>{categoryErrorMessage}</Text> : null}
 
                 <View style={styles.footer}>
-                  <Pressable onPress={() => setIsBudgetsModalVisible(false)} style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}>
-                    <Text style={styles.cancelButtonText}>Cancel</Text>
-                  </Pressable>
-                  <Pressable onPress={handleSaveBudgets} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
-                    <Text style={styles.saveButtonText}>Save Budgets</Text>
+                  {editingCategoryId ? (
+                    <Pressable onPress={handleDeleteCategoryPress} style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
+                      <Text style={styles.deleteButtonText}>Delete</Text>
+                    </Pressable>
+                  ) : (
+                    <Pressable onPress={() => setIsCategoryModalVisible(false)} style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}>
+                      <Text style={styles.cancelButtonText}>Cancel</Text>
+                    </Pressable>
+                  )}
+                  <Pressable onPress={handleSaveCategory} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
+                    <Text style={styles.saveButtonText}>Save</Text>
                   </Pressable>
                 </View>
               </View>
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Extended Custom Color Picker Modal */}
+      <Modal
+        animationType="fade"
+        transparent
+        visible={isExtendedColorModalVisible}
+        onRequestClose={() => setIsExtendedColorModalVisible(false)}
+      >
+        <View style={styles.overlay}>
+          <Pressable style={styles.backdrop} onPress={() => setIsExtendedColorModalVisible(false)} />
+          <View style={styles.sheet}>
+            <View style={styles.handle} />
+            <Text style={styles.modalTitle}>Choose Custom Color</Text>
+            <Text style={styles.modalSubtitle}>
+              Select from a larger selection of curated financial category colors.
+            </Text>
+
+            <ScrollView contentContainerStyle={styles.extendedColorGridScroll} showsVerticalScrollIndicator={false}>
+              <View style={styles.extendedColorGrid}>
+                {extendedColorPalette.map((color) => {
+                  const isSelected = categoryColorInput === color;
+                  return (
+                    <Pressable
+                      key={color}
+                      onPress={() => {
+                        setCategoryColorInput(color);
+                        setIsExtendedColorModalVisible(false);
+                      }}
+                      style={[
+                        styles.extendedColorCircle,
+                        { backgroundColor: color },
+                        isSelected && styles.colorCircleSelected,
+                      ]}
+                    />
+                  );
+                })}
+              </View>
+            </ScrollView>
+
+            <View style={styles.footer}>
+              <Pressable
+                onPress={() => setIsExtendedColorModalVisible(false)}
+                style={({ pressed }) => [styles.cancelButton, { flex: 1 }, pressed && styles.pressed]}
+              >
+                <Text style={styles.cancelButtonText}>Close</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </Modal>
@@ -401,6 +590,7 @@ const styles = StyleSheet.create({
   },
   previewCopy: {
     gap: 2,
+    flexShrink: 1,
   },
   previewLabel: {
     color: colors.textMuted,
@@ -411,16 +601,13 @@ const styles = StyleSheet.create({
     color: colors.navy,
     fontSize: 16,
     fontWeight: '900',
+    flexShrink: 1,
   },
   form: {
     gap: spacing.sm,
   },
   formScroll: {
     paddingBottom: spacing.sm,
-  },
-  formGroup: {
-    gap: spacing.xs,
-    marginBottom: spacing.xs,
   },
   label: {
     marginTop: spacing.xs,
@@ -464,6 +651,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '900',
   },
+  deleteButton: {
+    minWidth: 92,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    minHeight: 52,
+    borderRadius: radii.md,
+    backgroundColor: '#FFE7EB',
+  },
+  deleteButtonText: {
+    color: '#C2415A',
+    fontSize: 15,
+    fontWeight: '900',
+  },
   saveButton: {
     flex: 1,
     alignItems: 'center',
@@ -496,6 +697,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    flexShrink: 1,
+    marginRight: spacing.sm,
   },
   bulletPoint: {
     width: 14,
@@ -506,10 +709,83 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 15,
     fontWeight: '700',
+    flexShrink: 1,
+  },
+  budgetItemRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flexShrink: 1,
   },
   budgetItemValue: {
     color: colors.navy,
     fontSize: 16,
     fontWeight: '800',
+    flexShrink: 1,
+  },
+  editIndicatorText: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
+    backgroundColor: colors.surfaceMuted,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.sm,
+    overflow: 'hidden',
+  },
+  emptyCategoriesTextList: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingVertical: spacing.md,
+    lineHeight: 20,
+  },
+  colorGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  colorCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.1)',
+  },
+  colorCircleSelected: {
+    borderWidth: 3.5,
+    borderColor: colors.navy,
+  },
+  moreColorsCircle: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.textMuted,
+    backgroundColor: 'transparent',
+  },
+  moreColorsText: {
+    color: colors.textMuted,
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  extendedColorGridScroll: {
+    paddingVertical: spacing.sm,
+  },
+  extendedColorGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    justifyContent: 'center',
+  },
+  extendedColorCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.1)',
   },
 });
