@@ -40,6 +40,11 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Added a "More... ▼" category selector chip opening a bottom-sheet styled list of all dynamic categories showing their names, custom colors, and budget limits
 - Enabled inline category creation via a "+ New" chip in the transaction form, opening a creation overlay (Name, Budget, Color picker circles) that saves the category dynamically and auto-selects it
 - Integrated the 30-color extended picker modal inside the inline category creation modal and aligned the grid layouts centrally for layout symmetry across both the Budgets and Add Transaction flows
+- Designed a consolidated Filters Bottom Sheet Modal on the Transactions screen containing Transaction Type, Date Range, and collapsible Category chips, resolving list vertical clutter
+- Rendered horizontal active filter tags directly under the search row on the Transactions tab, displaying selected filters and allowing quick removal by tapping '✕'
+- Implemented an autocomplete search suggestions dropdown visible above the soft keyboard, providing up to 5 matching transaction titles that autofill the search query when clicked
+- Created a lightweight custom calendar date picker modal to choose specific day filters without installing external date libraries
+
 
 ## In Progress
 

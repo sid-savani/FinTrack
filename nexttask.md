@@ -16,6 +16,7 @@
 - Standardized summary card heights, alignments, and sizes for visual symmetry
 - Replaced dedicated Add navigation tab with a Floating Action Button (FAB) overlay modal and snackbar/toast saving success notifications
 - Implemented a 5-chip limit logic for expense category selection with a list scroll modal for additional options, plus an inline category creator modal containing a centered extended 30-color picker grid
+- Added transaction search autocomplete suggestions visible above the keyboard, a custom calendar date picker modal for specific day filtering, and moved all layout filters (Type, Date, Categories) into a consolidated Filters Bottom Sheet Modal on the Transactions screen
 
 ## Next Goal
 Implement Phase 4 - Shopping List workflow.

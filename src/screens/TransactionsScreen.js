@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import AppHeader from '../components/AppHeader';
 import BudgetSummary from '../components/BudgetSummary';
 import TransactionDetailsModal from '../components/TransactionDetailsModal';
 import TransactionItem from '../components/TransactionItem';
 import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getLocalDateString, parseLocalDate } from '../data/dashboardData';
 
 const incomeCategoryOptions = [
   { id: 'all', title: 'All' },
@@ -31,10 +33,28 @@ export default function TransactionsScreen({
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedTransactionId, setSelectedTransactionId] = useState(null);
 
+  // Search and date filters
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeDateFilter, setActiveDateFilter] = useState('all');
+  const [isCategoryFiltersExpanded, setIsCategoryFiltersExpanded] = useState(false);
+
+  // Consolidated & Custom Picker modals state
+  const [isFiltersModalVisible, setIsFiltersModalVisible] = useState(false);
+  const [isCalendarModalVisible, setIsCalendarModalVisible] = useState(false);
+  const [selectedCustomDate, setSelectedCustomDate] = useState('');
+  const [currentCalendarMonth, setCurrentCalendarMonth] = useState(() => new Date());
+
   const typeFilters = [
     { id: 'all', title: 'All' },
     { id: 'income', title: 'Income' },
     { id: 'expense', title: 'Expenses' },
+  ];
+
+  const dateFilters = [
+    { id: 'all', title: 'All Time' },
+    { id: 'today', title: 'Today' },
+    { id: 'week', title: 'This Week' },
+    { id: 'month', title: 'This Month' },
   ];
 
   const categoryFilters = useMemo(() => {
@@ -57,6 +77,112 @@ export default function TransactionsScreen({
       return combined;
     }
   }, [activeTypeFilter, categories]);
+
+  // Compute visibleCategoryFilters based on expand state
+  const visibleCategoryFilters = useMemo(() => {
+    const firstFive = categoryFilters.slice(0, 5);
+    if (isCategoryFiltersExpanded) {
+      return categoryFilters;
+    }
+    const isSelectedInFirstFive = firstFive.some((f) => f.id === activeFilter);
+    if (activeFilter !== 'all' && !isSelectedInFirstFive) {
+      const selectedFilterObj = categoryFilters.find((f) => f.id === activeFilter);
+      if (selectedFilterObj) {
+        return [...firstFive, selectedFilterObj];
+      }
+    }
+    return firstFive;
+  }, [categoryFilters, isCategoryFiltersExpanded, activeFilter]);
+
+  // Count active filters (Type, Date, Category)
+  const activeFiltersCount = useMemo(() => {
+    let count = 0;
+    if (activeTypeFilter !== 'all') count++;
+    if (activeDateFilter !== 'all') count++;
+    if (activeFilter !== 'all') count++;
+    return count;
+  }, [activeTypeFilter, activeDateFilter, activeFilter]);
+
+  // Autocomplete search suggestions (max 5 matching unique transaction titles)
+  const matchedSuggestions = useMemo(() => {
+    if (searchQuery.trim() === '') return [];
+    const query = searchQuery.toLowerCase().trim();
+    const titles = new Set();
+    for (const t of transactions) {
+      if (t.title.toLowerCase().includes(query)) {
+        titles.add(t.title);
+      }
+    }
+    return Array.from(titles).slice(0, 5);
+  }, [searchQuery, transactions]);
+
+  // Calendar Day Picker Event Handlers
+  const handlePrevMonth = () => {
+    setCurrentCalendarMonth((current) => {
+      const prev = new Date(current);
+      prev.setMonth(prev.getMonth() - 1);
+      return prev;
+    });
+  };
+
+  const handleNextMonth = () => {
+    setCurrentCalendarMonth((current) => {
+      const next = new Date(current);
+      next.setMonth(next.getMonth() + 1);
+      return next;
+    });
+  };
+
+  const renderCalendarDays = () => {
+    const year = currentCalendarMonth.getFullYear();
+    const month = currentCalendarMonth.getMonth();
+    
+    // First day of month (0 = Sunday, 1 = Monday...)
+    const firstDay = new Date(year, month, 1).getDay();
+    // Total days in month
+    const totalDays = new Date(year, month + 1, 0).getDate();
+    
+    const dayElements = [];
+    
+    // Render blank cells before the first day
+    for (let i = 0; i < firstDay; i++) {
+      dayElements.push(
+        <View key={`empty-${i}`} style={styles.calendarDayEmpty} />
+      );
+    }
+    
+    // Render day cells
+    for (let day = 1; day <= totalDays; day++) {
+      const dayDate = new Date(year, month, day);
+      const dateStr = getLocalDateString(dayDate);
+      const isSelected = selectedCustomDate === dateStr && activeDateFilter === 'custom';
+      
+      dayElements.push(
+        <Pressable
+          key={`day-${day}`}
+          onPress={() => {
+            setSelectedCustomDate(dateStr);
+            setActiveDateFilter('custom');
+            setIsCalendarModalVisible(false);
+          }}
+          style={({ pressed }) => [
+            styles.calendarDayCell,
+            isSelected && styles.calendarDayCellSelected,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={[
+            styles.calendarDayText,
+            isSelected && styles.calendarDayTextSelected
+          ]}>
+            {day}
+          </Text>
+        </Pressable>
+      );
+    }
+    
+    return dayElements;
+  };
 
   const categoryLabels = useMemo(() => {
     const baseLabels = {
@@ -93,9 +219,39 @@ export default function TransactionsScreen({
       // 2. Filter by category
       if (activeFilter !== 'all' && transaction.category !== activeFilter) return false;
 
+      // 3. Search filter
+      if (searchQuery.trim() !== '') {
+        const query = searchQuery.toLowerCase().trim();
+        if (!transaction.title.toLowerCase().includes(query)) return false;
+      }
+
+      // 4. Date filter
+      if (activeDateFilter !== 'all') {
+        const now = Date.now();
+        const txTime = transaction.createdAt ?? now;
+        
+        if (activeDateFilter === 'today') {
+          const today = new Date();
+          const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+          if (txTime < startOfToday) return false;
+        } else if (activeDateFilter === 'week') {
+          const startOfWeek = new Date();
+          startOfWeek.setDate(startOfWeek.getDate() - 7);
+          const startOfWeekTime = startOfWeek.getTime();
+          if (txTime < startOfWeekTime) return false;
+        } else if (activeDateFilter === 'month') {
+          const today = new Date();
+          const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
+          if (txTime < startOfMonth) return false;
+        } else if (activeDateFilter === 'custom' && selectedCustomDate) {
+          const txDateStr = getLocalDateString(new Date(txTime));
+          if (txDateStr !== selectedCustomDate) return false;
+        }
+      }
+
       return true;
     });
-  }, [activeFilter, activeTypeFilter, sortedTransactions]);
+  }, [activeFilter, activeTypeFilter, activeDateFilter, searchQuery, selectedCustomDate, sortedTransactions]);
 
   const selectedTransaction = useMemo(
     () => transactions.find((transaction) => transaction.id === selectedTransactionId) ?? null,
@@ -188,53 +344,117 @@ export default function TransactionsScreen({
           <View style={styles.headerContent}>
             <BudgetSummary summary={budgetSummary} />
 
-            <View style={styles.filtersWrapper}>
-              <Text style={styles.sectionTitle}>Transaction Type</Text>
-              <View style={styles.filters}>
-                {typeFilters.map((filter) => {
-                  const isActive = activeTypeFilter === filter.id;
-
-                  return (
-                    <Pressable
-                      key={filter.id}
-                      onPress={() => setActiveTypeFilter(filter.id)}
-                      style={({ pressed }) => [
-                        styles.filterChip,
-                        isActive && styles.filterChipActive,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Text style={[styles.filterText, isActive && styles.filterTextActive]}>
-                        {filter.title}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+            {/* Search Input Row with Dropdown and Filters Trigger Button */}
+            <View style={styles.searchRow}>
+              <View style={styles.searchContainer}>
+                <View style={styles.searchIconWrapper}>
+                  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.textMuted} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                    <Path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </Svg>
+                </View>
+                <TextInput
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  placeholder="Search transactions..."
+                  placeholderTextColor={colors.textMuted}
+                  style={styles.searchBarInput}
+                />
+                {searchQuery.trim() !== '' && matchedSuggestions.length > 0 && (
+                  <View style={styles.suggestionsContainer}>
+                    {matchedSuggestions.map((title) => (
+                      <Pressable
+                        key={title}
+                        onPress={() => {
+                          setSearchQuery(title);
+                          Keyboard.dismiss();
+                        }}
+                        style={({ pressed }) => [
+                          styles.suggestionItem,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Text style={styles.suggestionText}>{title}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
               </View>
-
-              <Text style={[styles.sectionTitle, { marginTop: spacing.md }]}>Filter by category</Text>
-              <View style={styles.filters}>
-                {categoryFilters.map((filter) => {
-                  const isActive = activeFilter === filter.id;
-
-                  return (
-                    <Pressable
-                      key={filter.id}
-                      onPress={() => setActiveFilter(filter.id)}
-                      style={({ pressed }) => [
-                        styles.filterChip,
-                        isActive && styles.filterChipActive,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Text style={[styles.filterText, isActive && styles.filterTextActive]}>
-                        {filter.title}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <Pressable
+                onPress={() => setIsFiltersModalVisible(true)}
+                style={({ pressed }) => [
+                  styles.filterButton,
+                  activeFiltersCount > 0 && styles.filterButtonActive,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[
+                  styles.filterButtonText,
+                  activeFiltersCount > 0 && styles.filterButtonTextActive
+                ]}>
+                  Filter{activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
+                </Text>
+              </Pressable>
             </View>
+
+            {/* Active Tags list */}
+            {activeFiltersCount > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.activeTagsContainer}
+                contentContainerStyle={styles.activeTagsContent}
+              >
+                {activeTypeFilter !== 'all' && (
+                  <Pressable
+                    onPress={() => setActiveTypeFilter('all')}
+                    style={styles.activeTagChip}
+                  >
+                    <Text style={styles.activeTagText}>
+                      Type: {typeFilters.find((f) => f.id === activeTypeFilter)?.title} ✕
+                    </Text>
+                  </Pressable>
+                )}
+
+                {activeDateFilter !== 'all' && (
+                  <Pressable
+                    onPress={() => {
+                      setActiveDateFilter('all');
+                      setSelectedCustomDate('');
+                    }}
+                    style={styles.activeTagChip}
+                  >
+                    <Text style={styles.activeTagText}>
+                      Date: {activeDateFilter === 'custom' ? selectedCustomDate : dateFilters.find((f) => f.id === activeDateFilter)?.title} ✕
+                    </Text>
+                  </Pressable>
+                )}
+
+                {activeFilter !== 'all' && (
+                  <Pressable
+                    onPress={() => setActiveFilter('all')}
+                    style={styles.activeTagChip}
+                  >
+                    <Text style={styles.activeTagText}>
+                      Category: {categoryLabels[activeFilter] ?? activeFilter} ✕
+                    </Text>
+                  </Pressable>
+                )}
+
+                <Pressable
+                  onPress={() => {
+                    setActiveTypeFilter('all');
+                    setActiveDateFilter('all');
+                    setSelectedCustomDate('');
+                    setActiveFilter('all');
+                  }}
+                  style={[styles.activeTagChip, styles.clearAllTagChip]}
+                >
+                  <Text style={[styles.activeTagText, styles.clearAllTagText]}>
+                    Clear All
+                  </Text>
+                </Pressable>
+              </ScrollView>
+            )}
           </View>
         }
         ListEmptyComponent={
@@ -244,6 +464,207 @@ export default function TransactionsScreen({
           </View>
         }
       />
+
+      {/* Consolidated Filters Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={isFiltersModalVisible}
+        onRequestClose={() => setIsFiltersModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setIsFiltersModalVisible(false)} />
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>Refine Transactions</Text>
+            <Text style={styles.modalSubtitle}>
+              Filter your transactions by type, date range, or category.
+            </Text>
+
+            <ScrollView
+              contentContainerStyle={styles.modalFormScroll}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={styles.modalForm}>
+                {/* Transaction Type */}
+                <Text style={styles.modalLabel}>Transaction Type</Text>
+                <View style={styles.filters}>
+                  {typeFilters.map((filter) => {
+                    const isActive = activeTypeFilter === filter.id;
+                    return (
+                      <Pressable
+                        key={filter.id}
+                        onPress={() => setActiveTypeFilter(filter.id)}
+                        style={({ pressed }) => [
+                          styles.filterChip,
+                          isActive && styles.filterChipActive,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Text style={[styles.filterText, isActive && styles.filterTextActive]}>
+                          {filter.title}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                {/* Date Filter */}
+                <Text style={styles.modalLabel}>Date Range</Text>
+                <View style={styles.filters}>
+                  {dateFilters.map((filter) => {
+                    const isActive = activeDateFilter === filter.id;
+                    return (
+                      <Pressable
+                        key={filter.id}
+                        onPress={() => {
+                          setActiveDateFilter(filter.id);
+                          setSelectedCustomDate('');
+                        }}
+                        style={({ pressed }) => [
+                          styles.filterChip,
+                          isActive && styles.filterChipActive,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Text style={[styles.filterText, isActive && styles.filterTextActive]}>
+                          {filter.title}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+
+                  <Pressable
+                    onPress={() => setIsCalendarModalVisible(true)}
+                    style={({ pressed }) => [
+                      styles.filterChip,
+                      activeDateFilter === 'custom' && styles.filterChipActive,
+                      styles.customDateChip,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={[
+                      styles.filterText,
+                      activeDateFilter === 'custom' && styles.filterTextActive,
+                      styles.customDateText,
+                    ]}>
+                      {activeDateFilter === 'custom' && selectedCustomDate
+                        ? `Date: ${selectedCustomDate}`
+                        : 'Pick Date... 📅'}
+                    </Text>
+                  </Pressable>
+                </View>
+
+                {/* Filter by Category */}
+                <Text style={styles.modalLabel}>Filter by Category</Text>
+                <View style={styles.filters}>
+                  {visibleCategoryFilters.map((filter) => {
+                    const isActive = activeFilter === filter.id;
+                    return (
+                      <Pressable
+                        key={filter.id}
+                        onPress={() => setActiveFilter(filter.id)}
+                        style={({ pressed }) => [
+                          styles.filterChip,
+                          isActive && styles.filterChipActive,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Text style={[styles.filterText, isActive && styles.filterTextActive]}>
+                          {filter.title}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+
+                  {categoryFilters.length > 5 && (
+                    <Pressable
+                      onPress={() => setIsCategoryFiltersExpanded(!isCategoryFiltersExpanded)}
+                      style={({ pressed }) => [
+                        styles.filterChip,
+                        styles.toggleFilterChip,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={[styles.filterText, styles.toggleFilterText]}>
+                        {isCategoryFiltersExpanded ? 'Less... ▲' : 'More... ▼'}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+
+                {/* Footer Buttons */}
+                <View style={styles.modalFooter}>
+                  <Pressable
+                    onPress={() => {
+                      setActiveTypeFilter('all');
+                      setActiveDateFilter('all');
+                      setSelectedCustomDate('');
+                      setActiveFilter('all');
+                    }}
+                    style={({ pressed }) => [
+                      styles.modalCancelButton,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.modalCancelButtonText}>Clear All</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setIsFiltersModalVisible(false)}
+                    style={({ pressed }) => [
+                      styles.modalSaveButton,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.modalSaveButtonText}>Apply Filters</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Calendar Date Picker Modal */}
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={isCalendarModalVisible}
+        onRequestClose={() => setIsCalendarModalVisible(false)}
+      >
+        <View style={styles.calendarOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setIsCalendarModalVisible(false)} />
+          <View style={styles.calendarSheet}>
+            <View style={styles.calendarHeader}>
+              <Pressable onPress={handlePrevMonth} style={styles.navButton}>
+                <Text style={styles.navButtonText}>◀</Text>
+              </Pressable>
+              <Text style={styles.calendarMonthTitle}>
+                {currentCalendarMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' })}
+              </Text>
+              <Pressable onPress={handleNextMonth} style={styles.navButton}>
+                <Text style={styles.navButtonText}>▶</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.calendarDaysGrid}>
+              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                <Text key={d} style={styles.calendarDayHeader}>{d}</Text>
+              ))}
+              {renderCalendarDays()}
+            </View>
+
+            <Pressable
+              onPress={() => setIsCalendarModalVisible(false)}
+              style={styles.calendarCloseButton}
+            >
+              <Text style={styles.calendarCloseButtonText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
       <TransactionDetailsModal
         visible={Boolean(selectedTransaction)}
         transaction={selectedTransaction}
@@ -326,5 +747,295 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.78,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  searchContainer: {
+    flex: 1,
+    position: 'relative',
+  },
+  searchIconWrapper: {
+    position: 'absolute',
+    left: 12,
+    top: 14,
+    zIndex: 2,
+  },
+  searchBarInput: {
+    paddingLeft: 38,
+    paddingRight: spacing.md,
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  filterButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  filterButtonActive: {
+    backgroundColor: colors.successSoft,
+    borderColor: '#BFEAD8',
+  },
+  filterButtonText: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  filterButtonTextActive: {
+    color: colors.primaryDark,
+  },
+  suggestionsContainer: {
+    position: 'absolute',
+    top: 50,
+    left: 0,
+    right: 0,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    ...shadows.card,
+    zIndex: 999,
+    elevation: 5,
+    maxHeight: 200,
+    overflow: 'hidden',
+  },
+  suggestionItem: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.background,
+  },
+  suggestionText: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  activeTagsContainer: {
+    marginTop: spacing.xs,
+    marginBottom: spacing.xs,
+    maxHeight: 40,
+  },
+  activeTagsContent: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    alignItems: 'center',
+  },
+  activeTagChip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  activeTagText: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  clearAllTagChip: {
+    backgroundColor: '#FFE7EB',
+    borderColor: '#FDBCC5',
+  },
+  clearAllTagText: {
+    color: '#D62F4C',
+  },
+  customDateChip: {
+    borderColor: colors.primary,
+    borderStyle: 'dashed',
+  },
+  customDateText: {
+    color: colors.primaryDark,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(11, 31, 51, 0.45)',
+  },
+  modalSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radii.lg,
+    borderTopRightRadius: radii.lg,
+    maxHeight: '85%',
+    paddingBottom: spacing.xl,
+  },
+  modalHandle: {
+    width: 44,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  modalTitle: {
+    color: colors.navy,
+    fontSize: 20,
+    fontWeight: '900',
+    paddingHorizontal: spacing.xl,
+  },
+  modalSubtitle: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+    lineHeight: 18,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.xl,
+    marginBottom: spacing.md,
+  },
+  modalFormScroll: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
+  },
+  modalForm: {
+    gap: spacing.md,
+  },
+  modalLabel: {
+    color: colors.navy,
+    fontSize: 14,
+    fontWeight: '800',
+    marginTop: spacing.xs,
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginTop: spacing.lg,
+  },
+  modalSaveButton: {
+    flex: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+    borderRadius: radii.md,
+    backgroundColor: colors.primary,
+  },
+  modalSaveButtonText: {
+    color: colors.surface,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  modalCancelButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+    borderRadius: radii.md,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modalCancelButtonText: {
+    color: colors.textMuted,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  calendarOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(11, 31, 51, 0.45)',
+  },
+  calendarSheet: {
+    width: '90%',
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.xl,
+    ...shadows.card,
+  },
+  calendarHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  navButton: {
+    padding: spacing.sm,
+  },
+  navButtonText: {
+    fontSize: 16,
+    color: colors.navy,
+    fontWeight: '700',
+  },
+  calendarMonthTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: colors.navy,
+  },
+  calendarDaysGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    width: '100%',
+  },
+  calendarDayHeader: {
+    width: '14.28%',
+    textAlign: 'center',
+    fontWeight: '800',
+    color: colors.textMuted,
+    fontSize: 12,
+    marginBottom: spacing.sm,
+  },
+  calendarDayCell: {
+    width: '14.28%',
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+    borderRadius: radii.sm,
+  },
+  calendarDayCellSelected: {
+    backgroundColor: colors.primary,
+  },
+  calendarDayText: {
+    color: colors.text,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  calendarDayTextSelected: {
+    color: colors.surface,
+  },
+  calendarDayEmpty: {
+    width: '14.28%',
+    height: 40,
+  },
+  calendarCloseButton: {
+    marginTop: spacing.md,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  calendarCloseButtonText: {
+    color: colors.textMuted,
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  toggleFilterChip: {
+    backgroundColor: colors.surface,
+    borderColor: colors.primary,
+    borderStyle: 'dashed',
+  },
+  toggleFilterText: {
+    color: colors.primaryDark,
   },
 });
