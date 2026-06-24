@@ -27,16 +27,22 @@ const colorPalette = [
 ];
 
 const extendedColorPalette = [
-  '#10B981', '#059669', '#047857', // Greens
-  '#3B82F6', '#2563EB', '#1D4ED8', // Blues
-  '#EF7185', '#E11D48', '#B91C1C', // Reds
-  '#FBBF24', '#D97706', '#B45309', // Ambers/Browns
-  '#8B5CF6', '#7C3AED', '#6D28D9', // Purples
-  '#6366F1', '#4F46E5', '#4338CA', // Indigos
-  '#14B8A6', '#0D9488', '#0F766E', // Teals
-  '#F97316', '#EA580C', '#C2410C', // Oranges
-  '#EC4899', '#DB2777', '#BE185D', // Pinks
-  '#64748B', '#475569', '#334155', // Slate/Grays
+  '#10B981', '#3B82F6', '#EF4444', '#F59E0B', '#8B5CF6',
+  '#F97316', '#14B8A6', '#EC4899', '#06B6D4', '#6366F1',
+  '#047857', '#1D4ED8', '#B91C1C', '#B45309', '#6D28D9',
+  '#C2410C', '#0F766E', '#BE185D', '#0E7490', '#4338CA',
+  '#34D399', '#60A5FA', '#F87171', '#FBBF24', '#A78BFA',
+  '#FB923C', '#2DD4BF', '#F472B6', '#22D3EE', '#818CF8',
+  '#065F46', '#1E40AF', '#991B1B', '#92400E', '#5B21B6',
+  '#9A3412', '#115E59', '#9D174D', '#155E75', '#3730A3',
+  '#A7F3D0', '#BFDBFE', '#FCA5A5', '#FEF3C7', '#DDD6FE',
+  '#FFEDD5', '#99F6E4', '#FBCFE8', '#A5F3FC', '#C7D2FE',
+  '#059669', '#2563EB', '#FE2E62', '#D97706', '#7C3AED',
+  '#EA580C', '#0D9488', '#F43F5E', '#0891B2', '#4F46E5',
+  '#6EE7B7', '#93C5FD', '#DC2626', '#FCD34D', '#C4B5FD',
+  '#FDBA74', '#5EEAD4', '#DB2777', '#67E8F9', '#A5B4FC',
+  '#D1FAE5', '#DBEAFE', '#FECACA', '#78350F', '#EDE9FE',
+  '#FFEFD5', '#CCFBF1', '#FDF2F8', '#CFFAFE', '#E0E7FF'
 ];
 
 export default function AddExpenseForm({
