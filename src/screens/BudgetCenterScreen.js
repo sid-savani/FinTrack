@@ -82,6 +82,61 @@ export default function BudgetCenterScreen({
   // Extended Color Picker State
   const [isExtendedColorModalVisible, setIsExtendedColorModalVisible] = useState(false);
 
+  // Selection Mode State
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState(new Set());
+
+  const handleCategoryLongPress = (item) => {
+    setIsSelectionMode(true);
+    setSelectedCategoryIds(new Set([item.id]));
+  };
+
+  const handleCategoryPress = (item) => {
+    if (isSelectionMode) {
+      setSelectedCategoryIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(item.id)) {
+          next.delete(item.id);
+        } else {
+          next.add(item.id);
+        }
+        return next;
+      });
+    } else {
+      openEditCategory(item);
+    }
+  };
+
+  const handleCancelSelection = () => {
+    setIsSelectionMode(false);
+    setSelectedCategoryIds(new Set());
+  };
+
+  const handleBulkDelete = () => {
+    if (selectedCategoryIds.size === 0) {
+      return;
+    }
+
+    Alert.alert(
+      'Delete Selected?',
+      `Are you sure you want to delete the ${selectedCategoryIds.size} selected categories? Existing transactions will remain intact.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete All',
+          style: 'destructive',
+          onPress: () => {
+            const idsToDelete = Array.from(selectedCategoryIds);
+            const wasDeleted = onDeleteCategory(idsToDelete);
+            if (wasDeleted) {
+              handleCancelSelection();
+            }
+          },
+        },
+      ]
+    );
+  };
+
   useEffect(() => {
     if (!isIncomeModalVisible) {
       setIncomeInput(formatIncomeInputValue(monthlyIncome));
@@ -298,9 +353,36 @@ export default function BudgetCenterScreen({
 
         {/* Categories Card */}
         <View style={[styles.card, styles.budgetsCard]}>
-          <Text style={styles.sectionLabel}>Category Budgets</Text>
-          <Text style={styles.title}>Budget Limits</Text>
-          <Text style={styles.body}>Define the monthly spending limit for each individual category. Tap a category to edit it.</Text>
+          {isSelectionMode ? (
+            <View style={styles.selectionHeaderContainer}>
+              <Text style={styles.selectionTitle}>{selectedCategoryIds.size} Selected</Text>
+              <View style={styles.selectionActions}>
+                <Pressable
+                  onPress={handleCancelSelection}
+                  style={({ pressed }) => [styles.selectionCancelButton, pressed && styles.pressed]}
+                >
+                  <Text style={styles.selectionCancelText}>Cancel</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleBulkDelete}
+                  disabled={selectedCategoryIds.size === 0}
+                  style={({ pressed }) => [
+                    styles.selectionDeleteButton,
+                    selectedCategoryIds.size === 0 && styles.disabledButton,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.selectionDeleteText}>Delete ({selectedCategoryIds.size})</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.sectionLabel}>Category Budgets</Text>
+              <Text style={styles.title}>Budget Limits</Text>
+              <Text style={styles.body}>Define the monthly spending limit for each individual category. Tap a category to edit it.</Text>
+            </>
+          )}
 
           <View style={styles.budgetsList}>
             {categories.length === 0 ? (
@@ -309,25 +391,33 @@ export default function BudgetCenterScreen({
               categories.map((item) => (
                 <Pressable
                   key={item.id}
-                  onPress={() => openEditCategory(item)}
+                  onPress={() => handleCategoryPress(item)}
+                  onLongPress={() => handleCategoryLongPress(item)}
                   style={({ pressed }) => [styles.budgetItemRow, pressed && styles.pressed]}
                 >
                   <View style={styles.budgetItemLeft}>
+                    {isSelectionMode && (
+                      <View style={[styles.checkboxContainer, selectedCategoryIds.has(item.id) && styles.checkboxSelected]}>
+                        {selectedCategoryIds.has(item.id) && <View style={styles.checkboxInner} />}
+                      </View>
+                    )}
                     <View style={[styles.bulletPoint, { backgroundColor: item.color }]} />
                     <Text numberOfLines={1} style={styles.budgetItemLabel}>{truncateCategoryTitle(item.title)}</Text>
                   </View>
-                  <View style={styles.budgetItemRight}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.budgetItemValue}>{formatMoney(item.budget ?? 0)}</Text>
-                    <Text style={styles.editIndicatorText}>Edit</Text>
+                  <View style={[styles.budgetItemRight, isSelectionMode && styles.budgetItemRightSelection]}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.budgetItemValue, isSelectionMode && styles.budgetItemValueSelection]}>{formatMoney(item.budget ?? 0)}</Text>
+                    {!isSelectionMode && <Text style={styles.editIndicatorText}>Edit</Text>}
                   </View>
                 </Pressable>
               ))
             )}
           </View>
 
-          <Pressable onPress={openAddCategory} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
-            <Text style={styles.editButtonText}>+ Add Category</Text>
-          </Pressable>
+          {!isSelectionMode && (
+            <Pressable onPress={openAddCategory} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
+              <Text style={styles.editButtonText}>+ Add Category</Text>
+            </Pressable>
+          )}
         </View>
       </ScrollView>
 
@@ -965,5 +1055,77 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.8,
+  },
+  checkboxContainer: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  checkboxInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
+  },
+  selectionHeaderContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.lg,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  selectionTitle: {
+    color: colors.navy,
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  selectionActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  selectionCancelButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  selectionCancelText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  selectionDeleteButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.sm,
+    backgroundColor: '#FFE7EB',
+    borderWidth: 1,
+    borderColor: '#FDBCC5',
+  },
+  selectionDeleteText: {
+    color: '#D62F4C',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  disabledButton: {
+    opacity: 0.5,
+  },
+  budgetItemRightSelection: {
+    justifyContent: 'flex-end',
+  },
+  budgetItemValueSelection: {
+    textAlign: 'right',
   },
 });

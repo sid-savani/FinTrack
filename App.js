@@ -460,9 +460,12 @@ export default function App() {
     return true;
   };
 
-  const handleDeleteCategory = (categoryId) => {
+  const handleDeleteCategory = (categoryIdOrIds) => {
     setBudgetState((currentState) => {
-      const nextCategories = currentState.categories.filter((cat) => cat.id !== categoryId);
+      const idsToDelete = Array.isArray(categoryIdOrIds)
+        ? categoryIdOrIds
+        : [categoryIdOrIds];
+      const nextCategories = currentState.categories.filter((cat) => !idsToDelete.includes(cat.id));
       return {
         ...currentState,
         categories: nextCategories,
