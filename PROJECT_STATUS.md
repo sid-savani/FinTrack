@@ -22,6 +22,12 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Replaced top dashboard card with a dynamic "Money Remaining" health indicator card featuring an animated progress bar and status badges
 - Replaced third summary card with a "Smart Daily Spending Guidance" / "Daily Recovery" card showing daily spendable budgets and recovery plans
 - Standardized all dashboard summary cards to ensure side-by-side visual symmetry, vertical text alignments, and responsive font scaling
+- Upgraded the fixed-income system to a dynamic Cash Flow Tracker calculating `Available Money = Starting Income + Additional Income - Expenses`
+- Created the "Income Schedule" configuration section in settings, supporting Monthly, Weekly, Bi-Weekly, Daily, and Custom payday frequencies
+- Added dynamic "Days until payday" calculation logic to compute correct daily spend limits and recovery guides
+- Built the "Add Income" transaction flow inside the Add tab to record freelance, bonuses, salary adjustments, and gifts
+- Added type-based filters (All, Income, Expenses) with dynamic category chip updating on the Transactions screen
+- Enabled positive sign formatting (+$X) and positive styling (green text) for all income transactions across lists and details modals
 - Summary cards, balance card, budget overview, tip card, and recent transactions UI
 - Shared theme system in [src/theme/theme.js](src/theme/theme.js)
 - Reusable presentational components for the main dashboard shell

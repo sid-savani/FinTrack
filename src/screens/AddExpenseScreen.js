@@ -3,28 +3,65 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import AppHeader from '../components/AppHeader';
 import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getCurrentDateLabel } from '../data/dashboardData';
+
+const incomeCategories = [
+  { id: 'income', title: 'Income' },
+  { id: 'salary', title: 'Salary' },
+  { id: 'bonus', title: 'Bonus' },
+  { id: 'freelance', title: 'Freelance' },
+  { id: 'gift', title: 'Gift' },
+  { id: 'other', title: 'Other' },
+];
 
 export default function AddExpenseScreen({
   title,
   categories = [],
-  onSaveExpense,
+  onSaveExpense, // generalized to save transaction
   onOpenProfile,
   onOpenSettings,
 }) {
+  const [transactionType, setTransactionType] = useState('expense'); // 'expense' or 'income'
   const [form, setForm] = useState(() => ({
     title: '',
     amount: '',
     category: categories.length > 0 ? categories[0].id : '',
+    type: 'expense',
+    date: getCurrentDateLabel(),
   }));
 
+  // Reset category selection when changing type
   useEffect(() => {
-    if (categories.length > 0 && (!form.category || !categories.some((c) => c.id === form.category))) {
-      setForm((current) => ({ ...current, category: categories[0].id }));
+    if (transactionType === 'expense') {
+      setForm((current) => ({
+        ...current,
+        type: 'expense',
+        category: categories.length > 0 ? categories[0].id : '',
+      }));
+    } else {
+      setForm((current) => ({
+        ...current,
+        type: 'income',
+        category: 'income',
+      }));
     }
-  }, [categories, form.category]);
+  }, [transactionType, categories]);
+
+  // Update date on mount to be fresh
+  useEffect(() => {
+    setForm((current) => ({
+      ...current,
+      date: getCurrentDateLabel(),
+    }));
+  }, []);
 
   const handleSubmit = () => {
-    if (categories.length === 0 || !form.category) {
+    const amountVal = Number(form.amount);
+    if (!form.title.trim() || !Number.isFinite(amountVal) || amountVal <= 0) {
+      return;
+    }
+
+    if (transactionType === 'expense' && (categories.length === 0 || !form.category)) {
       return;
     }
 
@@ -34,26 +71,68 @@ export default function AddExpenseScreen({
       setForm({
         title: '',
         amount: '',
-        category: categories.length > 0 ? categories[0].id : '',
+        category: transactionType === 'expense' && categories.length > 0 ? categories[0].id : 'income',
+        type: transactionType,
+        date: getCurrentDateLabel(),
       });
     }
   };
+
+  const isSaveDisabled = transactionType === 'expense' && categories.length === 0;
 
   return (
     <View style={styles.screen}>
       <AppHeader
         title={title}
-        subtitle="Add an expense locally"
+        subtitle="Add a transaction locally"
         onOpenProfile={onOpenProfile}
         onOpenSettings={onOpenSettings}
       />
       <View style={styles.content}>
         <View style={styles.card}>
-          <Text style={styles.label}>Expense Title</Text>
+          {/* Toggle Type */}
+          <View style={styles.toggleRow}>
+            <Pressable
+              onPress={() => setTransactionType('expense')}
+              style={[
+                styles.toggleBtn,
+                transactionType === 'expense' && styles.toggleBtnActiveExpense,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.toggleBtnText,
+                  transactionType === 'expense' && styles.toggleBtnTextActive,
+                ]}
+              >
+                Expense
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setTransactionType('income')}
+              style={[
+                styles.toggleBtn,
+                transactionType === 'income' && styles.toggleBtnActiveIncome,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.toggleBtnText,
+                  transactionType === 'income' && styles.toggleBtnTextActive,
+                ]}
+              >
+                Income
+              </Text>
+            </Pressable>
+          </View>
+
+          <Text style={styles.label}>
+            {transactionType === 'expense' ? 'Expense Title' : 'Income Title'}
+          </Text>
           <TextInput
             value={form.title}
             onChangeText={(value) => setForm((current) => ({ ...current, title: value }))}
-            placeholder="e.g. Groceries"
+            placeholder={transactionType === 'expense' ? 'e.g. Groceries' : 'e.g. Freelance Web Design'}
             placeholderTextColor={colors.textMuted}
             style={styles.input}
           />
@@ -68,16 +147,49 @@ export default function AddExpenseScreen({
             style={styles.input}
           />
 
+          <Text style={styles.label}>Date</Text>
+          <TextInput
+            value={form.date}
+            onChangeText={(value) => setForm((current) => ({ ...current, date: value }))}
+            placeholder="e.g. May 24, 9:30 AM"
+            placeholderTextColor={colors.textMuted}
+            style={styles.input}
+          />
+
           <Text style={styles.label}>Category</Text>
-          {categories.length === 0 ? (
-            <View style={styles.emptyCategories}>
-              <Text style={styles.emptyCategoriesText}>
-                No categories found. Please create a budget category in the Budgets tab first!
-              </Text>
-            </View>
+          {transactionType === 'expense' ? (
+            categories.length === 0 ? (
+              <View style={styles.emptyCategories}>
+                <Text style={styles.emptyCategoriesText}>
+                  No categories found. Please create a budget category in the Budgets tab first!
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.categories}>
+                {categories.map((category) => {
+                  const isSelected = form.category === category.id;
+
+                  return (
+                    <Pressable
+                      key={category.id}
+                      onPress={() => setForm((current) => ({ ...current, category: category.id }))}
+                      style={({ pressed }) => [
+                        styles.categoryChip,
+                        isSelected && styles.categoryChipSelected,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
+                        {category.title}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )
           ) : (
             <View style={styles.categories}>
-              {categories.map((category) => {
+              {incomeCategories.map((category) => {
                 const isSelected = form.category === category.id;
 
                 return (
@@ -101,14 +213,17 @@ export default function AddExpenseScreen({
 
           <Pressable
             onPress={handleSubmit}
-            disabled={categories.length === 0}
+            disabled={isSaveDisabled}
             style={({ pressed }) => [
               styles.saveButton,
-              categories.length === 0 && styles.saveButtonDisabled,
-              pressed && categories.length > 0 && styles.pressed,
+              transactionType === 'income' && styles.saveButtonIncome,
+              isSaveDisabled && styles.saveButtonDisabled,
+              pressed && !isSaveDisabled && styles.pressed,
             ]}
           >
-            <Text style={styles.saveButtonText}>Save Expense</Text>
+            <Text style={styles.saveButtonText}>
+              {transactionType === 'expense' ? 'Save Expense' : 'Save Income'}
+            </Text>
           </Pressable>
         </View>
       </View>
@@ -133,6 +248,34 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     ...shadows.card,
   },
+  toggleRow: {
+    flexDirection: 'row',
+    backgroundColor: colors.background,
+    borderRadius: radii.md,
+    padding: 4,
+    marginBottom: spacing.sm,
+  },
+  toggleBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.sm,
+  },
+  toggleBtnActiveExpense: {
+    backgroundColor: '#FFE7EB',
+  },
+  toggleBtnActiveIncome: {
+    backgroundColor: colors.successSoft,
+  },
+  toggleBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textMuted,
+  },
+  toggleBtnTextActive: {
+    color: colors.navy,
+  },
   label: {
     marginTop: spacing.xs,
     color: colors.navy,
@@ -143,7 +286,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
     borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     color: colors.text,
@@ -161,7 +304,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
     borderRadius: 999,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -183,6 +326,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 52,
     borderRadius: radii.md,
+    backgroundColor: colors.red,
+  },
+  saveButtonIncome: {
     backgroundColor: colors.primary,
   },
   saveButtonDisabled: {
@@ -197,7 +343,7 @@ const styles = StyleSheet.create({
   emptyCategories: {
     padding: spacing.md,
     borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     marginTop: spacing.xs,

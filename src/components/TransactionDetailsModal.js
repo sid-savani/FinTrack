@@ -12,6 +12,15 @@ const getAmountInputValue = (transaction) => {
   return numericAmount ? numericAmount.toFixed(2) : '';
 };
 
+const incomeCategories = [
+  { id: 'income', title: 'Income', color: '#10B981' },
+  { id: 'salary', title: 'Salary', color: '#10B981' },
+  { id: 'bonus', title: 'Bonus', color: '#8B5CF6' },
+  { id: 'freelance', title: 'Freelance', color: '#3B82F6' },
+  { id: 'gift', title: 'Gift', color: '#EC4899' },
+  { id: 'other', title: 'Other', color: '#64748B' },
+];
+
 export default function TransactionDetailsModal({
   transaction,
   visible,
@@ -23,13 +32,19 @@ export default function TransactionDetailsModal({
   const [form, setForm] = useState(() => ({
     title: '',
     amount: '',
-    category: categoryOptions.length > 0 ? categoryOptions[0].id : 'income',
+    category: 'income',
     date: '',
   }));
 
+  const isTransactionIncome = transaction
+    ? (transaction.type === 'income' || transaction.category === 'income')
+    : false;
+
+  const activeCategoriesList = isTransactionIncome ? incomeCategories : categoryOptions;
+
   const selectedCategory = useMemo(
-    () => categoryOptions.find((category) => category.id === form.category) ?? categoryOptions[0],
-    [form.category, categoryOptions]
+    () => activeCategoriesList.find((category) => category.id === form.category) ?? activeCategoriesList[0],
+    [form.category, activeCategoriesList]
   );
 
   useEffect(() => {
@@ -37,13 +52,15 @@ export default function TransactionDetailsModal({
       return;
     }
 
+    const defaultCat = isTransactionIncome ? 'income' : (categoryOptions.length > 0 ? categoryOptions[0].id : '');
+
     setForm({
       title: transaction.title ?? '',
       amount: getAmountInputValue(transaction),
-      category: transaction.category ?? (categoryOptions.length > 0 ? categoryOptions[0].id : 'income'),
+      category: transaction.category ?? defaultCat,
       date: transaction.date ?? '',
     });
-  }, [transaction, categoryOptions]);
+  }, [transaction, categoryOptions, isTransactionIncome]);
 
   if (!transaction) {
     return null;
@@ -124,34 +141,42 @@ export default function TransactionDetailsModal({
             />
 
             <Text style={styles.label}>Category</Text>
-            <View style={styles.categories}>
-              {categoryOptions.map((category) => {
-                const isSelected = form.category === category.id;
+            {transaction.isBaseIncome ? (
+              <View style={styles.baseIncomeNote}>
+                <Text style={styles.baseIncomeNoteText}>
+                  Base Monthly Income category is locked to Income.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.categories}>
+                {activeCategoriesList.map((category) => {
+                  const isSelected = form.category === category.id;
 
-                return (
-                  <Pressable
-                    key={category.id}
-                    onPress={() => setForm((current) => ({ ...current, category: category.id }))}
-                    style={({ pressed }) => [
-                      styles.categoryChip,
-                      isSelected && styles.categoryChipSelected,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
-                      {category.title}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                  return (
+                    <Pressable
+                      key={category.id}
+                      onPress={() => setForm((current) => ({ ...current, category: category.id }))}
+                      style={({ pressed }) => [
+                        styles.categoryChip,
+                        isSelected && styles.categoryChipSelected,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
+                        {category.title}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
 
             <View style={styles.footer}>
               <Pressable onPress={handleDelete} style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
                 <Text style={styles.deleteButtonText}>Delete</Text>
               </Pressable>
               <Pressable onPress={handleSave} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
-                <Text style={styles.saveButtonText}>Save Changes</Text>
+                <Text style={styles.saveButtonText}>Save Details</Text>
               </Pressable>
             </View>
           </View>
@@ -164,55 +189,65 @@ export default function TransactionDetailsModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    justifyContent: 'center',
-    padding: spacing.xl,
-    backgroundColor: 'rgba(16, 42, 67, 0.42)',
+    justifyContent: 'flex-end',
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(11, 31, 51, 0.45)',
   },
   sheet: {
-    gap: spacing.md,
-    padding: spacing.xl,
-    borderRadius: radii.lg,
     backgroundColor: colors.surface,
-    ...shadows.card,
+    borderTopLeftRadius: radii.lg,
+    borderTopRightRadius: radii.lg,
+    maxHeight: '90%',
+    paddingBottom: spacing.xxl,
   },
   handle: {
-    alignSelf: 'center',
     width: 44,
-    height: 4,
-    borderRadius: 999,
+    height: 5,
+    borderRadius: 3,
     backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
   },
   title: {
     color: colors.navy,
     fontSize: 22,
     fontWeight: '900',
+    paddingHorizontal: spacing.xl,
   },
   subtitle: {
     color: colors.textMuted,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
+    lineHeight: 20,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.xl,
+    marginBottom: spacing.md,
   },
   previewRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    marginHorizontal: spacing.xl,
     padding: spacing.md,
     borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.lg,
   },
   previewAvatar: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
   },
   previewAvatarText: {
     color: colors.navy,
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '900',
   },
   previewCopy: {
@@ -226,20 +261,20 @@ const styles = StyleSheet.create({
   previewMeta: {
     marginTop: 2,
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
   },
   previewAmount: {
     color: colors.navy,
-    fontSize: 15,
+    fontSize: 18,
     fontWeight: '900',
-    flexShrink: 1,
+    maxWidth: 120,
   },
   form: {
-    gap: spacing.sm,
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
   },
   label: {
-    marginTop: spacing.xs,
     color: colors.navy,
     fontSize: 14,
     fontWeight: '800',
@@ -248,7 +283,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
     borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     color: colors.text,
@@ -259,13 +294,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-    marginTop: spacing.xs,
   },
   categoryChip: {
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
     borderRadius: 999,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -281,27 +315,26 @@ const styles = StyleSheet.create({
   categoryChipTextSelected: {
     color: colors.primaryDark,
   },
+  baseIncomeNote: {
+    padding: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  baseIncomeNoteText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+    fontStyle: 'italic',
+  },
   footer: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.md,
     marginTop: spacing.md,
   },
-  deleteButton: {
-    minWidth: 92,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    minHeight: 52,
-    borderRadius: radii.md,
-    backgroundColor: '#FFE7EB',
-  },
-  deleteButtonText: {
-    color: '#C2415A',
-    fontSize: 15,
-    fontWeight: '900',
-  },
   saveButton: {
-    flex: 1,
+    flex: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 52,
@@ -313,7 +346,22 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '900',
   },
+  deleteButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+    borderRadius: radii.md,
+    backgroundColor: '#FFE7EB',
+    borderWidth: 1,
+    borderColor: '#FDBCC5',
+  },
+  deleteButtonText: {
+    color: '#D62F4C',
+    fontSize: 15,
+    fontWeight: '800',
+  },
   pressed: {
-    opacity: 0.78,
+    opacity: 0.8,
   },
 });

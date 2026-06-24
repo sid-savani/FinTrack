@@ -9,7 +9,6 @@ const formatIncomeInputValue = (amount) => {
   if (!Number.isFinite(amount)) {
     return '';
   }
-
   return amount.toFixed(2);
 };
 
@@ -41,8 +40,9 @@ const extendedColorPalette = [
 
 export default function BudgetCenterScreen({
   monthlyIncome,
+  incomeSchedule = { frequency: 'Monthly', incomeDay: 1 },
   categories = [],
-  onUpdateMonthlyIncome,
+  onUpdateIncomeAndSchedule,
   onAddCategory,
   onUpdateCategory,
   onDeleteCategory,
@@ -52,6 +52,10 @@ export default function BudgetCenterScreen({
   // Income Modal State
   const [isIncomeModalVisible, setIsIncomeModalVisible] = useState(false);
   const [incomeInput, setIncomeInput] = useState(formatIncomeInputValue(monthlyIncome));
+  const [frequency, setFrequency] = useState(incomeSchedule.frequency || 'Monthly');
+  const [incomeDayInput, setIncomeDayInput] = useState(String(incomeSchedule.incomeDay || 1));
+  const [dayOfWeekInput, setDayOfWeekInput] = useState(incomeSchedule.dayOfWeek || 'Monday');
+  const [nextPaydayInput, setNextPaydayInput] = useState(incomeSchedule.nextPayday || '');
   const [incomeErrorMessage, setIncomeErrorMessage] = useState('');
 
   // Category Modal State
@@ -68,12 +72,20 @@ export default function BudgetCenterScreen({
   useEffect(() => {
     if (!isIncomeModalVisible) {
       setIncomeInput(formatIncomeInputValue(monthlyIncome));
+      setFrequency(incomeSchedule.frequency || 'Monthly');
+      setIncomeDayInput(String(incomeSchedule.incomeDay || 1));
+      setDayOfWeekInput(incomeSchedule.dayOfWeek || 'Monday');
+      setNextPaydayInput(incomeSchedule.nextPayday || '');
       setIncomeErrorMessage('');
     }
-  }, [isIncomeModalVisible, monthlyIncome]);
+  }, [isIncomeModalVisible, monthlyIncome, incomeSchedule]);
 
   const openIncomeEditor = () => {
     setIncomeInput(formatIncomeInputValue(monthlyIncome));
+    setFrequency(incomeSchedule.frequency || 'Monthly');
+    setIncomeDayInput(String(incomeSchedule.incomeDay || 1));
+    setDayOfWeekInput(incomeSchedule.dayOfWeek || 'Monday');
+    setNextPaydayInput(incomeSchedule.nextPayday || '');
     setIncomeErrorMessage('');
     setIsIncomeModalVisible(true);
   };
@@ -84,33 +96,58 @@ export default function BudgetCenterScreen({
   };
 
   const handleSaveIncome = () => {
-    const trimmedValue = incomeInput.trim();
+    const trimmedAmount = incomeInput.trim();
 
-    if (!trimmedValue) {
-      setIncomeErrorMessage('Enter a monthly income.');
+    if (!trimmedAmount) {
+      setIncomeErrorMessage('Enter an income amount.');
       return;
     }
 
-    const parsedValue = Number(trimmedValue);
+    const parsedAmount = Number(trimmedAmount);
 
-    if (!Number.isFinite(parsedValue)) {
-      setIncomeErrorMessage('Enter a valid number.');
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
+      setIncomeErrorMessage('Enter a valid amount.');
       return;
     }
 
-    if (parsedValue < 0) {
-      setIncomeErrorMessage('Income cannot be negative.');
-      return;
+    const nextSchedule = {
+      frequency,
+      incomeDay: 1,
+      dayOfWeek: 'Monday',
+      nextPayday: '',
+    };
+
+    if (frequency === 'Monthly') {
+      const dayNum = Number(incomeDayInput);
+      if (!Number.isInteger(dayNum) || dayNum < 1 || dayNum > 31) {
+        setIncomeErrorMessage('Enter a valid day of the month (1-31).');
+        return;
+      }
+      nextSchedule.incomeDay = dayNum;
+    } else if (frequency === 'Weekly') {
+      nextSchedule.dayOfWeek = dayOfWeekInput;
+    } else if (frequency === 'Bi-Weekly' || frequency === 'Custom') {
+      const trimmedDate = nextPaydayInput.trim();
+      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+      if (!dateRegex.test(trimmedDate)) {
+        setIncomeErrorMessage('Enter date in YYYY-MM-DD format.');
+        return;
+      }
+      const parsedDate = Date.parse(trimmedDate);
+      if (isNaN(parsedDate)) {
+        setIncomeErrorMessage('Enter a valid calendar date.');
+        return;
+      }
+      nextSchedule.nextPayday = trimmedDate;
     }
 
-    const wasSaved = onUpdateMonthlyIncome(parsedValue);
+    const wasSaved = onUpdateIncomeAndSchedule(parsedAmount, nextSchedule);
 
     if (wasSaved) {
       closeIncomeEditor();
-      return;
+    } else {
+      setIncomeErrorMessage('Unable to save income. Try again.');
     }
-
-    setIncomeErrorMessage('Unable to save income. Check the value and try again.');
   };
 
   const openAddCategory = () => {
@@ -219,19 +256,30 @@ export default function BudgetCenterScreen({
         onOpenSettings={onOpenSettings}
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Income Card */}
+        {/* Income & Schedule Card */}
         <View style={styles.card}>
           <Text style={styles.sectionLabel}>Income Management</Text>
-          <Text style={styles.title}>Monthly income</Text>
-          <Text style={styles.body}>Update the amount used across the dashboard, transactions, and remaining balance.</Text>
+          <Text style={styles.title}>Income & Schedule</Text>
+          <Text style={styles.body}>Set starting base income and configure payday schedule to compute safe daily spend.</Text>
 
           <View style={styles.amountPanel}>
-            <Text style={styles.amountLabel}>Current monthly income</Text>
+            <Text style={styles.amountLabel}>Current base income</Text>
             <Text numberOfLines={1} adjustsFontSizeToFit style={styles.amountValue}>{formatMoney(monthlyIncome)}</Text>
           </View>
 
+          <View style={styles.amountPanel}>
+            <Text style={styles.amountLabel}>Payday Schedule</Text>
+            <Text numberOfLines={1} style={styles.scheduleValue}>
+              {incomeSchedule.frequency === 'Monthly' && `Monthly (Day ${incomeSchedule.incomeDay})`}
+              {incomeSchedule.frequency === 'Weekly' && `Weekly (on ${incomeSchedule.dayOfWeek}s)`}
+              {incomeSchedule.frequency === 'Bi-Weekly' && `Bi-Weekly (next: ${incomeSchedule.nextPayday || 'not set'})`}
+              {incomeSchedule.frequency === 'Daily' && 'Daily'}
+              {incomeSchedule.frequency === 'Custom' && `Custom (next: ${incomeSchedule.nextPayday || 'not set'})`}
+            </Text>
+          </View>
+
           <Pressable onPress={openIncomeEditor} style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
-            <Text style={styles.editButtonText}>Edit Income</Text>
+            <Text style={styles.editButtonText}>Edit Income & Schedule</Text>
           </Pressable>
         </View>
 
@@ -270,49 +318,124 @@ export default function BudgetCenterScreen({
         </View>
       </ScrollView>
 
-      {/* Income Editor Modal */}
+      {/* Income & Schedule Editor Modal */}
       <Modal animationType="fade" transparent visible={isIncomeModalVisible} onRequestClose={closeIncomeEditor}>
         <View style={styles.overlay}>
           <Pressable style={styles.backdrop} onPress={closeIncomeEditor} />
           <View style={styles.sheet}>
             <View style={styles.handle} />
-            <Text style={styles.modalTitle}>Edit Monthly Income</Text>
-            <Text style={styles.modalSubtitle}>Set the amount used for budget calculations across FinTrack.</Text>
+            <Text style={styles.modalTitle}>Edit Income & Schedule</Text>
+            <Text style={styles.modalSubtitle}>Configure amount and paycheck recurrence frequency.</Text>
 
-            <View style={styles.previewRow}>
-              <View style={styles.previewCopy}>
-                <Text style={styles.previewLabel}>Current value</Text>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.previewAmount}>{formatMoney(monthlyIncome)}</Text>
+            <ScrollView contentContainerStyle={styles.formScroll} showsVerticalScrollIndicator={false}>
+              <View style={styles.form}>
+                <Text style={styles.label}>Base Starting Income</Text>
+                <TextInput
+                  value={incomeInput}
+                  onChangeText={(value) => {
+                    setIncomeInput(value);
+                    if (incomeErrorMessage) {
+                      setIncomeErrorMessage('');
+                    }
+                  }}
+                  placeholder="0.00"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="decimal-pad"
+                  style={styles.input}
+                />
+
+                <Text style={styles.label}>Payday Frequency</Text>
+                <View style={styles.frequencyRow}>
+                  {['Monthly', 'Bi-Weekly', 'Weekly', 'Daily', 'Custom'].map((freq) => {
+                    const isSelected = frequency === freq;
+                    return (
+                      <Pressable
+                        key={freq}
+                        onPress={() => {
+                          setFrequency(freq);
+                          setIncomeErrorMessage('');
+                        }}
+                        style={[styles.freqChip, isSelected && styles.freqChipActive]}
+                      >
+                        <Text style={[styles.freqChipText, isSelected && styles.freqChipTextActive]}>
+                          {freq}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                {frequency === 'Monthly' && (
+                  <>
+                    <Text style={styles.label}>Income Day of Month (1-31)</Text>
+                    <TextInput
+                      value={incomeDayInput}
+                      onChangeText={(value) => {
+                        setIncomeDayInput(value);
+                        setIncomeErrorMessage('');
+                      }}
+                      placeholder="e.g. 1"
+                      placeholderTextColor={colors.textMuted}
+                      keyboardType="number-pad"
+                      style={styles.input}
+                    />
+                  </>
+                )}
+
+                {frequency === 'Weekly' && (
+                  <>
+                    <Text style={styles.label}>Select Weekday</Text>
+                    <View style={styles.daysRow}>
+                      {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => {
+                        const isSelected = dayOfWeekInput === day;
+                        return (
+                          <Pressable
+                            key={day}
+                            onPress={() => setDayOfWeekInput(day)}
+                            style={[styles.dayChip, isSelected && styles.dayChipActive]}
+                          >
+                            <Text style={[styles.dayChipText, isSelected && styles.dayChipTextActive]}>
+                              {day.substring(0, 3)}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </>
+                )}
+
+                {(frequency === 'Bi-Weekly' || frequency === 'Custom') && (
+                  <>
+                    <Text style={styles.label}>Next Payday (YYYY-MM-DD)</Text>
+                    <TextInput
+                      value={nextPaydayInput}
+                      onChangeText={(value) => {
+                        setNextPaydayInput(value);
+                        setIncomeErrorMessage('');
+                      }}
+                      placeholder="e.g. 2026-06-30"
+                      placeholderTextColor={colors.textMuted}
+                      style={styles.input}
+                    />
+                  </>
+                )}
+
+                {frequency === 'Daily' && (
+                  <Text style={styles.noteText}>Safe spend resets daily. No payday settings needed.</Text>
+                )}
+
+                {incomeErrorMessage ? <Text style={styles.errorText}>{incomeErrorMessage}</Text> : null}
+
+                <View style={styles.footer}>
+                  <Pressable onPress={closeIncomeEditor} style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}>
+                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable onPress={handleSaveIncome} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
+                    <Text style={styles.saveButtonText}>Save</Text>
+                  </Pressable>
+                </View>
               </View>
-            </View>
-
-            <View style={styles.form}>
-              <Text style={styles.label}>Monthly Income</Text>
-              <TextInput
-                value={incomeInput}
-                onChangeText={(value) => {
-                  setIncomeInput(value);
-                  if (incomeErrorMessage) {
-                    setIncomeErrorMessage('');
-                  }
-                }}
-                placeholder="0.00"
-                placeholderTextColor={colors.textMuted}
-                keyboardType="decimal-pad"
-                style={styles.input}
-              />
-
-              {incomeErrorMessage ? <Text style={styles.errorText}>{incomeErrorMessage}</Text> : null}
-
-              <View style={styles.footer}>
-                <Pressable onPress={closeIncomeEditor} style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}>
-                  <Text style={styles.cancelButtonText}>Cancel</Text>
-                </Pressable>
-                <Pressable onPress={handleSaveIncome} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
-                  <Text style={styles.saveButtonText}>Save Income</Text>
-                </Pressable>
-              </View>
-            </View>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -499,174 +622,292 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    letterSpacing: 1,
   },
   title: {
     marginTop: spacing.xs,
     color: colors.navy,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '900',
   },
   body: {
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
     color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14,
     fontWeight: '600',
+    lineHeight: 20,
+    marginBottom: spacing.lg,
   },
   amountPanel: {
-    marginTop: spacing.lg,
     padding: spacing.lg,
     borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
+    marginBottom: spacing.md,
   },
   amountLabel: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
   },
   amountValue: {
     marginTop: spacing.xs,
-    color: colors.primaryDark,
+    color: colors.navy,
     fontSize: 28,
     fontWeight: '900',
   },
+  scheduleValue: {
+    marginTop: spacing.xs,
+    color: colors.primaryDark,
+    fontSize: 16,
+    fontWeight: '800',
+  },
   editButton: {
-    marginTop: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 52,
+    minHeight: 50,
     borderRadius: radii.md,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: '#CBEADF',
+    marginTop: spacing.sm,
   },
   editButtonText: {
-    color: colors.surface,
+    color: colors.primaryDark,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  budgetsList: {
+    gap: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  budgetItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  budgetItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    flex: 1,
+  },
+  bulletPoint: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+  },
+  budgetItemLabel: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  budgetItemRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    maxWidth: 150,
+  },
+  budgetItemValue: {
+    color: colors.navy,
     fontSize: 15,
     fontWeight: '900',
+    flex: 1,
+  },
+  editIndicatorText: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  emptyCategoriesTextList: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingVertical: spacing.lg,
   },
   overlay: {
     flex: 1,
-    justifyContent: 'center',
-    padding: spacing.xl,
-    backgroundColor: 'rgba(16, 42, 67, 0.42)',
+    justifyContent: 'flex-end',
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(11, 31, 51, 0.45)',
   },
   sheet: {
-    gap: spacing.md,
-    padding: spacing.xl,
-    borderRadius: radii.lg,
     backgroundColor: colors.surface,
-    ...shadows.card,
-    maxHeight: '90%',
+    borderTopLeftRadius: radii.lg,
+    borderTopRightRadius: radii.lg,
+    maxHeight: '85%',
+    paddingBottom: spacing.xxl,
   },
   handle: {
-    alignSelf: 'center',
     width: 44,
-    height: 4,
-    borderRadius: 999,
+    height: 5,
+    borderRadius: 3,
     backgroundColor: colors.border,
-    marginBottom: spacing.xs,
+    alignSelf: 'center',
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
   },
   modalTitle: {
     color: colors.navy,
     fontSize: 22,
     fontWeight: '900',
+    paddingHorizontal: spacing.xl,
   },
   modalSubtitle: {
     color: colors.textMuted,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-  },
-  previewRow: {
-    padding: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  previewCopy: {
-    gap: 2,
-    flexShrink: 1,
-  },
-  previewLabel: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  previewAmount: {
-    color: colors.navy,
-    fontSize: 16,
-    fontWeight: '900',
-    flexShrink: 1,
-  },
-  form: {
-    gap: spacing.sm,
+    lineHeight: 20,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.xl,
+    marginBottom: spacing.md,
   },
   formScroll: {
-    paddingBottom: spacing.sm,
+    paddingHorizontal: spacing.xl,
+  },
+  form: {
+    gap: spacing.md,
   },
   label: {
-    marginTop: spacing.xs,
     color: colors.navy,
     fontSize: 14,
     fontWeight: '800',
+    marginTop: spacing.xs,
   },
   input: {
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
     borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     color: colors.text,
     fontSize: 15,
     fontWeight: '600',
   },
-  errorText: {
-    color: '#C2415A',
+  frequencyRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  freqChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radii.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  freqChipActive: {
+    backgroundColor: colors.successSoft,
+    borderColor: '#BFEAD8',
+  },
+  freqChipText: {
+    color: colors.textMuted,
     fontSize: 13,
     fontWeight: '700',
+  },
+  freqChipTextActive: {
+    color: colors.primaryDark,
+  },
+  daysRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  dayChip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 8,
+    borderRadius: radii.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    minWidth: 44,
+    alignItems: 'center',
+  },
+  dayChipActive: {
+    backgroundColor: colors.successSoft,
+    borderColor: '#BFEAD8',
+  },
+  dayChipText: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  dayChipTextActive: {
+    color: colors.primaryDark,
+  },
+  noteText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+    fontStyle: 'italic',
+    paddingVertical: spacing.xs,
+  },
+  errorText: {
+    color: '#EC4899',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  colorGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
     marginTop: spacing.xs,
+  },
+  colorCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  colorCircleSelected: {
+    borderColor: colors.navy,
+  },
+  moreColorsCircle: {
+    backgroundColor: colors.background,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moreColorsText: {
+    color: colors.textMuted,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  extendedColorGridScroll: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.lg,
+  },
+  extendedColorGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  extendedColorCircle: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 2.5,
+    borderColor: 'transparent',
   },
   footer: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  cancelButton: {
-    minWidth: 92,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    minHeight: 52,
-    borderRadius: radii.md,
-    backgroundColor: '#EAF0F4',
-  },
-  cancelButtonText: {
-    color: colors.primaryDark,
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  deleteButton: {
-    minWidth: 92,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    minHeight: 52,
-    borderRadius: radii.md,
-    backgroundColor: '#FFE7EB',
-  },
-  deleteButtonText: {
-    color: '#C2415A',
-    fontSize: 15,
-    fontWeight: '900',
+    gap: spacing.md,
+    marginTop: spacing.lg,
   },
   saveButton: {
-    flex: 1,
+    flex: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 52,
@@ -678,114 +919,37 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '900',
   },
-  pressed: {
-    opacity: 0.78,
-  },
-  budgetsList: {
-    marginTop: spacing.lg,
-    gap: spacing.sm,
-  },
-  budgetItemRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  cancelButton: {
+    flex: 1,
     alignItems: 'center',
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    justifyContent: 'center',
+    minHeight: 52,
+    borderRadius: radii.md,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  budgetItemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    flexShrink: 1,
-    marginRight: spacing.sm,
-  },
-  bulletPoint: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-  },
-  budgetItemLabel: {
-    color: colors.text,
+  cancelButtonText: {
+    color: colors.textMuted,
     fontSize: 15,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  budgetItemRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    flexShrink: 1,
-  },
-  budgetItemValue: {
-    color: colors.navy,
-    fontSize: 16,
     fontWeight: '800',
-    flexShrink: 1,
   },
-  editIndicatorText: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
-    backgroundColor: colors.surfaceMuted,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radii.sm,
-    overflow: 'hidden',
-  },
-  emptyCategoriesTextList: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-    paddingVertical: spacing.md,
-    lineHeight: 20,
-  },
-  colorGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-    marginBottom: spacing.xs,
-  },
-  colorCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.1)',
-  },
-  colorCircleSelected: {
-    borderWidth: 3.5,
-    borderColor: colors.navy,
-  },
-  moreColorsCircle: {
+  deleteButton: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: colors.textMuted,
-    backgroundColor: 'transparent',
-  },
-  moreColorsText: {
-    color: colors.textMuted,
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  extendedColorGridScroll: {
-    paddingVertical: spacing.sm,
-  },
-  extendedColorGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-    justifyContent: 'center',
-  },
-  extendedColorCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    minHeight: 52,
+    borderRadius: radii.md,
+    backgroundColor: '#FFE7EB',
     borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.1)',
+    borderColor: '#FDBCC5',
+  },
+  deleteButtonText: {
+    color: '#D62F4C',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  pressed: {
+    opacity: 0.8,
   },
 });

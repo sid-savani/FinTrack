@@ -12,6 +12,7 @@ const STORAGE_KEY = 'fintrack-budget-state-v1';
 const normalizeTransaction = (transaction, index) => {
   const fallbackCreatedAt = Date.now() - index;
   const normalizedCategory = String(transaction?.category ?? 'unknown');
+  const type = String(transaction?.type ?? (normalizedCategory === 'income' ? 'income' : 'expense'));
   const numericAmount = Number.isFinite(transaction?.amountValue)
     ? transaction.amountValue
     : parseTransactionAmount(transaction?.amount);
@@ -21,16 +22,19 @@ const normalizeTransaction = (transaction, index) => {
     id: String(transaction?.id ?? `${fallbackCreatedAt}`),
     title: String(transaction?.title ?? ''),
     category: normalizedCategory,
+    type,
+    isBaseIncome: Boolean(transaction?.isBaseIncome),
     date: String(transaction?.date ?? getCurrentDateLabel()),
     createdAt: Number.isFinite(transaction?.createdAt) ? transaction.createdAt : fallbackCreatedAt,
     amountValue: normalizedAmount,
-    amount: String(transaction?.amount ?? formatTransactionAmount(normalizedAmount, normalizedCategory)),
+    amount: String(transaction?.amount ?? formatTransactionAmount(normalizedAmount, normalizedCategory, type)),
   };
 };
 
 const normalizeBudgetState = (storedState) => {
   const storedExpenses = storedState?.expensesByCategory ?? {};
   const storedTransactions = Array.isArray(storedState?.transactions) ? storedState.transactions : [];
+  const incomeSchedule = storedState?.incomeSchedule ?? initialBudgetState.incomeSchedule;
 
   let categories = storedState?.categories;
   if (!Array.isArray(categories)) {
@@ -48,13 +52,14 @@ const normalizeBudgetState = (storedState) => {
     monthlyIncome: Number.isFinite(storedState?.monthlyIncome)
       ? storedState.monthlyIncome
       : initialBudgetState.monthlyIncome,
+    incomeSchedule,
     categories,
     expensesByCategory: {
       ...initialBudgetState.expensesByCategory,
       ...storedExpenses,
     },
     transactions: storedTransactions.length > 0
-      ? storedTransactions.map(normalizeTransaction)
+      ? storedTransactions.map((t, idx) => normalizeTransaction(t, idx))
       : initialBudgetState.transactions,
   };
 };
