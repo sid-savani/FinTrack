@@ -32,6 +32,18 @@ const rebuildExpensesByCategory = (transactions) => {
 
 
 
+const parseDateString = (dateStr, fallbackTime = Date.now()) => {
+  if (!dateStr) return fallbackTime;
+  const hasYear = /\b\d{4}\b/.test(dateStr);
+  let targetStr = dateStr.trim();
+  if (!hasYear) {
+    const year = new Date(fallbackTime).getFullYear();
+    targetStr = targetStr + ', ' + year;
+  }
+  const parsed = Date.parse(targetStr);
+  return Number.isFinite(parsed) ? parsed : fallbackTime;
+};
+
 const createTransactionRecord = ({ title, amount, category }) => {
   const numericAmount = Math.abs(Number(amount) || 0);
 
@@ -286,7 +298,7 @@ export default function App() {
   const handleUpdateTransaction = (transactionId, updates) => {
     const amount = Number(updates.amount);
 
-    if (!updates.title.trim() || !updates.category || !Number.isFinite(amount) || amount <= 0) {
+    if (!updates.title.trim() || !updates.category || !Number.isFinite(amount) || amount <= 0 || !updates.date) {
       return false;
     }
 
@@ -306,12 +318,15 @@ export default function App() {
       }
 
       const currentTransaction = currentState.transactions[transactionIndex];
+      const nextCreatedAt = parseDateString(updates.date, currentTransaction.createdAt);
       const nextTransaction = {
         ...currentTransaction,
         title: updates.title.trim(),
         category: updates.category,
         amountValue: Math.abs(amount),
         amount: formatTransactionAmount(Math.abs(amount), updates.category),
+        date: updates.date.trim(),
+        createdAt: nextCreatedAt,
       };
 
       const nextTransactions = currentState.transactions.map((transaction) =>

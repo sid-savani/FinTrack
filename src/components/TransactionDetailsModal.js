@@ -24,6 +24,7 @@ export default function TransactionDetailsModal({
     title: '',
     amount: '',
     category: categoryOptions.length > 0 ? categoryOptions[0].id : 'income',
+    date: '',
   }));
 
   const selectedCategory = useMemo(
@@ -40,6 +41,7 @@ export default function TransactionDetailsModal({
       title: transaction.title ?? '',
       amount: getAmountInputValue(transaction),
       category: transaction.category ?? (categoryOptions.length > 0 ? categoryOptions[0].id : 'income'),
+      date: transaction.date ?? '',
     });
   }, [transaction, categoryOptions]);
 
@@ -109,6 +111,15 @@ export default function TransactionDetailsModal({
               placeholder="0.00"
               placeholderTextColor={colors.textMuted}
               keyboardType="decimal-pad"
+              style={styles.input}
+            />
+
+            <Text style={styles.label}>Date</Text>
+            <TextInput
+              value={form.date}
+              onChangeText={(value) => setForm((current) => ({ ...current, date: value }))}
+              placeholder="e.g. May 24, 9:30 AM"
+              placeholderTextColor={colors.textMuted}
               style={styles.input}
             />
 
