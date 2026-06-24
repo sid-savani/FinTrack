@@ -1,17 +1,72 @@
 import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import SectionHeader from './SectionHeader';
 
 export default function BudgetOverview({ budgetSummary, categorySummaries }) {
+  const activeCategories = categorySummaries.filter(cat => cat.spent > 0);
+  const totalSpent = activeCategories.reduce((sum, cat) => sum + cat.spent, 0);
+
+  const size = 140;
+  const strokeWidth = 18;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  let accumulatedPercent = 0;
+  const segments = activeCategories.map((category) => {
+    const percentage = category.spent / totalSpent;
+    const strokeLength = percentage * circumference;
+    const angle = accumulatedPercent * 360 - 90;
+    accumulatedPercent += percentage;
+
+    return {
+      key: category.id,
+      stroke: category.color,
+      strokeLength,
+      angle,
+    };
+  });
+
   return (
     <View>
       <SectionHeader title="Budget Overview" />
       <View style={styles.content}>
         <View style={styles.chartPlaceholder}>
-          <View style={styles.chartCircle}>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>{budgetSummary.formattedIncome}</Text>
-            <Text style={styles.chartText}>Budget Chart Placeholder</Text>
+          <View style={styles.chartContainer}>
+            <Svg width={size} height={size}>
+              {/* Fallback gray track */}
+              <Circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                stroke={colors.border}
+                strokeWidth={strokeWidth}
+                fill="none"
+              />
+              {/* Categories segments */}
+              {totalSpent > 0 &&
+                segments.map((seg) => (
+                  <Circle
+                    key={seg.key}
+                    cx={size / 2}
+                    cy={size / 2}
+                    r={radius}
+                    stroke={seg.stroke}
+                    strokeWidth={strokeWidth}
+                    strokeDasharray={[seg.strokeLength, circumference]}
+                    strokeDashoffset={0}
+                    transform={`rotate(${seg.angle} ${size / 2} ${size / 2})`}
+                    fill="none"
+                  />
+                ))}
+            </Svg>
+            <View style={styles.chartCenterTextContainer}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>
+                {budgetSummary.formattedTotalExpenses}
+              </Text>
+              <Text style={styles.chartText}>Total Spent</Text>
+            </View>
           </View>
         </View>
         <View style={styles.categories}>
@@ -78,16 +133,21 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     ...shadows.card,
   },
-  chartCircle: {
+  chartContainer: {
     width: 140,
     height: 140,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.md,
-    borderRadius: 70,
-    borderWidth: 18,
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
+    position: 'relative',
+  },
+  chartCenterTextContainer: {
+    position: 'absolute',
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xs,
   },
   chartAmount: {
     color: colors.navy,
