@@ -1,10 +1,12 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import SectionHeader from './SectionHeader';
 
 export default function BudgetOverview({ budgetSummary, categorySummaries }) {
+  const [isExpanded, setIsExpanded] = useState(false);
   const activeCategories = categorySummaries.filter(cat => cat.spent > 0);
   const totalSpent = activeCategories.reduce((sum, cat) => sum + cat.spent, 0);
 
@@ -68,6 +70,36 @@ export default function BudgetOverview({ budgetSummary, categorySummaries }) {
               <Text style={styles.chartText}>Total Spent</Text>
             </View>
           </View>
+          {activeCategories.length > 0 && (
+            <View style={styles.breakdownWrapper}>
+              <TouchableOpacity
+                style={styles.collapseHeader}
+                onPress={() => setIsExpanded(!isExpanded)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.collapseHeaderText}>
+                  Category Breakdown {isExpanded ? '▲' : '▼'}
+                </Text>
+              </TouchableOpacity>
+              {isExpanded && (
+                <View style={styles.breakdownGrid}>
+                  {activeCategories.map((cat) => (
+                    <View key={cat.id} style={styles.breakdownItem}>
+                      <View style={styles.breakdownLeft}>
+                        <View style={[styles.breakdownDot, { backgroundColor: cat.color }]} />
+                        <Text numberOfLines={1} style={styles.breakdownCategoryName}>
+                          {cat.title}
+                        </Text>
+                      </View>
+                      <Text numberOfLines={1} adjustsFontSizeToFit style={styles.breakdownAmount}>
+                        {cat.formattedSpent}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
         </View>
         <View style={styles.categories}>
           {categorySummaries.map((category) => {
@@ -124,7 +156,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   chartPlaceholder: {
-    minHeight: 180,
+    paddingVertical: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.lg,
@@ -241,5 +273,68 @@ const styles = StyleSheet.create({
   },
   textRed: {
     color: '#C2415A',
+  },
+  breakdownWrapper: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+  },
+  collapseHeader: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    marginTop: spacing.md,
+  },
+  collapseHeaderText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textMuted,
+    letterSpacing: 0.5,
+  },
+  breakdownGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
+    rowGap: spacing.sm,
+    columnGap: spacing.sm,
+    alignSelf: 'stretch',
+  },
+  breakdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.background,
+    borderRadius: 10,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    width: '48%',
+  },
+  breakdownLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    marginRight: spacing.xs,
+  },
+  breakdownDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: spacing.sm,
+  },
+  breakdownCategoryName: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.text,
+    flexShrink: 1,
+  },
+  breakdownAmount: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.navy,
   },
 });
