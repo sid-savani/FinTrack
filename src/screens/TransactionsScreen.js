@@ -35,6 +35,7 @@ export default function TransactionsScreen({
 
   // Search and date filters
   const [searchQuery, setSearchQuery] = useState('');
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [activeDateFilter, setActiveDateFilter] = useState('all');
   const [isCategoryFiltersExpanded, setIsCategoryFiltersExpanded] = useState(false);
 
@@ -102,19 +103,6 @@ export default function TransactionsScreen({
     if (activeFilter !== 'all') count++;
     return count;
   }, [activeTypeFilter, activeDateFilter, activeFilter]);
-
-  // Autocomplete search suggestions (max 5 matching unique transaction titles)
-  const matchedSuggestions = useMemo(() => {
-    if (searchQuery.trim() === '') return [];
-    const query = searchQuery.toLowerCase().trim();
-    const titles = new Set();
-    for (const t of transactions) {
-      if (t.title.toLowerCase().includes(query)) {
-        titles.add(t.title);
-      }
-    }
-    return Array.from(titles).slice(0, 5);
-  }, [searchQuery, transactions]);
 
   // Calendar Day Picker Event Handlers
   const handlePrevMonth = () => {
@@ -344,40 +332,24 @@ export default function TransactionsScreen({
           <View style={styles.headerContent}>
             <BudgetSummary summary={budgetSummary} />
 
-            {/* Search Input Row with Dropdown and Filters Trigger Button */}
+            {/* Search Input Row with Filters Trigger Button */}
             <View style={styles.searchRow}>
-              <View style={styles.searchContainer}>
-                <View style={styles.searchIconWrapper}>
-                  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.textMuted} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-                    <Path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </Svg>
-                </View>
+              <View style={[
+                styles.searchContainer,
+                isSearchFocused && styles.searchContainerFocused
+              ]}>
+                <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={isSearchFocused ? colors.primary : colors.textMuted} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" style={styles.searchIcon}>
+                  <Path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </Svg>
                 <TextInput
                   value={searchQuery}
                   onChangeText={setSearchQuery}
                   placeholder="Search transactions..."
                   placeholderTextColor={colors.textMuted}
+                  onFocus={() => setIsSearchFocused(true)}
+                  onBlur={() => setIsSearchFocused(false)}
                   style={styles.searchBarInput}
                 />
-                {searchQuery.trim() !== '' && matchedSuggestions.length > 0 && (
-                  <View style={styles.suggestionsContainer}>
-                    {matchedSuggestions.map((title) => (
-                      <Pressable
-                        key={title}
-                        onPress={() => {
-                          setSearchQuery(title);
-                          Keyboard.dismiss();
-                        }}
-                        style={({ pressed }) => [
-                          styles.suggestionItem,
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Text style={styles.suggestionText}>{title}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                )}
               </View>
               <Pressable
                 onPress={() => setIsFiltersModalVisible(true)}
@@ -756,22 +728,26 @@ const styles = StyleSheet.create({
   },
   searchContainer: {
     flex: 1,
-    position: 'relative',
-  },
-  searchIconWrapper: {
-    position: 'absolute',
-    left: 12,
-    top: 14,
-    zIndex: 2,
-  },
-  searchBarInput: {
-    paddingLeft: 38,
-    paddingRight: spacing.md,
-    paddingVertical: 12,
-    borderRadius: radii.md,
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingLeft: spacing.md,
+    position: 'relative',
+    height: 48,
+  },
+  searchContainerFocused: {
+    borderColor: colors.primary,
+  },
+  searchIcon: {
+    marginRight: spacing.xs,
+  },
+  searchBarInput: {
+    flex: 1,
+    height: '100%',
+    paddingRight: spacing.md,
     color: colors.text,
     fontSize: 15,
     fontWeight: '600',
@@ -797,32 +773,6 @@ const styles = StyleSheet.create({
   },
   filterButtonTextActive: {
     color: colors.primaryDark,
-  },
-  suggestionsContainer: {
-    position: 'absolute',
-    top: 50,
-    left: 0,
-    right: 0,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    ...shadows.card,
-    zIndex: 999,
-    elevation: 5,
-    maxHeight: 200,
-    overflow: 'hidden',
-  },
-  suggestionItem: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.background,
-  },
-  suggestionText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '600',
   },
   activeTagsContainer: {
     marginTop: spacing.xs,
