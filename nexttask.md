@@ -14,6 +14,8 @@
 - Replaced top card with dynamic "Money Remaining" indicator card with animated progress bar and color states
 - Replaced third summary card with "Smart Daily Spending Guidance" showing daily spend limit or recovery savings
 - Standardized summary card heights, alignments, and sizes for visual symmetry
+- Replaced dedicated Add navigation tab with a Floating Action Button (FAB) overlay modal and snackbar/toast saving success notifications
+- Implemented a 5-chip limit logic for expense category selection with a list scroll modal for additional options, plus an inline category creator modal containing a centered extended 30-color picker grid
 
 ## Next Goal
 Implement Phase 4 - Shopping List workflow.

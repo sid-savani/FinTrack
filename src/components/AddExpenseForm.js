@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
-import { getCurrentDateLabel } from '../data/dashboardData';
+import { getCurrentDateLabel, formatMoney } from '../data/dashboardData';
 
 const incomeCategories = [
   { id: 'income', title: 'Income' },
@@ -13,10 +13,37 @@ const incomeCategories = [
   { id: 'other', title: 'Other' },
 ];
 
+const colorPalette = [
+  '#10B981', // green
+  '#3B82F6', // blue
+  '#EF7185', // rose
+  '#FBBF24', // amber
+  '#8B5CF6', // purple
+  '#6366F1', // indigo
+  '#14B8A6', // teal
+  '#F97316', // orange
+  '#EC4899', // pink
+  '#64748B', // gray/slate
+];
+
+const extendedColorPalette = [
+  '#10B981', '#059669', '#047857', // Greens
+  '#3B82F6', '#2563EB', '#1D4ED8', // Blues
+  '#EF7185', '#E11D48', '#B91C1C', // Reds
+  '#FBBF24', '#D97706', '#B45309', // Ambers/Browns
+  '#8B5CF6', '#7C3AED', '#6D28D9', // Purples
+  '#6366F1', '#4F46E5', '#4338CA', // Indigos
+  '#14B8A6', '#0D9488', '#0F766E', // Teals
+  '#F97316', '#EA580C', '#C2410C', // Oranges
+  '#EC4899', '#DB2777', '#BE185D', // Pinks
+  '#64748B', '#475569', '#334155', // Slate/Grays
+];
+
 export default function AddExpenseForm({
   categories = [],
   onSaveExpense,
   autoFocus = false,
+  onAddCategory,
 }) {
   const [transactionType, setTransactionType] = useState('expense'); // 'expense' or 'income'
   const [form, setForm] = useState(() => ({
@@ -27,14 +54,73 @@ export default function AddExpenseForm({
     date: getCurrentDateLabel(),
   }));
 
+  // Modals state
+  const [isMoreModalVisible, setIsMoreModalVisible] = useState(false);
+  const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+  const [isExtendedColorModalVisible, setIsExtendedColorModalVisible] = useState(false);
+
+  // New category creation form state
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatBudget, setNewCatBudget] = useState('');
+  const [newCatColor, setNewCatColor] = useState(colorPalette[0]);
+  const [createError, setCreateError] = useState('');
+
+  const handleCreateCategory = () => {
+    const title = newCatName.trim();
+    const budgetVal = Number(newCatBudget);
+
+    if (!title) {
+      setCreateError('Enter a category name.');
+      return;
+    }
+    if (title.length > 20) {
+      setCreateError('Category name must be 20 characters or less.');
+      return;
+    }
+    if (!newCatBudget.trim() || !Number.isFinite(budgetVal) || budgetVal < 0) {
+      setCreateError('Enter a valid budget limit.');
+      return;
+    }
+    if (!newCatColor) {
+      setCreateError('Select a category color.');
+      return;
+    }
+
+    if (onAddCategory) {
+      const addedCategoryId = onAddCategory({ title, budget: budgetVal, color: newCatColor });
+      if (addedCategoryId) {
+        // Automatically select the newly created category
+        setForm((current) => ({
+          ...current,
+          category: addedCategoryId,
+        }));
+        // Reset states
+        setNewCatName('');
+        setNewCatBudget('');
+        setNewCatColor(colorPalette[0]);
+        setCreateError('');
+        setIsCreateModalVisible(false);
+      } else {
+        setCreateError('Category name already exists.');
+      }
+    }
+  };
+
   // Reset category selection when changing type
   useEffect(() => {
     if (transactionType === 'expense') {
-      setForm((current) => ({
-        ...current,
-        type: 'expense',
-        category: categories.length > 0 ? categories[0].id : '',
-      }));
+      setForm((current) => {
+        // If we already have a valid category selected, keep it!
+        const isValidCategory = categories.some((c) => c.id === current.category);
+        if (current.type === 'expense' && current.category && isValidCategory) {
+          return current;
+        }
+        return {
+          ...current,
+          type: 'expense',
+          category: categories.length > 0 ? categories[0].id : '',
+        };
+      });
     } else {
       setForm((current) => ({
         ...current,
@@ -151,12 +237,28 @@ export default function AddExpenseForm({
         categories.length === 0 ? (
           <View style={styles.emptyCategories}>
             <Text style={styles.emptyCategoriesText}>
-              No categories found. Please create a budget category in the Budgets tab first!
+              No categories found. Tap '+ New' to create one!
             </Text>
+            {onAddCategory && (
+              <View style={styles.categories}>
+                <Pressable
+                  onPress={() => setIsCreateModalVisible(true)}
+                  style={({ pressed }) => [
+                    styles.categoryChip,
+                    styles.addCategoryChip,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={[styles.categoryChipText, styles.addCategoryChipText]}>
+                    + Create Category
+                  </Text>
+                </Pressable>
+              </View>
+            )}
           </View>
         ) : (
           <View style={styles.categories}>
-            {categories.map((category) => {
+            {categories.slice(0, 5).map((category) => {
               const isSelected = form.category === category.id;
 
               return (
@@ -175,6 +277,64 @@ export default function AddExpenseForm({
                 </Pressable>
               );
             })}
+
+            {/* Render selected category chip if it is not in the first 5 */}
+            {(() => {
+              const firstFive = categories.slice(0, 5);
+              const isSelectedInFirstFive = firstFive.some((cat) => cat.id === form.category);
+              const selectedCategoryObj = categories.find((cat) => cat.id === form.category);
+
+              if (form.category && !isSelectedInFirstFive && selectedCategoryObj) {
+                return (
+                  <Pressable
+                    key={selectedCategoryObj.id}
+                    onPress={() => setForm((current) => ({ ...current, category: selectedCategoryObj.id }))}
+                    style={({ pressed }) => [
+                      styles.categoryChip,
+                      styles.categoryChipSelected,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={[styles.categoryChipText, styles.categoryChipTextSelected]}>
+                      {selectedCategoryObj.title}
+                    </Text>
+                  </Pressable>
+                );
+              }
+              return null;
+            })()}
+
+            {/* More chip for accessing all other categories */}
+            {categories.length > 5 && (
+              <Pressable
+                onPress={() => setIsMoreModalVisible(true)}
+                style={({ pressed }) => [
+                  styles.categoryChip,
+                  styles.moreCategoriesChip,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[styles.categoryChipText, styles.moreCategoriesChipText]}>
+                  More... ▼
+                </Text>
+              </Pressable>
+            )}
+
+            {/* Plus sign chip to create a category inline */}
+            {onAddCategory && (
+              <Pressable
+                onPress={() => setIsCreateModalVisible(true)}
+                style={({ pressed }) => [
+                  styles.categoryChip,
+                  styles.addCategoryChip,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[styles.categoryChipText, styles.addCategoryChipText]}>
+                  + New
+                </Text>
+              </Pressable>
+            )}
           </View>
         )
       ) : (
@@ -215,6 +375,224 @@ export default function AddExpenseForm({
           {transactionType === 'expense' ? 'Save Expense' : 'Save Income'}
         </Text>
       </Pressable>
+
+      {/* More Categories Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={isMoreModalVisible}
+        onRequestClose={() => setIsMoreModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setIsMoreModalVisible(false)} />
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>Select Category</Text>
+            <Text style={styles.modalSubtitle}>
+              Choose from all available budget categories.
+            </Text>
+            
+            <ScrollView
+              contentContainerStyle={styles.modalList}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              {categories.map((category) => {
+                const isSelected = form.category === category.id;
+                return (
+                  <Pressable
+                    key={category.id}
+                    onPress={() => {
+                      setForm((current) => ({ ...current, category: category.id }));
+                      setIsMoreModalVisible(false);
+                    }}
+                    style={({ pressed }) => [
+                      styles.modalCategoryRow,
+                      isSelected && styles.modalCategoryRowSelected,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <View style={[styles.modalColorDot, { backgroundColor: category.color || colors.primary }]} />
+                    <View style={styles.modalCategoryInfo}>
+                      <Text style={[styles.modalCategoryText, isSelected && styles.modalCategoryTextSelected]}>
+                        {category.title}
+                      </Text>
+                      <Text style={styles.modalCategoryBudget}>
+                        Budget: {formatMoney(category.budget ?? 0)}
+                      </Text>
+                    </View>
+                    {isSelected && (
+                      <Text style={styles.checkmark}>✓</Text>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Create Category Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={isCreateModalVisible}
+        onRequestClose={() => setIsCreateModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setIsCreateModalVisible(false)} />
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>Create Category</Text>
+            <Text style={styles.modalSubtitle}>
+              Create a new category and budget limit inline.
+            </Text>
+            
+            <ScrollView
+              contentContainerStyle={styles.modalFormScroll}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={styles.modalForm}>
+                <Text style={styles.modalLabel}>Category Name</Text>
+                <TextInput
+                  value={newCatName}
+                  onChangeText={(value) => {
+                    setNewCatName(value);
+                    if (createError) setCreateError('');
+                  }}
+                  placeholder="e.g. Subscriptions, Coffee, Rent"
+                  placeholderTextColor={colors.textMuted}
+                  style={styles.modalInput}
+                  maxLength={20}
+                />
+
+                <Text style={styles.modalLabel}>Budget Limit</Text>
+                <TextInput
+                  value={newCatBudget}
+                  onChangeText={(value) => {
+                    setNewCatBudget(value);
+                    if (createError) setCreateError('');
+                  }}
+                  placeholder="0.00"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="decimal-pad"
+                  style={styles.modalInput}
+                />
+
+                <Text style={styles.modalLabel}>Select Color</Text>
+                <View style={styles.colorGrid}>
+                  {colorPalette.map((color) => {
+                    const isSelected = newCatColor === color;
+                    return (
+                      <Pressable
+                        key={color}
+                        onPress={() => setNewCatColor(color)}
+                        style={[
+                          styles.colorCircle,
+                          { backgroundColor: color },
+                          isSelected && styles.colorCircleSelected,
+                        ]}
+                      />
+                    );
+                  })}
+                  {newCatColor && !colorPalette.includes(newCatColor) ? (
+                    <Pressable
+                      key={newCatColor}
+                      onPress={() => setNewCatColor(newCatColor)}
+                      style={[
+                        styles.colorCircle,
+                        { backgroundColor: newCatColor },
+                        styles.colorCircleSelected,
+                      ]}
+                    />
+                  ) : null}
+                  <Pressable
+                    onPress={() => setIsExtendedColorModalVisible(true)}
+                    style={({ pressed }) => [
+                      styles.colorCircle,
+                      styles.moreColorsCircle,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.moreColorsText}>+</Text>
+                  </Pressable>
+                </View>
+
+                {createError ? (
+                  <Text style={styles.errorText}>{createError}</Text>
+                ) : null}
+
+                <View style={styles.modalFooter}>
+                  <Pressable
+                    onPress={() => setIsCreateModalVisible(false)}
+                    style={({ pressed }) => [
+                      styles.modalCancelButton,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.modalCancelButtonText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={handleCreateCategory}
+                    style={({ pressed }) => [
+                      styles.modalSaveButton,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.modalSaveButtonText}>Create</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Extended Custom Color Picker Modal */}
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={isExtendedColorModalVisible}
+        onRequestClose={() => setIsExtendedColorModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setIsExtendedColorModalVisible(false)} />
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>Choose Custom Color</Text>
+            <Text style={styles.modalSubtitle}>
+              Select from a larger selection of curated financial category colors.
+            </Text>
+
+            <ScrollView
+              contentContainerStyle={styles.extendedColorGridScroll}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={styles.extendedColorGrid}>
+                {extendedColorPalette.map((color) => {
+                  const isSelected = newCatColor === color;
+                  return (
+                    <Pressable
+                      key={color}
+                      onPress={() => {
+                        setNewCatColor(color);
+                        setIsExtendedColorModalVisible(false);
+                      }}
+                      style={[
+                        styles.extendedColorCircle,
+                        { backgroundColor: color },
+                        isSelected && styles.colorCircleSelected,
+                      ]}
+                    />
+                  );
+                })}
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -338,5 +716,216 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.78,
+  },
+  addCategoryChip: {
+    backgroundColor: '#EAF5EF', // colors.surfaceMuted
+    borderColor: '#10B981', // colors.primary
+    borderStyle: 'dashed',
+  },
+  addCategoryChipText: {
+    color: '#0F766E', // colors.primaryDark
+  },
+  moreCategoriesChip: {
+    backgroundColor: colors.background,
+    borderColor: colors.border,
+  },
+  moreCategoriesChipText: {
+    color: colors.textMuted,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(11, 31, 51, 0.45)',
+  },
+  modalSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radii.lg,
+    borderTopRightRadius: radii.lg,
+    maxHeight: '85%',
+    paddingBottom: spacing.xl,
+  },
+  modalHandle: {
+    width: 44,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  modalTitle: {
+    color: colors.navy,
+    fontSize: 20,
+    fontWeight: '900',
+    paddingHorizontal: spacing.xl,
+  },
+  modalSubtitle: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+    lineHeight: 18,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.xl,
+    marginBottom: spacing.md,
+  },
+  modalList: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
+  },
+  modalCategoryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    marginBottom: spacing.sm,
+    backgroundColor: colors.background,
+  },
+  modalCategoryRowSelected: {
+    borderColor: '#BFEAD8',
+    backgroundColor: colors.successSoft,
+  },
+  modalColorDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    marginRight: spacing.md,
+  },
+  modalCategoryInfo: {
+    flex: 1,
+  },
+  modalCategoryText: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  modalCategoryTextSelected: {
+    color: colors.primaryDark,
+  },
+  modalCategoryBudget: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  checkmark: {
+    color: colors.primary,
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginLeft: spacing.sm,
+  },
+  modalFormScroll: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xl,
+  },
+  modalForm: {
+    gap: spacing.md,
+  },
+  modalLabel: {
+    color: colors.navy,
+    fontSize: 14,
+    fontWeight: '800',
+    marginTop: spacing.xs,
+  },
+  modalInput: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 14,
+    borderRadius: radii.md,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  colorGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    marginTop: spacing.xs,
+  },
+  colorCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  colorCircleSelected: {
+    borderColor: colors.navy,
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginTop: spacing.lg,
+  },
+  modalSaveButton: {
+    flex: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+    borderRadius: radii.md,
+    backgroundColor: colors.primary,
+  },
+  modalSaveButtonText: {
+    color: colors.surface,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  modalCancelButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+    borderRadius: radii.md,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modalCancelButtonText: {
+    color: colors.textMuted,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  errorText: {
+    color: '#EC4899',
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: spacing.xs,
+  },
+  moreColorsCircle: {
+    backgroundColor: colors.background,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moreColorsText: {
+    color: colors.textMuted,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  extendedColorGridScroll: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.lg,
+  },
+  extendedColorGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    justifyContent: 'center',
+  },
+  extendedColorCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2.5,
+    borderColor: 'transparent',
   },
 });
