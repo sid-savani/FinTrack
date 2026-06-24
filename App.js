@@ -650,7 +650,7 @@ export default function App() {
 }
 
 const androidStatusBarHeight = Platform.OS === 'android' ? NativeStatusBar.currentHeight ?? 0 : 0;
-const androidNavigationInset = Platform.OS === 'android' ? 16 : 0;
+const androidNavigationInset = 0;
 
 const styles = StyleSheet.create({
   safeArea: {
