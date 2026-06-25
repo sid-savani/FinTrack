@@ -169,6 +169,12 @@ export default function TransactionsScreen({
     setCurrentCalendarMonth((current) => {
       const next = new Date(current);
       next.setMonth(next.getMonth() + 1);
+      
+      const today = new Date();
+      if (next.getFullYear() > today.getFullYear() || 
+         (next.getFullYear() === today.getFullYear() && next.getMonth() > today.getMonth())) {
+        return current;
+      }
       return next;
     });
   };
@@ -197,23 +203,29 @@ export default function TransactionsScreen({
   ];
 
   const renderMonthPicker = () => {
+    const today = new Date();
+    const isCurrentYear = currentCalendarMonth.getFullYear() === today.getFullYear();
     return (
       <View style={styles.gridContainer}>
         {monthsList.map((m, index) => {
           const isSelected = currentCalendarMonth.getMonth() === index;
+          const isFutureMonth = isCurrentYear && index > today.getMonth();
           return (
             <Pressable
               key={m}
-              onPress={() => handleSelectMonth(index)}
+              onPress={() => !isFutureMonth && handleSelectMonth(index)}
+              disabled={isFutureMonth}
               style={({ pressed }) => [
                 styles.gridItem,
                 isSelected && styles.gridItemSelected,
-                pressed && styles.pressed,
+                isFutureMonth && styles.gridItemDisabled,
+                pressed && !isFutureMonth && styles.pressed,
               ]}
             >
               <Text style={[
                 styles.gridItemText,
-                isSelected && styles.gridItemTextSelected
+                isSelected && styles.gridItemTextSelected,
+                isFutureMonth && styles.disabledText
               ]}>
                 {m.slice(0, 3)}
               </Text>
@@ -225,8 +237,9 @@ export default function TransactionsScreen({
   };
 
   const renderYearPicker = () => {
-    const currentYear = new Date().getFullYear();
-    const years = Array.from({ length: 16 }, (_, i) => currentYear - 6 + i);
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const years = Array.from({ length: 21 }, (_, i) => currentYear - 20 + i);
     return (
       <ScrollView contentContainerStyle={styles.gridContainerScroll} style={styles.yearScroll} showsVerticalScrollIndicator={false}>
         <View style={styles.gridContainer}>
@@ -274,29 +287,38 @@ export default function TransactionsScreen({
       );
     }
     
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
     // Render day cells
     for (let day = 1; day <= totalDays; day++) {
       const dayDate = new Date(year, month, day);
       const dateStr = getLocalDateString(dayDate);
       const isSelected = selectedCustomDate === dateStr && activeDateFilter === 'custom';
+      const isFutureDay = dayDate.getTime() > today.getTime();
       
       dayElements.push(
         <Pressable
           key={`day-${day}`}
           onPress={() => {
-            setSelectedCustomDate(dateStr);
-            setActiveDateFilter('custom');
-            setIsCalendarModalVisible(false);
+            if (!isFutureDay) {
+              setSelectedCustomDate(dateStr);
+              setActiveDateFilter('custom');
+              setIsCalendarModalVisible(false);
+            }
           }}
+          disabled={isFutureDay}
           style={({ pressed }) => [
             styles.calendarDayCell,
             isSelected && styles.calendarDayCellSelected,
-            pressed && styles.pressed,
+            isFutureDay && styles.calendarDayDisabled,
+            pressed && !isFutureDay && styles.pressed,
           ]}
         >
           <Text style={[
             styles.calendarDayText,
-            isSelected && styles.calendarDayTextSelected
+            isSelected && styles.calendarDayTextSelected,
+            isFutureDay && styles.disabledText
           ]}>
             {day}
           </Text>
@@ -793,9 +815,24 @@ export default function TransactionsScreen({
                       {currentCalendarMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' })} ▾
                     </Text>
                   </Pressable>
-                  <Pressable onPress={handleNextMonth} style={styles.navButton}>
-                    <Text style={styles.navButtonText}>▶</Text>
-                  </Pressable>
+                  {(() => {
+                    const today = new Date();
+                    const isNextDisabled = currentCalendarMonth.getFullYear() > today.getFullYear() ||
+                      (currentCalendarMonth.getFullYear() === today.getFullYear() && currentCalendarMonth.getMonth() >= today.getMonth());
+                    return (
+                      <Pressable 
+                        onPress={handleNextMonth} 
+                        disabled={isNextDisabled}
+                        style={({ pressed }) => [
+                          styles.navButton,
+                          isNextDisabled && styles.disabledButton,
+                          pressed && !isNextDisabled && styles.pressed,
+                        ]}
+                      >
+                        <Text style={[styles.navButtonText, isNextDisabled && styles.disabledText]}>▶</Text>
+                      </Pressable>
+                    );
+                  })()}
                 </View>
 
                 <View style={styles.calendarDaysGrid}>
@@ -1284,5 +1321,19 @@ const styles = StyleSheet.create({
   },
   yearScroll: {
     maxHeight: 280,
+  },
+  gridItemDisabled: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    opacity: 0.35,
+  },
+  calendarDayDisabled: {
+    opacity: 0.3,
+  },
+  disabledText: {
+    color: colors.textMuted,
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
 });
