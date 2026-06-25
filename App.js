@@ -428,6 +428,11 @@ export default function App() {
       };
     });
 
+    setToast({
+      visible: true,
+      message: `Category "${title}" added`,
+    });
+
     return categoryId;
   };
 
@@ -461,15 +466,26 @@ export default function App() {
   };
 
   const handleDeleteCategory = (categoryIdOrIds) => {
+    const idsToDelete = Array.isArray(categoryIdOrIds)
+      ? categoryIdOrIds
+      : [categoryIdOrIds];
+
+    const deletedCategories = budgetState.categories.filter((cat) => idsToDelete.includes(cat.id));
+    const message = deletedCategories.length === 1
+      ? `Category "${deletedCategories[0]?.title || 'Category'}" deleted`
+      : `${deletedCategories.length} categories deleted`;
+
     setBudgetState((currentState) => {
-      const idsToDelete = Array.isArray(categoryIdOrIds)
-        ? categoryIdOrIds
-        : [categoryIdOrIds];
       const nextCategories = currentState.categories.filter((cat) => !idsToDelete.includes(cat.id));
       return {
         ...currentState,
         categories: nextCategories,
       };
+    });
+
+    setToast({
+      visible: true,
+      message,
     });
 
     return true;
@@ -539,6 +555,11 @@ export default function App() {
       ? transactionIdOrIds
       : [transactionIdOrIds];
 
+    const deletedTxCount = idsToDelete.length;
+    const message = deletedTxCount === 1
+      ? 'Transaction deleted'
+      : `${deletedTxCount} transactions deleted`;
+
     setBudgetState((currentState) => {
       const nextTransactions = currentState.transactions.filter((t) => !idsToDelete.includes(t.id));
 
@@ -556,6 +577,11 @@ export default function App() {
         transactions: nextTransactions,
         expensesByCategory: rebuildExpensesByCategory(nextTransactions),
       };
+    });
+
+    setToast({
+      visible: true,
+      message,
     });
 
     return true;

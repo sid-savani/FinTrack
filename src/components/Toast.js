@@ -5,6 +5,11 @@ import { colors, radii, shadows, spacing } from '../theme/theme';
 export default function Toast({ visible, message, onClose }) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(20)).current;
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (visible) {
@@ -38,13 +43,13 @@ export default function Toast({ visible, message, onClose }) {
             useNativeDriver: true,
           }),
         ]).start(() => {
-          onClose();
+          onCloseRef.current();
         });
       }, 2500);
 
       return () => clearTimeout(timer);
     }
-  }, [visible, message, onClose, fadeAnim, slideAnim]);
+  }, [visible, message, fadeAnim, slideAnim]);
 
   if (!visible) return null;
 
