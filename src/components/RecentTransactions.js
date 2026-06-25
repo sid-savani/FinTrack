@@ -85,18 +85,24 @@ export default function RecentTransactions({ recentTransactions, onViewAll, onDe
         <SectionHeader title="Recent Transactions" actionLabel="View All" onActionPress={onViewAll} />
       )}
       <View style={styles.list}>
-        {displayedTransactions.map((transaction) => {
-          return (
-            <TransactionItem
-              key={transaction.id}
-              transaction={transaction}
-              onPress={isSelectionMode ? () => handlePress(transaction) : undefined}
-              onLongPress={handleLongPress}
-              isSelectionMode={isSelectionMode}
-              isSelected={selectedIds.has(transaction.id)}
-            />
-          );
-        })}
+        {displayedTransactions.length > 0 ? (
+          displayedTransactions.map((transaction) => {
+            return (
+              <TransactionItem
+                key={transaction.id}
+                transaction={transaction}
+                onPress={isSelectionMode ? () => handlePress(transaction) : undefined}
+                onLongPress={handleLongPress}
+                isSelectionMode={isSelectionMode}
+                isSelected={selectedIds.has(transaction.id)}
+              />
+            );
+          })
+        ) : (
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>No transactions to display</Text>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -159,5 +165,15 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.8,
+  },
+  emptyContainer: {
+    paddingVertical: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

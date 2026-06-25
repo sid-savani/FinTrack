@@ -42,8 +42,7 @@ const normalizeTransaction = (transaction, index) => {
 };
 
 const normalizeBudgetState = (storedState) => {
-  const storedExpenses = storedState?.expensesByCategory ?? {};
-  const storedTransactions = Array.isArray(storedState?.transactions) ? storedState.transactions : [];
+  const storedTransactions = Array.isArray(storedState?.transactions) ? storedState.transactions : null;
   const incomeSchedule = storedState?.incomeSchedule ?? initialBudgetState.incomeSchedule;
   const lastProcessedPayday = storedState?.lastProcessedPayday ?? getTodayDateString();
 
@@ -58,6 +57,22 @@ const normalizeBudgetState = (storedState) => {
     ];
   }
 
+  const hasStoredTransactions = storedTransactions !== null;
+
+  const normalizedTransactions = hasStoredTransactions
+    ? storedTransactions.map((t, idx) => normalizeTransaction(t, idx))
+    : initialBudgetState.transactions;
+
+  const expensesByCategory = hasStoredTransactions
+    ? normalizedTransactions.reduce((acc, t) => {
+        const isIncome = t.type === 'income' || t.category === 'income';
+        if (!isIncome) {
+          acc[t.category] = (acc[t.category] ?? 0) + t.amountValue;
+        }
+        return acc;
+      }, {})
+    : initialBudgetState.expensesByCategory;
+
   return {
     ...initialBudgetState,
     monthlyIncome: Number.isFinite(storedState?.monthlyIncome)
@@ -66,13 +81,8 @@ const normalizeBudgetState = (storedState) => {
     incomeSchedule,
     lastProcessedPayday,
     categories,
-    expensesByCategory: {
-      ...initialBudgetState.expensesByCategory,
-      ...storedExpenses,
-    },
-    transactions: storedTransactions.length > 0
-      ? storedTransactions.map((t, idx) => normalizeTransaction(t, idx))
-      : initialBudgetState.transactions,
+    expensesByCategory,
+    transactions: normalizedTransactions,
   };
 };
 
