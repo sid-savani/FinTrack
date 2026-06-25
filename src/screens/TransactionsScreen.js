@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Image, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import AppHeader from '../components/AppHeader';
@@ -95,6 +95,7 @@ export default function TransactionsScreen({
   const [isCalendarModalVisible, setIsCalendarModalVisible] = useState(false);
   const [selectedCustomDate, setSelectedCustomDate] = useState('');
   const [currentCalendarMonth, setCurrentCalendarMonth] = useState(() => new Date());
+  const [pickerMode, setPickerMode] = useState('date'); // 'date' | 'month' | 'year'
 
   const typeFilters = [
     { id: 'all', title: 'All' },
@@ -170,6 +171,89 @@ export default function TransactionsScreen({
       next.setMonth(next.getMonth() + 1);
       return next;
     });
+  };
+
+  const handleSelectMonth = (monthIndex) => {
+    setCurrentCalendarMonth((current) => {
+      const next = new Date(current);
+      next.setMonth(monthIndex);
+      return next;
+    });
+    setPickerMode('year');
+  };
+
+  const handleSelectYear = (year) => {
+    setCurrentCalendarMonth((current) => {
+      const next = new Date(current);
+      next.setFullYear(year);
+      return next;
+    });
+    setPickerMode('date');
+  };
+
+  const monthsList = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  const renderMonthPicker = () => {
+    return (
+      <View style={styles.gridContainer}>
+        {monthsList.map((m, index) => {
+          const isSelected = currentCalendarMonth.getMonth() === index;
+          return (
+            <Pressable
+              key={m}
+              onPress={() => handleSelectMonth(index)}
+              style={({ pressed }) => [
+                styles.gridItem,
+                isSelected && styles.gridItemSelected,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[
+                styles.gridItemText,
+                isSelected && styles.gridItemTextSelected
+              ]}>
+                {m.slice(0, 3)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  };
+
+  const renderYearPicker = () => {
+    const currentYear = new Date().getFullYear();
+    const years = Array.from({ length: 16 }, (_, i) => currentYear - 6 + i);
+    return (
+      <ScrollView contentContainerStyle={styles.gridContainerScroll} style={styles.yearScroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.gridContainer}>
+          {years.map((y) => {
+            const isSelected = currentCalendarMonth.getFullYear() === y;
+            return (
+              <Pressable
+                key={y}
+                onPress={() => handleSelectYear(y)}
+                style={({ pressed }) => [
+                  styles.gridItem,
+                  isSelected && styles.gridItemSelected,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[
+                  styles.gridItemText,
+                  isSelected && styles.gridItemTextSelected
+                ]}>
+                  {y}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
+    );
   };
 
   const renderCalendarDays = () => {
@@ -585,7 +669,10 @@ export default function TransactionsScreen({
                   })}
 
                   <Pressable
-                    onPress={() => setIsCalendarModalVisible(true)}
+                    onPress={() => {
+                      setPickerMode('date');
+                      setIsCalendarModalVisible(true);
+                    }}
                     style={({ pressed }) => [
                       styles.filterChip,
                       activeDateFilter === 'custom' && styles.filterChipActive,
@@ -593,15 +680,24 @@ export default function TransactionsScreen({
                       pressed && styles.pressed,
                     ]}
                   >
-                    <Text style={[
-                      styles.filterText,
-                      activeDateFilter === 'custom' && styles.filterTextActive,
-                      styles.customDateText,
-                    ]}>
-                      {activeDateFilter === 'custom' && selectedCustomDate
-                        ? `Date: ${selectedCustomDate}`
-                        : 'Pick Date... 📅'}
-                    </Text>
+                    <View style={styles.filterChipContent}>
+                      <Text style={[
+                        styles.filterText,
+                        activeDateFilter === 'custom' && styles.filterTextActive,
+                        styles.customDateText,
+                      ]}>
+                        {activeDateFilter === 'custom' && selectedCustomDate
+                          ? `Date: ${selectedCustomDate}`
+                          : 'Pick Date... '}
+                      </Text>
+                      <Image
+                        source={require('../../assets/calendarlogo.png')}
+                        style={[
+                          styles.filterChipIcon,
+                          activeDateFilter === 'custom' && styles.filterChipIconActive
+                        ]}
+                      />
+                    </View>
                   </Pressable>
                 </View>
 
@@ -685,24 +781,49 @@ export default function TransactionsScreen({
         <View style={styles.calendarOverlay}>
           <Pressable style={styles.modalBackdrop} onPress={() => setIsCalendarModalVisible(false)} />
           <View style={styles.calendarSheet}>
-            <View style={styles.calendarHeader}>
-              <Pressable onPress={handlePrevMonth} style={styles.navButton}>
-                <Text style={styles.navButtonText}>◀</Text>
-              </Pressable>
-              <Text style={styles.calendarMonthTitle}>
-                {currentCalendarMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' })}
-              </Text>
-              <Pressable onPress={handleNextMonth} style={styles.navButton}>
-                <Text style={styles.navButtonText}>▶</Text>
-              </Pressable>
-            </View>
+            
+            {pickerMode === 'date' && (
+              <>
+                <View style={styles.calendarHeader}>
+                  <Pressable onPress={handlePrevMonth} style={styles.navButton}>
+                    <Text style={styles.navButtonText}>◀</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setPickerMode('month')}>
+                    <Text style={styles.calendarMonthTitle}>
+                      {currentCalendarMonth.toLocaleString('en-US', { month: 'long', year: 'numeric' })} ▾
+                    </Text>
+                  </Pressable>
+                  <Pressable onPress={handleNextMonth} style={styles.navButton}>
+                    <Text style={styles.navButtonText}>▶</Text>
+                  </Pressable>
+                </View>
 
-            <View style={styles.calendarDaysGrid}>
-              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
-                <Text key={d} style={styles.calendarDayHeader}>{d}</Text>
-              ))}
-              {renderCalendarDays()}
-            </View>
+                <View style={styles.calendarDaysGrid}>
+                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                    <Text key={d} style={styles.calendarDayHeader}>{d}</Text>
+                  ))}
+                  {renderCalendarDays()}
+                </View>
+              </>
+            )}
+
+            {pickerMode === 'month' && (
+              <>
+                <View style={styles.calendarHeader}>
+                  <Text style={styles.calendarMonthTitle}>Select Month</Text>
+                </View>
+                {renderMonthPicker()}
+              </>
+            )}
+
+            {pickerMode === 'year' && (
+              <>
+                <View style={styles.calendarHeader}>
+                  <Text style={styles.calendarMonthTitle}>Select Year</Text>
+                </View>
+                {renderYearPicker()}
+              </>
+            )}
 
             <Pressable
               onPress={() => setIsCalendarModalVisible(false)}
@@ -1113,5 +1234,55 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
     opacity: 0.5,
+  },
+  filterChipContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  filterChipIcon: {
+    width: 16,
+    height: 16,
+    opacity: 0.7,
+  },
+  filterChipIconActive: {
+    opacity: 1,
+  },
+  gridContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+  },
+  gridContainerScroll: {
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+  },
+  gridItem: {
+    width: '30%',
+    paddingVertical: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.xs,
+  },
+  gridItemSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  gridItemText: {
+    color: colors.navy,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  gridItemTextSelected: {
+    color: '#FFFFFF',
+  },
+  yearScroll: {
+    maxHeight: 280,
   },
 });
