@@ -1,0 +1,62 @@
+# FinTrack - Functionality Added
+
+This document tracks all completed features, UI/UX enhancements, optimizations, and bug fixes implemented in FinTrack.
+
+---
+
+## 📱 Navigation & Core Layout
+1. **Manual Bottom Navigation**: Implemented manual tab navigation in [App.js](file:///c:/Users/Slim%203%205EIN/OneDrive/Desktop/FinTrack/App.js), switching screens dynamically between **Dashboard**, **Budgets**, and **Transactions**.
+2. **Tab Bar Cleanup**: Removed legacy/unused screens like "Reports" and the bottom "Profile" tab to clean up the navigation layout.
+3. **Floating Action Button (FAB)**: Replaced the dedicated "Add" navigation tab with an interactive FAB overlay button positioned above the tab bar across all screens (Dashboard, Budgets, and Transactions). Tapping it opens the transaction logging form overlay modal.
+4. **Interactive Success Toasts**: Added a custom animated success Toast/Snackbar notification that slides/fades in above the bottom navigation bar to provide feedback when a transaction is logged or deleted successfully.
+5. **Navbar Alignments**: Fixed visual styling layout gaps around the bottom navigation bar across varying mobile screen resolutions.
+
+---
+
+## 📊 Dashboard Screen
+6. **Unified Balance & Money Remaining**: Designed a premium top-level "Money Remaining" card displaying available funds (`Income + Additional Income - Expenses`) with a dynamic health progress bar, color-coded health states (Green, Amber, Red, Dark Red), and overspent warning labels.
+7. **SVG Budget Donut Chart**: Integrated a fully dynamic budget overview donut chart on the Dashboard using `react-native-svg`. It maps active categories to their exact colors and spending percentages, featuring a central total-spent summary and a gray fallback track for zero-spending states.
+8. **Collapsible Category Breakdown**: Added a toggleable segment under the donut chart showing active categories (spending > $0) represented as stylish chips with category colors and total spent.
+9. **Hold-to-Peek Category Transactions**: Implemented a gesture-driven transaction preview popup triggered by holding a category breakdown chip. It shows matching category transactions over a translucent overlay with haptic feedback and custom drag-scroll velocity controls.
+10. **Smart Daily Spending Guidance**: Created a "Daily Guidance" card displaying the user's daily spend limit or a recovery savings plan. It computes the remaining days in the cycle dynamically using a payday countdown.
+11. **Symmetric Summary Cards**: Standardized all dashboard summary cards to have identical heights, top-aligned titles, bottom-aligned values, and responsive font-scaling to prevent layout breaking.
+12. **Budget Exceeded Alerts**: Added a persistent global warning banner ("X budgets exceeded") on the Dashboard when category limits are crossed.
+
+---
+
+## 💼 Budget Center & Category Management
+13. **Dedicated Budget Center**: Created the Budget Center Screen to configure Monthly Income, Payday schedules, and Category Budgets in one place.
+14. **Income Schedule & Payday Cash Flow**: Enabled dynamic paycheck scheduling supporting **Monthly**, **Weekly**, **Bi-Weekly**, **Daily**, and **Custom** date frequencies.
+15. **Timezone-Safe Payday Rollover**: Implemented automatic pay-cycle rollover on startup/activation. Missed paydays are recorded as scheduled income transactions, advancing the next payday dates safely using local time calculations without retro backfill duplicates.
+16. **Dynamic Category Creation**: Implemented category creation and editing. Categories support case-insensitive uniqueness, whitespace trimming, and a 20-character limit check.
+17. **Category Truncation**: Truncated category names longer than 9 characters (e.g., `"Entertain..."`) on the Budget Center limits list to protect text labels from overlapping with budget limits.
+18. **Multi-Select Category Deletion**: Added bulk deletion support on the Budget Center screen. Users can long-press a category to enter selection mode, select multiple items, and delete them simultaneously with a single confirmation prompt.
+
+---
+
+## 📝 Transaction Logging & Editing
+19. **Form Category Quick-Chips**: Displays the first 5 categories as interactive quick-selection chips. If the selected category is outside the first 5, it is temporarily appended as a 6th chip.
+20. **"More... ▼" Category Bottom Sheet**: Added a bottom sheet containing all categories, their custom colors, and budget limits to facilitate rapid categorizing when chips are hidden.
+21. **Inline Category Creation**: Allowed creating custom categories directly inside the transaction logging form via a `+ New` button chip, bypassing the need to navigate to Settings.
+22. **80-Color Fintech Palette**: Designed an expanded, statically randomized 80-color palette grid inside the category builder modal to let users style category badges.
+23. **Add Income & Expense Flows**: Supported logging both Expenses and Income types (with metadata tags like Freelance, Bonus, Salary, Gift). Income records display positive green styling (`+$X`) across lists.
+24. **Single-Line Currency Autoscaling**: Configured single-line text layout wrapping protection with native font auto-scaling across all currency fields to prevent visual layout breaks on extremely large sums.
+25. **Full Transaction CRUD**: Added modal editors to change Title, Amount, Category, and Date. Updating details automatically rebuilds budget balances, updates timestamps, and triggers confirm-to-delete dialogs.
+26. **Edit Form Date Picker**: Integrated the custom calendar picker directly into the transaction details edit modal, allowing users to modify dates on logged transactions.
+
+---
+
+## 🔍 Transactions History, Filters & Search
+27. **Consolidated Filters Bottom Sheet**: Moved search filters (Type, Date Range, Category chips) into a clean bottom drawer to clear up vertical list space.
+28. **Horizontal Active Filter Tags**: Placed quick-remove tag pills under the search row on the Transactions Screen to let users clear active filters by clicking `✕`.
+29. **Theme-Matched Search Highlight**: Programmed interactive magnifying glass search icons that transition to the primary emerald color theme upon text focus.
+30. **Custom Calendar Picker**: Developed a lightweight custom calendar date picker modal from scratch to select specific filter days or transaction dates without introducing external calendar package dependencies.
+31. **Custom Picker Year Selector**: Enhanced the calendar date picker to support quick year switching and decorated the modals with custom calendar logo assets.
+32. **Multi-Select Transaction Deletion**: Enabled bulk transaction deletion on both the Dashboard (Recent Transactions) and the Transactions list. Users can long-press any card to enter selection mode, select multiple transactions, and delete them in bulk, immediately updates all budget metrics.
+
+---
+
+## 💾 Storage & Reliability
+33. **Local AsyncStorage Sync**: Integrated offline-first data storage aligned with Expo SDK 54. Synchronizes budget snapshots automatically on changes and when the app moves to the background.
+34. **Validation Integrity**: Standardized synchronous state validation to prevent invalid entries (e.g. negative sums, empty inputs, duplicate categories).
+35. **Unified Formatting Utilities**: Configured global `formatCurrency` and calendar calculations to round values consistently and avoid discrepancy between lists, summaries, and charts.

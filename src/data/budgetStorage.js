@@ -41,6 +41,21 @@ const normalizeTransaction = (transaction, index) => {
   };
 };
 
+const normalizeGoal = (goal, index) => {
+  const todayStr = getTodayDateString();
+  return {
+    id: String(goal?.id ?? `goal-${Date.now()}-${index}`),
+    name: String(goal?.name ?? ''),
+    targetAmount: Number.isFinite(goal?.targetAmount) ? Math.abs(goal.targetAmount) : 0,
+    savedAmount: Number.isFinite(goal?.savedAmount) ? Math.abs(goal.savedAmount) : 0,
+    targetDate: String(goal?.targetDate ?? todayStr),
+    startDate: String(goal?.startDate ?? todayStr),
+    notes: String(goal?.notes ?? ''),
+    priority: ['High', 'Medium', 'Low'].includes(goal?.priority) ? goal.priority : 'Medium',
+    completed: Boolean(goal?.completed),
+  };
+};
+
 const normalizeBudgetState = (storedState) => {
   const storedTransactions = Array.isArray(storedState?.transactions) ? storedState.transactions : null;
   const incomeSchedule = storedState?.incomeSchedule ?? initialBudgetState.incomeSchedule;
@@ -73,6 +88,9 @@ const normalizeBudgetState = (storedState) => {
       }, {})
     : initialBudgetState.expensesByCategory;
 
+  const storedGoals = Array.isArray(storedState?.goals) ? storedState.goals : [];
+  const normalizedGoals = storedGoals.map((g, idx) => normalizeGoal(g, idx));
+
   return {
     ...initialBudgetState,
     monthlyIncome: Number.isFinite(storedState?.monthlyIncome)
@@ -83,6 +101,7 @@ const normalizeBudgetState = (storedState) => {
     categories,
     expensesByCategory,
     transactions: normalizedTransactions,
+    goals: normalizedGoals,
   };
 };
 

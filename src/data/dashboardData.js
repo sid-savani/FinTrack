@@ -62,6 +62,7 @@ export const initialBudgetState = {
       amount: '+$1,500.00',
     },
   ],
+  goals: [],
 };
 
 const formatCurrency = (amount) => {
@@ -342,3 +343,85 @@ export const buildDashboardData = (budgetState) => {
     recentTransactions: budgetState.transactions,
   };
 };
+
+export const calculateGoalSavingsRequired = (goal, incomeSchedule) => {
+  const target = Number(goal?.targetAmount || 0);
+  const saved = Number(goal?.savedAmount || 0);
+  const remaining = Math.max(0, target - saved);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const targetDateObj = parseLocalDate(goal?.targetDate || getLocalDateString(today));
+  
+  const msPerDay = 24 * 60 * 60 * 1000;
+  const diffMs = targetDateObj.getTime() - today.getTime();
+  const daysRemaining = Math.max(1, Math.ceil(diffMs / msPerDay));
+
+  const recommendedDailySaving = remaining / daysRemaining;
+
+  const frequency = incomeSchedule?.frequency || 'Monthly';
+  let cycleDays = 30;
+  if (frequency === 'Daily') {
+    cycleDays = 1;
+  } else if (frequency === 'Weekly') {
+    cycleDays = 7;
+  } else if (frequency === 'Bi-Weekly') {
+    cycleDays = 14;
+  } else if (frequency === 'Monthly') {
+    cycleDays = 30;
+  }
+
+  const recommendedCycleSaving = Math.min(remaining, recommendedDailySaving * cycleDays);
+
+  return {
+    remaining,
+    daysRemaining,
+    recommendedDailySaving,
+    recommendedCycleSaving,
+  };
+};
+
+export const calculateGoalStatus = (goal) => {
+  const target = Number(goal?.targetAmount || 0);
+  const saved = Number(goal?.savedAmount || 0);
+
+  if (goal?.completed || saved >= target) {
+    return { label: 'Goal Completed', color: '#10B981' };
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const start = parseLocalDate(goal?.startDate || getLocalDateString(today));
+  const targetDateObj = parseLocalDate(goal?.targetDate || getLocalDateString(today));
+
+  if (today.getTime() >= targetDateObj.getTime()) {
+    return { label: 'Behind Schedule', color: '#EF7185' };
+  }
+
+  const totalDuration = targetDateObj.getTime() - start.getTime();
+  const elapsedDuration = today.getTime() - start.getTime();
+
+  if (totalDuration <= 0 || elapsedDuration <= 0) {
+    return { label: 'On Track', color: '#10B981' };
+  }
+
+  const expectedSaved = (elapsedDuration / totalDuration) * target;
+  if (expectedSaved <= 0) {
+    return { label: 'On Track', color: '#10B981' };
+  }
+
+  const ratio = saved / expectedSaved;
+
+  if (ratio >= 1.1) {
+    return { label: 'Ahead of Schedule', color: '#3B82F6' };
+  } else if (ratio >= 0.9) {
+    return { label: 'On Track', color: '#10B981' };
+  } else if (ratio >= 0.7) {
+    return { label: 'Slightly Behind', color: '#FBBF24' };
+  } else {
+    return { label: 'Behind Schedule', color: '#EF7185' };
+  }
+};
+

@@ -587,6 +587,94 @@ export default function App() {
     return true;
   };
 
+  const handleSaveGoal = (goalData) => {
+    const target = Number(goalData.targetAmount);
+    const saved = Number(goalData.savedAmount ?? 0);
+    if (!goalData.name.trim() || !Number.isFinite(target) || target <= 0) {
+      return false;
+    }
+
+    const newGoal = {
+      id: 'goal-' + Date.now(),
+      name: goalData.name.trim(),
+      targetAmount: target,
+      savedAmount: saved,
+      targetDate: goalData.targetDate || getLocalDateString(new Date()),
+      startDate: getLocalDateString(new Date()),
+      notes: (goalData.notes || '').trim(),
+      priority: goalData.priority || 'Medium',
+      completed: goalData.completed || saved >= target,
+    };
+
+    setBudgetState((currentState) => ({
+      ...currentState,
+      goals: [...(currentState.goals || []), newGoal],
+    }));
+
+    setToast({
+      visible: true,
+      message: `Goal "${newGoal.name}" created`,
+    });
+
+    return true;
+  };
+
+  const handleUpdateGoal = (goalId, updates) => {
+    const target = Number(updates.targetAmount);
+    const saved = Number(updates.savedAmount);
+    if (!updates.name.trim() || !Number.isFinite(target) || target <= 0) {
+      return false;
+    }
+
+    setBudgetState((currentState) => {
+      const nextGoals = (currentState.goals || []).map((g) => {
+        if (g.id === goalId) {
+          const completed = updates.completed !== undefined ? updates.completed : (saved >= target);
+          return {
+            ...g,
+            name: updates.name.trim(),
+            targetAmount: target,
+            savedAmount: saved,
+            targetDate: updates.targetDate,
+            notes: (updates.notes || '').trim(),
+            priority: updates.priority || 'Medium',
+            completed,
+          };
+        }
+        return g;
+      });
+
+      return {
+        ...currentState,
+        goals: nextGoals,
+      };
+    });
+
+    setToast({
+      visible: true,
+      message: 'Goal updated',
+    });
+
+    return true;
+  };
+
+  const handleDeleteGoal = (goalId) => {
+    setBudgetState((currentState) => {
+      const nextGoals = (currentState.goals || []).filter((g) => g.id !== goalId);
+      return {
+        ...currentState,
+        goals: nextGoals,
+      };
+    });
+
+    setToast({
+      visible: true,
+      message: 'Goal deleted',
+    });
+
+    return true;
+  };
+
   if (!isHydrated) {
     return null;
   }
@@ -600,6 +688,11 @@ export default function App() {
             budgetSummary={dashboardData.budgetSummary}
             categorySummaries={dashboardData.categorySummaries}
             recentTransactions={dashboardData.recentTransactions}
+            goals={budgetState.goals || []}
+            incomeSchedule={budgetState.incomeSchedule}
+            onSaveGoal={handleSaveGoal}
+            onUpdateGoal={handleUpdateGoal}
+            onDeleteGoal={handleDeleteGoal}
             onOpenProfile={() => setActiveScreen('profile')}
             onOpenSettings={() => setActiveScreen('settings')}
             onViewAllTransactions={() => setActiveScreen('transactions')}

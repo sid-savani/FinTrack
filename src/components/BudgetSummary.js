@@ -1,9 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { colors, radii, spacing } from '../theme/theme';
-import { formatMoney } from '../data/dashboardData';
+import { formatMoney, parseLocalDate } from '../data/dashboardData';
 
-export default function BudgetSummary({ summary }) {
+export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
   const daysUntilNextIncome = summary.daysUntilNextIncome ?? 1;
 
   let thirdCardTitle = 'Safe Daily Spend';
@@ -54,52 +54,105 @@ export default function BudgetSummary({ summary }) {
   }
 
   const additionalIncome = summary.additionalIncome ?? 0;
-  const expenseCount = summary.expenseCount ?? 0;
 
-  const cards = [
-    {
-      label: 'Income',
-      value: summary.formattedIncome,
-      subtext: additionalIncome > 0 ? `+${formatMoney(additionalIncome)} extra` : 'Base monthly income',
-    },
-    {
-      label: 'Total Expenses',
-      value: summary.formattedTotalExpenses,
-      subtext: expenseCount === 1 ? '1 expense' : `${expenseCount} expenses`,
-    },
-    {
-      label: thirdCardTitle,
-      value: thirdCardValue,
-      color: thirdCardColor,
-      subtext: thirdCardSubtext,
-    },
-  ];
+  // Find the first active (incomplete) goal
+  const activeGoal = (goals || []).find((g) => !g.completed);
 
   return (
     <View style={styles.row}>
-      {cards.map((card) => (
-        <View key={card.label} style={styles.card}>
-          <View style={styles.titleContainer}>
-            <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
-              {card.label}
-            </Text>
-          </View>
-          <View style={styles.valueSection}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[styles.value, card.color ? { color: card.color } : null]}
-            >
-              {card.value}
-            </Text>
-            {card.subtext ? (
-              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
-                {card.subtext}
-              </Text>
-            ) : null}
-          </View>
+      {/* Card 1: Income */}
+      <View style={styles.card}>
+        <View style={styles.titleContainer}>
+          <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
+            Income
+          </Text>
         </View>
-      ))}
+        <View style={styles.valueSection}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={styles.value}
+          >
+            {summary.formattedIncome}
+          </Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+            {additionalIncome > 0 ? `+${formatMoney(additionalIncome)} extra` : 'Base income'}
+          </Text>
+        </View>
+      </View>
+
+      {/* Card 2: Goal Progress (Interactive) */}
+      <TouchableOpacity
+        activeOpacity={0.7}
+        onPress={() => onPressGoal(activeGoal)}
+        style={[styles.card, styles.interactiveCard]}
+      >
+        <View style={styles.titleContainer}>
+          <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
+            Goal Progress
+          </Text>
+        </View>
+        {activeGoal ? (
+          (() => {
+            const target = activeGoal.targetAmount;
+            const saved = activeGoal.savedAmount;
+            const progressPercent = target > 0 ? Math.round((saved / target) * 100) : 0;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const targetDateObj = parseLocalDate(activeGoal.targetDate);
+            const msPerDay = 24 * 60 * 60 * 1000;
+            const diffMs = targetDateObj.getTime() - today.getTime();
+            const daysRemaining = Math.max(0, Math.ceil(diffMs / msPerDay));
+
+            return (
+              <View style={styles.valueSection}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalName}>
+                  🏁 {activeGoal.name}
+                </Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.value}>
+                  {formatMoney(saved)} / {formatMoney(target)}
+                </Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+                  {progressPercent}% • {daysRemaining}d left
+                </Text>
+              </View>
+            );
+          })()
+        ) : (
+          <View style={styles.valueSection}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.noGoalValue}>
+              No active goal
+            </Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+              Tap to create
+            </Text>
+          </View>
+        )}
+      </TouchableOpacity>
+
+      {/* Card 3: Safe Daily Spend */}
+      <View style={styles.card}>
+        <View style={styles.titleContainer}>
+          <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
+            {thirdCardTitle}
+          </Text>
+        </View>
+        <View style={styles.valueSection}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[styles.value, thirdCardColor ? { color: thirdCardColor } : null]}
+          >
+            {thirdCardValue}
+          </Text>
+          {thirdCardSubtext ? (
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+              {thirdCardSubtext}
+            </Text>
+          ) : null}
+        </View>
+      </View>
     </View>
   );
 }
@@ -118,6 +171,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     justifyContent: 'space-between',
+  },
+  interactiveCard: {
+    borderColor: colors.border,
   },
   titleContainer: {
     height: 36,
@@ -139,6 +195,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '900',
     lineHeight: 18,
+  },
+  goalName: {
+    color: colors.primaryDark,
+    fontSize: 10,
+    fontWeight: '800',
+    lineHeight: 12,
+  },
+  noGoalValue: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '800',
   },
   subtext: {
     color: colors.textMuted,
