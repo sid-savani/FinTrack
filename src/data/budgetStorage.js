@@ -34,6 +34,7 @@ const normalizeTransaction = (transaction, index) => {
     isBaseIncome: Boolean(transaction?.isBaseIncome),
     isScheduledIncome: Boolean(transaction?.isScheduledIncome),
     paydayDate: transaction?.paydayDate ? String(transaction.paydayDate) : null,
+    goalId: transaction?.goalId ? String(transaction.goalId) : null,
     date: String(transaction?.date ?? getCurrentDateLabel()),
     createdAt: Number.isFinite(transaction?.createdAt) ? transaction.createdAt : fallbackCreatedAt,
     amountValue: normalizedAmount,

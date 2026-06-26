@@ -44,6 +44,7 @@ export default function GoalModal({
 
   // Error State
   const [error, setError] = useState('');
+  const [quickAddAmount, setQuickAddAmount] = useState('');
 
   // Calendar Picker State
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
@@ -296,6 +297,27 @@ export default function GoalModal({
     return dayElements;
   };
 
+  const handleApplyQuickSave = () => {
+    const addVal = Number(quickAddAmount);
+    if (isNaN(addVal) || addVal <= 0) {
+      setError('Please enter a valid amount to add');
+      return;
+    }
+
+    const currentSaved = Number(savedAmount || 0);
+    const target = Number(targetAmount || 0);
+    const nextSaved = currentSaved + addVal;
+
+    if (target > 0 && nextSaved > target) {
+      setError('Saved amount cannot exceed target amount');
+      return;
+    }
+
+    setSavedAmount(String(nextSaved));
+    setQuickAddAmount('');
+    setError('');
+  };
+
   // Submit Handler
   const handleSubmit = () => {
     const target = Number(targetAmount);
@@ -453,6 +475,34 @@ export default function GoalModal({
                     />
                   </View>
                 </View>
+
+                {goal && (
+                  <View style={styles.quickSaveContainer}>
+                    <Text style={styles.label}>Quick Add Savings</Text>
+                    <View style={styles.quickSaveRow}>
+                      <TextInput
+                        value={quickAddAmount}
+                        onChangeText={(val) => {
+                          setQuickAddAmount(val);
+                          setError('');
+                        }}
+                        placeholder="+$0.00"
+                        placeholderTextColor={colors.textMuted}
+                        keyboardType="decimal-pad"
+                        style={[styles.input, styles.quickSaveInput]}
+                      />
+                      <Pressable
+                        onPress={handleApplyQuickSave}
+                        style={({ pressed }) => [
+                          styles.quickSaveBtn,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Text style={styles.quickSaveBtnText}>Add</Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                )}
 
                 <Text style={styles.label}>Target Date</Text>
                 <View style={styles.dateInputWrapper}>
@@ -983,5 +1033,34 @@ const styles = StyleSheet.create({
   },
   yearScroll: {
     maxHeight: 200,
+  },
+  quickSaveContainer: {
+    marginTop: spacing.sm,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  quickSaveRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  quickSaveInput: {
+    flex: 1,
+    backgroundColor: colors.surface,
+  },
+  quickSaveBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.lg,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  quickSaveBtnText: {
+    color: colors.surface,
+    fontSize: 14,
+    fontWeight: '800',
   },
 });

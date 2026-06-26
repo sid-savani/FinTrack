@@ -518,6 +518,26 @@ export default function App() {
       
       const nextType = currentTransaction.type || (currentTransaction.category === 'income' ? 'income' : 'expense');
 
+      let nextGoals = currentState.goals || [];
+      if (currentTransaction.category === 'savings' && currentTransaction.goalId) {
+        const oldVal = currentTransaction.amountValue;
+        const newVal = Math.abs(amount);
+        const diff = newVal - oldVal;
+        const change = currentTransaction.type === 'expense' ? diff : -diff;
+
+        nextGoals = nextGoals.map(g => {
+          if (g.id === currentTransaction.goalId) {
+            const newSaved = Math.max(0, g.savedAmount + change);
+            return {
+              ...g,
+              savedAmount: newSaved,
+              completed: newSaved >= g.targetAmount,
+            };
+          }
+          return g;
+        });
+      }
+
       const nextTransaction = {
         ...currentTransaction,
         title: updates.title.trim(),
@@ -543,6 +563,7 @@ export default function App() {
         ...currentState,
         monthlyIncome: nextMonthlyIncome,
         transactions: nextTransactions,
+        goals: nextGoals,
         expensesByCategory: rebuildExpensesByCategory(nextTransactions),
       };
     });
@@ -561,6 +582,26 @@ export default function App() {
       : `${deletedTxCount} transactions deleted`;
 
     setBudgetState((currentState) => {
+      const txsToDelete = currentState.transactions.filter(t => idsToDelete.includes(t.id));
+
+      let nextGoals = currentState.goals || [];
+      txsToDelete.forEach(tx => {
+        if (tx.category === 'savings' && tx.goalId) {
+          nextGoals = nextGoals.map(g => {
+            if (g.id === tx.goalId) {
+              const change = tx.type === 'expense' ? -tx.amountValue : tx.amountValue;
+              const newSaved = Math.max(0, g.savedAmount + change);
+              return {
+                ...g,
+                savedAmount: newSaved,
+                completed: newSaved >= g.targetAmount,
+              };
+            }
+            return g;
+          });
+        }
+      });
+
       const nextTransactions = currentState.transactions.filter((t) => !idsToDelete.includes(t.id));
 
       let nextMonthlyIncome = currentState.monthlyIncome;
@@ -575,6 +616,7 @@ export default function App() {
         ...currentState,
         monthlyIncome: nextMonthlyIncome,
         transactions: nextTransactions,
+        goals: nextGoals,
         expensesByCategory: rebuildExpensesByCategory(nextTransactions),
       };
     });
@@ -606,10 +648,31 @@ export default function App() {
       completed: goalData.completed || saved >= target,
     };
 
-    setBudgetState((currentState) => ({
-      ...currentState,
-      goals: [...(currentState.goals || []), newGoal],
-    }));
+    setBudgetState((currentState) => {
+      let nextTransactions = currentState.transactions;
+      if (saved > 0) {
+        const txData = {
+          title: `Saved to ${newGoal.name}`,
+          amount: saved,
+          category: 'savings',
+          type: 'expense',
+          date: getCurrentDateLabel(),
+        };
+        const nextTx = {
+          ...createTransactionRecord(txData),
+          goalId: newGoal.id,
+        };
+        nextTransactions = [nextTx, ...currentState.transactions];
+        nextTransactions.sort((a, b) => b.createdAt - a.createdAt);
+      }
+
+      return {
+        ...currentState,
+        goals: [...(currentState.goals || []), newGoal],
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
+      };
+    });
 
     setToast({
       visible: true,
@@ -627,6 +690,29 @@ export default function App() {
     }
 
     setBudgetState((currentState) => {
+      const goalIndex = (currentState.goals || []).findIndex((g) => g.id === goalId);
+      if (goalIndex === -1) return currentState;
+
+      const oldGoal = currentState.goals[goalIndex];
+      const savedDiff = saved - oldGoal.savedAmount;
+
+      let nextTransactions = currentState.transactions;
+      if (savedDiff !== 0) {
+        const txData = {
+          title: savedDiff > 0 ? `Saved to ${updates.name.trim()}` : `Withdrew from ${updates.name.trim()}`,
+          amount: Math.abs(savedDiff),
+          category: 'savings',
+          type: savedDiff > 0 ? 'expense' : 'income',
+          date: getCurrentDateLabel(),
+        };
+        const nextTx = {
+          ...createTransactionRecord(txData),
+          goalId: goalId,
+        };
+        nextTransactions = [nextTx, ...currentState.transactions];
+        nextTransactions.sort((a, b) => b.createdAt - a.createdAt);
+      }
+
       const nextGoals = (currentState.goals || []).map((g) => {
         if (g.id === goalId) {
           const completed = updates.completed !== undefined ? updates.completed : (saved >= target);
@@ -647,6 +733,8 @@ export default function App() {
       return {
         ...currentState,
         goals: nextGoals,
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
       };
     });
 

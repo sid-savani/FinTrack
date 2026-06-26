@@ -12,7 +12,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
   let thirdCardSubtext = '';
 
   const income = summary.income ?? 0;
-  const remainingBalance = summary.remainingBalance ?? 0;
+  const discretionarySafeSpend = summary.discretionarySafeSpend ?? summary.remainingBalance ?? 0;
 
   // Format the subtext for days count
   if (daysUntilNextIncome === 0) {
@@ -26,12 +26,12 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
   // Divisor to prevent divide by zero
   const divisor = daysUntilNextIncome === 0 ? 1 : daysUntilNextIncome;
 
-  if (remainingBalance < 0) {
+  if (discretionarySafeSpend < 0) {
     thirdCardTitle = 'Daily Recovery';
     if (daysUntilNextIncome === 0) {
       thirdCardValue = 'Review Budget';
     } else {
-      const dailyRecovery = Math.abs(remainingBalance) / divisor;
+      const dailyRecovery = Math.abs(discretionarySafeSpend) / divisor;
       thirdCardValue = `Save ${formatMoney(dailyRecovery)}/day`;
     }
     thirdCardColor = colors.red;
@@ -41,10 +41,10 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
       thirdCardValue = '$0/day';
       thirdCardColor = null;
     } else {
-      const dailySpend = remainingBalance / divisor;
+      const dailySpend = discretionarySafeSpend / divisor;
       thirdCardValue = `${formatMoney(dailySpend)}/day`;
 
-      const ratio = remainingBalance / income;
+      const ratio = discretionarySafeSpend / income;
       if (ratio < 0.3) {
         thirdCardColor = colors.amber;
       } else {
@@ -55,8 +55,10 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
 
   const additionalIncome = summary.additionalIncome ?? 0;
 
-  // Find the first active (incomplete) goal
-  const activeGoal = (goals || []).find((g) => !g.completed);
+  // Find all active (incomplete) goals
+  const activeGoals = (goals || []).filter((g) => !g.completed);
+  const activeCount = activeGoals.length;
+  const activeGoal = activeCount > 0 ? activeGoals[0] : null;
 
   return (
     <View style={styles.row}>
@@ -92,32 +94,66 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
             Goal Progress
           </Text>
         </View>
-        {activeGoal ? (
+        {activeCount > 0 ? (
           (() => {
-            const target = activeGoal.targetAmount;
-            const saved = activeGoal.savedAmount;
-            const progressPercent = target > 0 ? Math.round((saved / target) * 100) : 0;
+            if (activeCount === 1) {
+              const target = activeGoal.targetAmount;
+              const saved = activeGoal.savedAmount;
+              const progressPercent = target > 0 ? Math.round((saved / target) * 100) : 0;
 
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const targetDateObj = parseLocalDate(activeGoal.targetDate);
-            const msPerDay = 24 * 60 * 60 * 1000;
-            const diffMs = targetDateObj.getTime() - today.getTime();
-            const daysRemaining = Math.max(0, Math.ceil(diffMs / msPerDay));
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              const targetDateObj = parseLocalDate(activeGoal.targetDate);
+              const msPerDay = 24 * 60 * 60 * 1000;
+              const diffMs = targetDateObj.getTime() - today.getTime();
+              const daysRemaining = Math.max(0, Math.ceil(diffMs / msPerDay));
 
-            return (
-              <View style={styles.valueSection}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalName}>
-                  🏁 {activeGoal.name}
-                </Text>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.value}>
-                  {formatMoney(saved)} / {formatMoney(target)}
-                </Text>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
-                  {progressPercent}% • {daysRemaining}d left
-                </Text>
-              </View>
-            );
+              return (
+                <View style={styles.valueSection}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalName}>
+                    🏁 {activeGoal.name}
+                  </Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.value}>
+                    {formatMoney(saved)} / {formatMoney(target)}
+                  </Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+                    {progressPercent}% • {daysRemaining}d left
+                  </Text>
+                </View>
+              );
+            } else {
+              const totalSaved = activeGoals.reduce((sum, g) => sum + g.savedAmount, 0);
+              const totalTarget = activeGoals.reduce((sum, g) => sum + g.targetAmount, 0);
+              const progressPercent = totalTarget > 0 ? Math.round((totalSaved / totalTarget) * 100) : 0;
+
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              let minDaysLeft = Infinity;
+              activeGoals.forEach((g) => {
+                const targetDateObj = parseLocalDate(g.targetDate);
+                const msPerDay = 24 * 60 * 60 * 1000;
+                const diffMs = targetDateObj.getTime() - today.getTime();
+                const days = Math.max(0, Math.ceil(diffMs / msPerDay));
+                if (days < minDaysLeft) {
+                  minDaysLeft = days;
+                }
+              });
+              if (minDaysLeft === Infinity) minDaysLeft = 0;
+
+              return (
+                <View style={styles.valueSection}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalName}>
+                    🏁 {activeCount} Active Goals
+                  </Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.value}>
+                    {formatMoney(totalSaved)} / {formatMoney(totalTarget)}
+                  </Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+                    {progressPercent}% • Next in {minDaysLeft}d
+                  </Text>
+                </View>
+              );
+            }
           })()
         ) : (
           <View style={styles.valueSection}>

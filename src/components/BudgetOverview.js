@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   PanResponder,
@@ -21,17 +21,26 @@ import {
   getLocalDateString,
 } from '../data/dashboardData';
 
-export default function BudgetOverview({
+const BudgetOverview = forwardRef(function BudgetOverview({
   budgetSummary,
   categorySummaries,
   transactions = [],
   goals = [],
   incomeSchedule = {},
   onPressGoalCard,
-}) {
+  onPressQuickSave,
+}, ref) {
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [carouselWidth, setCarouselWidth] = useState(320); // Fallback layout width
   const scrollX = useRef(new Animated.Value(0)).current;
+
+  const scrollViewRef = useRef(null);
+
+  useImperativeHandle(ref, () => ({
+    scrollToPage(pageIndex) {
+      scrollViewRef.current?.scrollTo({ x: pageIndex * carouselWidth, animated: true });
+    }
+  }));
 
   // Page 1 breakdown popup logic
   const [isExpanded, setIsExpanded] = useState(false);
@@ -166,21 +175,38 @@ export default function BudgetOverview({
     };
   });
 
-  // Page 2: Savings Allocation Chart calculations
+  // Page 2: Savings Allocation Chart calculations (Committed Budget focused)
   const totalIncome = budgetSummary.income ?? 0;
-  const totalExpenses = budgetSummary.totalExpenses ?? 0;
+
+  const committedExpenses = useMemo(() => {
+    // 1. Sum of Math.max(spent, limit) for categorized budgets
+    const totalCommitted = categorySummaries.reduce((sum, cat) => {
+      return sum + Math.max(cat.spent || 0, cat.limit || 0);
+    }, 0);
+
+    // 2. Add any uncategorized expenses
+    const definedCategoryIds = categorySummaries.map((c) => c.id);
+    const uncategorizedSpent = transactions
+      .filter((t) => {
+        const isIncome = t.type === 'income' || t.category === 'income';
+        return !isIncome && !definedCategoryIds.includes(t.category);
+      })
+      .reduce((sum, t) => sum + t.amountValue, 0);
+
+    return totalCommitted + uncategorizedSpent;
+  }, [categorySummaries, transactions]);
 
   const totalGoalSavingsCycle = useMemo(() => {
     const activeGoals = (goals || []).filter(g => !g.completed);
     let sum = 0;
     activeGoals.forEach((g) => {
-      const req = calculateGoalSavingsRequired(g, incomeSchedule);
-      sum += req.recommendedCycleSaving;
+      const req = calculateGoalSavingsRequired(g, incomeSchedule, transactions);
+      sum += req.cycleSavingsRemaining;
     });
     return sum;
-  }, [goals, incomeSchedule]);
+  }, [goals, incomeSchedule, transactions]);
 
-  const expensesValAlloc = totalExpenses;
+  const expensesValAlloc = committedExpenses;
   const goalsValAlloc = Math.max(0, Math.min(totalGoalSavingsCycle, totalIncome - expensesValAlloc));
   const availableValAlloc = Math.max(0, totalIncome - expensesValAlloc - totalGoalSavingsCycle);
 
@@ -282,6 +308,7 @@ export default function BudgetOverview({
   return (
     <View onLayout={onContainerLayout} style={styles.container}>
       <Animated.ScrollView
+        ref={scrollViewRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
@@ -509,7 +536,18 @@ export default function BudgetOverview({
                   <Text style={styles.allocDetailSubtitle}>This Pay Cycle</Text>
                 </View>
               </View>
-              <Text style={styles.allocDetailValue}>{formatMoney(totalGoalSavingsCycle)}</Text>
+              <Text
+                style={[
+                  styles.allocDetailValue,
+                  totalGoalSavingsCycle < 0.01 && goals.length > 0 && { color: colors.primary },
+                ]}
+              >
+                {totalGoalSavingsCycle < 0.01 && goals.length > 0
+                  ? (goals.every(g => g.completed)
+                      ? (goals.length === 1 ? 'Goal Reached!' : 'All Goals Reached!')
+                      : 'Cycle Goal Reached!')
+                  : formatMoney(totalGoalSavingsCycle)}
+              </Text>
             </View>
 
             {/* Safe Remaining Spend Row */}
@@ -531,13 +569,13 @@ export default function BudgetOverview({
               </Text>
             </View>
 
-            {/* Money Reserved (Expenses) Row */}
+            {/* Money Committed Row */}
             <View style={styles.allocDetailRow}>
               <View style={styles.allocDetailLeft}>
                 <View style={[styles.allocDot, { backgroundColor: colors.red }]} />
                 <View style={styles.allocTextWrapper}>
-                  <Text style={styles.allocDetailText}>Money Reserved</Text>
-                  <Text style={styles.allocDetailSubtitle}>Logged Expenses</Text>
+                  <Text style={styles.allocDetailText}>Money Committed</Text>
+                  <Text style={styles.allocDetailSubtitle}>Category Budgets & Saved Goals</Text>
                 </View>
               </View>
               <Text style={styles.allocDetailValue}>{formatMoney(expensesValAlloc)}</Text>
@@ -547,7 +585,11 @@ export default function BudgetOverview({
 
         {/* PAGE 3: Goal Timeline */}
         <View style={[styles.pageContainer, { width: carouselWidth }]}>
-          <SectionHeader title="Goal Timeline" />
+          <SectionHeader
+            title="Goal Timeline"
+            actionLabel="+ Add Goal"
+            onActionPress={() => onPressGoalCard && onPressGoalCard(null)}
+          />
           {goals.length === 0 ? (
             <View style={styles.emptyGoalsList}>
               <Text style={styles.emptyGoalsText}>No active goals</Text>
@@ -557,7 +599,7 @@ export default function BudgetOverview({
             <View style={styles.goalsListContainer}>
               {goals.map((g) => {
                 const status = calculateGoalStatus(g);
-                const req = calculateGoalSavingsRequired(g, incomeSchedule);
+                const req = calculateGoalSavingsRequired(g, incomeSchedule, transactions);
                 const progressPercent = g.targetAmount > 0 ? Math.round((g.savedAmount / g.targetAmount) * 100) : 0;
                 const displayProgress = Math.min(100, progressPercent);
 
@@ -604,11 +646,31 @@ export default function BudgetOverview({
 
                     <View style={styles.goalItemFooter}>
                       <Text style={styles.goalItemDaysLeft}>{req.daysRemaining} days left</Text>
-                      <Text style={styles.goalItemDailySave}>
-                        {g.completed || g.savedAmount >= g.targetAmount
-                          ? 'Completed'
-                          : `Save ${formatMoney(req.recommendedDailySaving)}/day`}
-                      </Text>
+                      <View style={styles.goalFooterRight}>
+                        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalItemDailySave}>
+                          {g.completed || g.savedAmount >= g.targetAmount
+                            ? (g.savedAmount > g.targetAmount
+                                ? `Completed (+${formatMoney(g.savedAmount - g.targetAmount)} extra)`
+                                : 'Completed')
+                            : `Save ${formatMoney(req.recommendedDailySaving)}/day • ${
+                                req.cycleSavingsRemaining < 0.01
+                                  ? 'Cycle Reached!'
+                                  : `Cycle: ${formatMoney(req.cycleSavingsRemaining)} left`
+                              }`}
+                        </Text>
+                        {!(g.completed || g.savedAmount >= g.targetAmount) && (
+                          <TouchableOpacity
+                            onPress={(e) => {
+                              e.stopPropagation();
+                              onPressQuickSave && onPressQuickSave(g);
+                            }}
+                            activeOpacity={0.7}
+                            style={styles.inlineAddBtn}
+                          >
+                            <Text style={styles.inlineAddBtnText}>+$</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
                     </View>
                   </TouchableOpacity>
                 );
@@ -669,7 +731,9 @@ export default function BudgetOverview({
       )}
     </View>
   );
-}
+});
+
+export default BudgetOverview;
 
 const styles = StyleSheet.create({
   container: {
@@ -1151,5 +1215,25 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  goalFooterRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  inlineAddBtn: {
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.primary,
+    borderWidth: 1,
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlineAddBtnText: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '800',
   },
 });
