@@ -125,11 +125,10 @@ export default function DashboardScreen({
   const overviewRef = useRef(null);
 
   const handlePressGoalProgress = (goal) => {
-    const activeGoals = (goals || []).filter((g) => !g.completed);
-    if (activeGoals.length > 1) {
+    if (goals && goals.length > 0) {
       overviewRef.current?.scrollToPage(2);
     } else {
-      setSelectedGoal(goal || null);
+      setSelectedGoal(null);
       setGoalModalVisible(true);
     }
   };

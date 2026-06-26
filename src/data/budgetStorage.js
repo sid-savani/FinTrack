@@ -54,6 +54,7 @@ const normalizeGoal = (goal, index) => {
     notes: String(goal?.notes ?? ''),
     priority: ['High', 'Medium', 'Low'].includes(goal?.priority) ? goal.priority : 'Medium',
     completed: Boolean(goal?.completed),
+    type: ['savings', 'spend'].includes(goal?.type) ? goal.type : 'spend',
   };
 };
 

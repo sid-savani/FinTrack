@@ -613,13 +613,15 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                     <View style={styles.goalItemHeader}>
                       <View style={styles.goalItemTitleGroup}>
                         <View style={styles.goalPlaceholderIconContainer}>
-                          <Text style={styles.goalPlaceholderIcon}>🏁</Text>
+                          <Text style={styles.goalPlaceholderIcon}>{g.type === 'savings' ? '💰' : '🛍️'}</Text>
                         </View>
                         <View style={styles.goalTextWrapper}>
                           <Text numberOfLines={1} style={styles.goalItemName}>
                             {g.name}
                           </Text>
-                          <Text style={styles.goalItemPriority}>{g.priority} Priority</Text>
+                          <Text style={styles.goalItemPriority}>
+                            {g.priority} • {g.type === 'savings' ? 'Savings Goal' : 'Spend Goal'}
+                          </Text>
                         </View>
                       </View>
                       <View style={[styles.statusBadge, { backgroundColor: status.color + '20' }]}>

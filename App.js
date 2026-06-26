@@ -646,6 +646,7 @@ export default function App() {
       notes: (goalData.notes || '').trim(),
       priority: goalData.priority || 'Medium',
       completed: goalData.completed || saved >= target,
+      type: goalData.type || 'spend',
     };
 
     setBudgetState((currentState) => {
@@ -725,6 +726,7 @@ export default function App() {
             notes: (updates.notes || '').trim(),
             priority: updates.priority || 'Medium',
             completed,
+            type: updates.type || g.type || 'spend',
           };
         }
         return g;

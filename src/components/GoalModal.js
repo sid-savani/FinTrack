@@ -12,6 +12,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 
@@ -34,6 +35,7 @@ export default function GoalModal({
   const anim = useRef(new Animated.Value(0)).current;
 
   // Form State
+  const [selectedType, setSelectedType] = useState(null); // 'savings' | 'spend' | null
   const [name, setName] = useState('');
   const [targetAmount, setTargetAmount] = useState('');
   const [savedAmount, setSavedAmount] = useState('');
@@ -90,6 +92,7 @@ export default function GoalModal({
         setNotes(goal.notes || '');
         setPriority(goal.priority || 'Medium');
         setCompleted(!!goal.completed);
+        setSelectedType(goal.type || 'spend');
       } else {
         // Reset to default for Create Mode
         setName('');
@@ -102,6 +105,7 @@ export default function GoalModal({
         setNotes('');
         setPriority('Medium');
         setCompleted(false);
+        setSelectedType(null);
       }
     }
   }, [visible, goal]);
@@ -360,6 +364,7 @@ export default function GoalModal({
       notes: notes.trim(),
       priority,
       completed: completed || saved >= target,
+      type: selectedType || 'spend',
     };
 
     let success = false;
@@ -409,10 +414,25 @@ export default function GoalModal({
               
               <View style={styles.header}>
                 <View style={styles.titleGroup}>
+                  {goal === null && selectedType !== null && (
+                    <TouchableOpacity
+                      onPress={() => setSelectedType(null)}
+                      style={styles.backButton}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.backButtonText}>←</Text>
+                    </TouchableOpacity>
+                  )}
                   <Image source={require('../../assets/applogo.png')} style={styles.logo} resizeMode="contain" />
                   <View style={styles.textContainer}>
-                    <Text style={styles.title}>{goal ? 'Edit Savings Goal' : 'Create Savings Goal'}</Text>
-                    <Text style={styles.subtitle}>{goal ? 'Modify goal details' : 'Define a new offline savings goal'}</Text>
+                    <Text style={styles.title}>
+                      {goal 
+                        ? (selectedType === 'savings' ? 'Edit Savings Goal' : 'Edit Spend Goal')
+                        : (selectedType === 'savings' ? 'Create Savings Goal' : 'Create Spend Goal')}
+                    </Text>
+                    <Text style={styles.subtitle}>
+                      {goal ? 'Modify goal details' : `Define a new ${selectedType === 'savings' ? 'savings' : 'spending'} goal`}
+                    </Text>
                   </View>
                 </View>
                 <Pressable onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}>
@@ -420,18 +440,65 @@ export default function GoalModal({
                 </Pressable>
               </View>
 
-              <ScrollView
-                style={styles.formContainer}
-                contentContainerStyle={styles.formContent}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-              >
-                {/* Error Banner */}
-                {!!error && (
-                  <View style={styles.errorBanner}>
-                    <Text style={styles.errorBannerText}>{error}</Text>
+              {selectedType === null ? (
+                <View style={styles.selectionContainer}>
+                  <Text style={styles.selectionTitle}>Choose Goal Type</Text>
+                  <Text style={styles.selectionSubtitle}>Select how you want to plan your savings:</Text>
+                  
+                  <View style={styles.selectionCards}>
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={() => setSelectedType('savings')}
+                      style={styles.selectionCard}
+                    >
+                      <View style={[styles.selectionIconContainer, { backgroundColor: colors.blue + '15' }]}>
+                        <Text style={styles.selectionIcon}>💰</Text>
+                      </View>
+                      <View style={styles.selectionTextContainer}>
+                        <Text style={styles.selectionCardTitle}>Savings Goal</Text>
+                        <Text style={styles.selectionCardDesc}>Accumulate wealth, build an emergency fund, or save money without intending to spend it immediately.</Text>
+                      </View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={() => setSelectedType('spend')}
+                      style={styles.selectionCard}
+                    >
+                      <View style={[styles.selectionIconContainer, { backgroundColor: colors.amber + '15' }]}>
+                        <Text style={styles.selectionIcon}>🛍️</Text>
+                      </View>
+                      <View style={styles.selectionTextContainer}>
+                        <Text style={styles.selectionCardTitle}>Spend Goal</Text>
+                        <Text style={styles.selectionCardDesc}>Save money for a specific upcoming purchase, buy an item, or fund a temporary spending category.</Text>
+                      </View>
+                    </TouchableOpacity>
                   </View>
-                )}
+                </View>
+              ) : (
+                <ScrollView
+                  style={styles.formContainer}
+                  contentContainerStyle={styles.formContent}
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
+                >
+                  {/* Error Banner */}
+                  {!!error && (
+                    <View style={styles.errorBanner}>
+                      <Text style={styles.errorBannerText}>{error}</Text>
+                    </View>
+                  )}
+
+                  {goal && (
+                    <View style={styles.typeBadgeContainer}>
+                      <Text style={styles.typeBadgeLabel}>Goal Type:</Text>
+                      <View style={[styles.typeBadge, { backgroundColor: selectedType === 'savings' ? colors.blue + '15' : colors.amber + '15' }]}>
+                        <Text style={[styles.typeBadgeText, { color: selectedType === 'savings' ? colors.blue : colors.amber }]}>
+                          {selectedType === 'savings' ? '💰 Savings Goal' : '🛍️ Spend Goal'}
+                        </Text>
+                      </View>
+                    </View>
+                  )}
 
                 <Text style={styles.label}>Goal Name</Text>
                 <TextInput
@@ -583,6 +650,7 @@ export default function GoalModal({
                   </Pressable>
                 </View>
               </ScrollView>
+              )}
             </Animated.View>
           </KeyboardAvoidingView>
         </View>
@@ -1061,6 +1129,100 @@ const styles = StyleSheet.create({
   quickSaveBtnText: {
     color: colors.surface,
     fontSize: 14,
+    fontWeight: '800',
+  },
+  backButton: {
+    paddingRight: spacing.sm,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  backButtonText: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  selectionContainer: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+    gap: spacing.md,
+    alignItems: 'center',
+    width: '100%',
+  },
+  selectionTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.navy,
+    textAlign: 'center',
+  },
+  selectionSubtitle: {
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginBottom: spacing.xs,
+    fontWeight: '600',
+  },
+  selectionCards: {
+    width: '100%',
+    gap: spacing.md,
+  },
+  selectionCard: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    alignItems: 'center',
+    gap: spacing.md,
+    ...shadows.card,
+  },
+  selectionIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectionIcon: {
+    fontSize: 24,
+  },
+  selectionTextContainer: {
+    flex: 1,
+    gap: 2,
+  },
+  selectionCardTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  selectionCardDesc: {
+    fontSize: 11,
+    color: colors.textMuted,
+    lineHeight: 15,
+    fontWeight: '600',
+  },
+  typeBadgeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  typeBadgeLabel: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  typeBadge: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  typeBadgeText: {
+    fontSize: 12,
     fontWeight: '800',
   },
 });

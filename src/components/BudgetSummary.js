@@ -111,7 +111,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
               return (
                 <View style={styles.valueSection}>
                   <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalName}>
-                    🏁 {activeGoal.name}
+                    {activeGoal.type === 'savings' ? '💰' : '🛍️'} {activeGoal.name}
                   </Text>
                   <Text numberOfLines={1} adjustsFontSizeToFit style={styles.value}>
                     {formatMoney(saved)} / {formatMoney(target)}
