@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { getCurrentDateLabel, formatMoney } from '../data/dashboardData';
@@ -64,6 +64,211 @@ export default function AddExpenseForm({
   const [isMoreModalVisible, setIsMoreModalVisible] = useState(false);
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const [isExtendedColorModalVisible, setIsExtendedColorModalVisible] = useState(false);
+
+  const [isCalendarVisible, setIsCalendarVisible] = useState(false);
+  const [pickerMode, setPickerMode] = useState('date'); // 'date' | 'month' | 'year'
+  const [currentCalendarDate, setCurrentCalendarDate] = useState(() => new Date());
+
+  const openCalendar = () => {
+    const parsed = Date.parse(form.date);
+    const initialDate = Number.isFinite(parsed) ? new Date(parsed) : new Date();
+    setCurrentCalendarDate(initialDate);
+    setPickerMode('date');
+    setIsCalendarVisible(true);
+  };
+
+  const handleSelectDate = (dayDate) => {
+    const parsed = Date.parse(form.date);
+    const existingDate = Number.isFinite(parsed) ? new Date(parsed) : new Date();
+    
+    const newDate = new Date(dayDate);
+    newDate.setHours(existingDate.getHours(), existingDate.getMinutes(), 0, 0);
+
+    const formatted = new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).format(newDate);
+
+    setForm((current) => ({
+      ...current,
+      date: formatted,
+    }));
+    
+    setIsCalendarVisible(false);
+  };
+
+  const handlePrevMonth = () => {
+    setCurrentCalendarDate((current) => {
+      const prev = new Date(current);
+      prev.setMonth(prev.getMonth() - 1);
+      return prev;
+    });
+  };
+
+  const handleNextMonth = () => {
+    setCurrentCalendarDate((current) => {
+      const next = new Date(current);
+      next.setMonth(next.getMonth() + 1);
+      
+      const today = new Date();
+      if (next.getFullYear() > today.getFullYear() || 
+         (next.getFullYear() === today.getFullYear() && next.getMonth() > today.getMonth())) {
+        return current;
+      }
+      return next;
+    });
+  };
+
+  const handleSelectMonth = (monthIndex) => {
+    setCurrentCalendarDate((current) => {
+      const next = new Date(current);
+      next.setMonth(monthIndex);
+      return next;
+    });
+    setPickerMode('year');
+  };
+
+  const handleSelectYear = (year) => {
+    setCurrentCalendarDate((current) => {
+      const next = new Date(current);
+      next.setFullYear(year);
+      return next;
+    });
+    setPickerMode('date');
+  };
+
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  const renderMonthPicker = () => {
+    const today = new Date();
+    const isCurrentYear = currentCalendarDate.getFullYear() === today.getFullYear();
+    return (
+      <View style={styles.gridContainer}>
+        {months.map((m, index) => {
+          const isSelected = currentCalendarDate.getMonth() === index;
+          const isFutureMonth = isCurrentYear && index > today.getMonth();
+          return (
+            <Pressable
+              key={m}
+              onPress={() => !isFutureMonth && handleSelectMonth(index)}
+              disabled={isFutureMonth}
+              style={({ pressed }) => [
+                styles.gridItem,
+                isSelected && styles.gridItemSelected,
+                isFutureMonth && styles.gridItemDisabled,
+                pressed && !isFutureMonth && styles.pressed,
+              ]}
+            >
+              <Text style={[
+                styles.gridItemText,
+                isSelected && styles.gridItemTextSelected,
+                isFutureMonth && styles.disabledText
+              ]}>
+                {m.slice(0, 3)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  };
+
+  const renderYearPicker = () => {
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const years = Array.from({ length: 21 }, (_, i) => currentYear - 20 + i);
+    return (
+      <ScrollView contentContainerStyle={styles.gridContainerScroll} style={styles.yearScroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.gridContainer}>
+          {years.map((y) => {
+            const isSelected = currentCalendarDate.getFullYear() === y;
+            return (
+              <Pressable
+                key={y}
+                onPress={() => handleSelectYear(y)}
+                style={({ pressed }) => [
+                  styles.gridItem,
+                  isSelected && styles.gridItemSelected,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[
+                  styles.gridItemText,
+                  isSelected && styles.gridItemTextSelected
+                ]}>
+                  {y}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
+    );
+  };
+
+  const renderCalendarDays = () => {
+    const year = currentCalendarDate.getFullYear();
+    const month = currentCalendarDate.getMonth();
+    
+    const firstDay = new Date(year, month, 1).getDay();
+    const totalDays = new Date(year, month + 1, 0).getDate();
+    
+    const dayElements = [];
+    
+    for (let i = 0; i < firstDay; i++) {
+      dayElements.push(
+        <View key={`empty-${i}`} style={styles.calendarDayEmpty} />
+      );
+    }
+    
+    const parsed = Date.parse(form.date);
+    const selectedDate = Number.isFinite(parsed) ? new Date(parsed) : null;
+    const isSameDay = (d1, d2) => 
+      d1 && d2 && 
+      d1.getDate() === d2.getDate() && 
+      d1.getMonth() === d2.getMonth() && 
+      d1.getFullYear() === d2.getFullYear();
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (let day = 1; day <= totalDays; day++) {
+      const dayDate = new Date(year, month, day);
+      const isSelected = selectedDate && isSameDay(dayDate, selectedDate);
+      const isFutureDay = dayDate.getTime() > today.getTime();
+      
+      dayElements.push(
+        <Pressable
+          key={`day-${day}`}
+          onPress={() => !isFutureDay && handleSelectDate(dayDate)}
+          disabled={isFutureDay}
+          style={({ pressed }) => [
+            styles.calendarDayCell,
+            isSelected && styles.calendarDayCellSelected,
+            isFutureDay && styles.calendarDayDisabled,
+            pressed && !isFutureDay && styles.pressed,
+          ]}
+        >
+          <Text style={[
+            styles.calendarDayText,
+            isSelected && styles.calendarDayTextSelected,
+            isFutureDay && styles.disabledText
+          ]}>
+            {day}
+          </Text>
+        </Pressable>
+      );
+    }
+    
+    return dayElements;
+  };
 
   // New category creation form state
   const [newCatName, setNewCatName] = useState('');
@@ -230,13 +435,28 @@ export default function AddExpenseForm({
       />
 
       <Text style={styles.label}>Date</Text>
-      <TextInput
-        value={form.date}
-        onChangeText={(value) => setForm((current) => ({ ...current, date: value }))}
-        placeholder="e.g. May 24, 9:30 AM"
-        placeholderTextColor={colors.textMuted}
-        style={styles.input}
-      />
+      <View style={styles.dateInputWrapper}>
+        <TextInput
+          value={form.date}
+          onChangeText={(value) => setForm((current) => ({ ...current, date: value }))}
+          placeholder="e.g. May 24, 9:30 AM"
+          placeholderTextColor={colors.textMuted}
+          style={[styles.input, styles.dateInput]}
+        />
+        <Pressable
+          onPress={openCalendar}
+          style={({ pressed }) => [
+            styles.calendarBtn,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Image
+            source={require('../../assets/calendarlogo.png')}
+            style={styles.calendarIcon}
+            resizeMode="contain"
+          />
+        </Pressable>
+      </View>
 
       <Text style={styles.label}>Category</Text>
       {transactionType === 'expense' ? (
@@ -599,6 +819,85 @@ export default function AddExpenseForm({
           </View>
         </View>
       </Modal>
+
+      {/* Calendar Date Picker Modal */}
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={isCalendarVisible}
+        onRequestClose={() => setIsCalendarVisible(false)}
+      >
+        <View style={styles.calendarOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setIsCalendarVisible(false)} />
+          <View style={styles.calendarSheet}>
+            
+            {pickerMode === 'date' && (
+              <>
+                <View style={styles.calendarHeader}>
+                  <Pressable onPress={handlePrevMonth} style={styles.navButton}>
+                    <Text style={styles.navButtonText}>◀</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setPickerMode('month')}>
+                    <Text style={styles.calendarMonthTitle}>
+                      {currentCalendarDate.toLocaleString('en-US', { month: 'long', year: 'numeric' })} ▾
+                    </Text>
+                  </Pressable>
+                  {(() => {
+                    const today = new Date();
+                    const isNextDisabled = currentCalendarDate.getFullYear() > today.getFullYear() ||
+                      (currentCalendarDate.getFullYear() === today.getFullYear() && currentCalendarDate.getMonth() >= today.getMonth());
+                    return (
+                      <Pressable 
+                        onPress={handleNextMonth} 
+                        disabled={isNextDisabled}
+                        style={({ pressed }) => [
+                          styles.navButton,
+                          isNextDisabled && styles.disabledButton,
+                          pressed && !isNextDisabled && styles.pressed,
+                        ]}
+                      >
+                        <Text style={[styles.navButtonText, isNextDisabled && styles.disabledText]}>▶</Text>
+                      </Pressable>
+                    );
+                  })()}
+                </View>
+
+                <View style={styles.calendarDaysGrid}>
+                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+                    <Text key={d} style={styles.calendarDayHeader}>{d}</Text>
+                  ))}
+                  {renderCalendarDays()}
+                </View>
+              </>
+            )}
+
+            {pickerMode === 'month' && (
+              <>
+                <View style={styles.calendarHeader}>
+                  <Text style={styles.calendarMonthTitle}>Select Month</Text>
+                </View>
+                {renderMonthPicker()}
+              </>
+            )}
+
+            {pickerMode === 'year' && (
+              <>
+                <View style={styles.calendarHeader}>
+                  <Text style={styles.calendarMonthTitle}>Select Year</Text>
+                </View>
+                {renderYearPicker()}
+              </>
+            )}
+
+            <Pressable
+              onPress={() => setIsCalendarVisible(false)}
+              style={styles.calendarCloseButton}
+            >
+              <Text style={styles.calendarCloseButtonText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -933,5 +1232,161 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     borderWidth: 2.5,
     borderColor: 'transparent',
+  },
+  dateInputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    width: '100%',
+  },
+  dateInput: {
+    flex: 1,
+  },
+  calendarBtn: {
+    height: 48,
+    width: 48,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  calendarIcon: {
+    width: 24,
+    height: 24,
+  },
+  calendarOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(11, 31, 51, 0.45)',
+  },
+  calendarSheet: {
+    width: '90%',
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.xl,
+    ...shadows.card,
+  },
+  calendarHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  navButton: {
+    padding: spacing.sm,
+  },
+  navButtonText: {
+    fontSize: 16,
+    color: colors.navy,
+    fontWeight: '700',
+  },
+  calendarMonthTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: colors.navy,
+  },
+  calendarDaysGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    width: '100%',
+  },
+  calendarDayHeader: {
+    width: '14.28%',
+    textAlign: 'center',
+    fontWeight: '800',
+    color: colors.textMuted,
+    fontSize: 12,
+    marginBottom: spacing.sm,
+  },
+  calendarDayCell: {
+    width: '14.28%',
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+    borderRadius: radii.sm,
+  },
+  calendarDayCellSelected: {
+    backgroundColor: colors.primary,
+  },
+  calendarDayText: {
+    color: colors.text,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  calendarDayTextSelected: {
+    color: colors.surface,
+  },
+  calendarDayEmpty: {
+    width: '14.28%',
+    height: 40,
+  },
+  calendarCloseButton: {
+    marginTop: spacing.md,
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  calendarCloseButtonText: {
+    color: colors.textMuted,
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  gridContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+  },
+  gridContainerScroll: {
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+  },
+  gridItem: {
+    width: '30%',
+    paddingVertical: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.xs,
+  },
+  gridItemSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  gridItemText: {
+    color: colors.navy,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  gridItemTextSelected: {
+    color: '#FFFFFF',
+  },
+  yearScroll: {
+    maxHeight: 280,
+  },
+  gridItemDisabled: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    opacity: 0.35,
+  },
+  calendarDayDisabled: {
+    opacity: 0.3,
+  },
+  disabledText: {
+    color: colors.textMuted,
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
 });
