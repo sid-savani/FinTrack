@@ -1,4 +1,4 @@
-# Tasks Checklist - Completed Milestones
+![alt text](image.png)# Tasks Checklist - Completed Milestones
 
 - [x] Create workspace documentation files (ImplementationPlan.md, Tasks.md, Risks.md, DataMigration.md)
 - [x] Refactor dashboardData.js to remove hardcoded limits and categories list
@@ -21,3 +21,10 @@
 - [x] Created a lightweight custom calendar date picker modal to choose specific day filters without installing external date libraries
 - [x] Added interactive, theme-matched search input with dynamic focus highlights and polished SVG search icon alignment
 - [x] Implemented category label truncation for names strictly longer than 9 characters (e.g. "Entertain...") inside the Budget Limits listing on the Budget Center screen, preventing horizontal text layout overflows
+- [x] Cleaned up the Transactions tab layout by removing the three summary/balance cards (Income, Goal Progress, Safe Daily Spend) from the top of the Transactions screen to improve focus and vertical space efficiency
+- [x] Restricted category cards in the Budget Overview chart section to 3 cards per page, utilizing a refined vertical capsule pill next to the middle card for bidirectional paging with smooth vertical slide/fade transitions, and resolved shadow clipping issues across all pages
+- [x] Added dynamic Savings Goals configuration (target amounts, completion dates, category mapping) with positive/negative transactions representing deposits and withdrawals
+- [x] Developed paycheck-by-paycheck target planning calculating dynamic cycle savings requirements based on pay cycle duration and remaining dates
+- [x] Created a 3-page horizontal pager on the Dashboard, adding Savings Allocation and Goal Progress list views next to the Budget Overview chart
+- [x] Upgraded the category vertical pager capsule to a morphing control transitioning smoothly from a 30px glassy circle with dynamic padding alignments on terminal pages to a 72px pill on middle pages, utilizing scroll-based opacity fade out animations on scroll
+- [x] Normalized card list layouts by rendering transparent placeholder items to preserve box dimensions and keep pager alignment locked vertically across all pages

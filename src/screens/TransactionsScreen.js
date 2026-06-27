@@ -3,7 +3,6 @@ import { Alert, FlatList, Image, Keyboard, Modal, Pressable, ScrollView, StyleSh
 import Svg, { Path } from 'react-native-svg';
 
 import AppHeader from '../components/AppHeader';
-import BudgetSummary from '../components/BudgetSummary';
 import TransactionDetailsModal from '../components/TransactionDetailsModal';
 import TransactionItem from '../components/TransactionItem';
 import { colors, radii, shadows, spacing } from '../theme/theme';
@@ -21,7 +20,6 @@ const incomeCategoryOptions = [
 
 export default function TransactionsScreen({
   title,
-  budgetSummary,
   transactions,
   categories = [],
   onUpdateTransaction,
@@ -513,8 +511,6 @@ export default function TransactionsScreen({
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <View style={styles.headerContent}>
-            <BudgetSummary summary={budgetSummary} />
-
             {/* Search Input Row with Filters Trigger Button */}
             <View style={styles.searchRow}>
               <View style={[

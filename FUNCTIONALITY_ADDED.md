@@ -21,42 +21,55 @@ This document tracks all completed features, UI/UX enhancements, optimizations, 
 10. **Smart Daily Spending Guidance**: Created a "Daily Guidance" card displaying the user's daily spend limit or a recovery savings plan. It computes the remaining days in the cycle dynamically using a payday countdown.
 11. **Symmetric Summary Cards**: Standardized all dashboard summary cards to have identical heights, top-aligned titles, bottom-aligned values, and responsive font-scaling to prevent layout breaking.
 12. **Budget Exceeded Alerts**: Added a persistent global warning banner ("X budgets exceeded") on the Dashboard when category limits are crossed.
+13. **Vertical Category Paging**: Restricted category cards under the budget donut chart to 3 visible cards per page. Implemented a refined vertical capsule pill next to the middle card for bidirectional paging with smooth vertical slide/fade transitions, and resolved shadow clipping issues across all pages, preserving original card dimensions.
 
 ---
 
 ## 💼 Budget Center & Category Management
-13. **Dedicated Budget Center**: Created the Budget Center Screen to configure Monthly Income, Payday schedules, and Category Budgets in one place.
-14. **Income Schedule & Payday Cash Flow**: Enabled dynamic paycheck scheduling supporting **Monthly**, **Weekly**, **Bi-Weekly**, **Daily**, and **Custom** date frequencies.
-15. **Timezone-Safe Payday Rollover**: Implemented automatic pay-cycle rollover on startup/activation. Missed paydays are recorded as scheduled income transactions, advancing the next payday dates safely using local time calculations without retro backfill duplicates.
-16. **Dynamic Category Creation**: Implemented category creation and editing. Categories support case-insensitive uniqueness, whitespace trimming, and a 20-character limit check.
-17. **Category Truncation**: Truncated category names longer than 9 characters (e.g., `"Entertain..."`) on the Budget Center limits list to protect text labels from overlapping with budget limits.
-18. **Multi-Select Category Deletion**: Added bulk deletion support on the Budget Center screen. Users can long-press a category to enter selection mode, select multiple items, and delete them simultaneously with a single confirmation prompt.
+14. **Dedicated Budget Center**: Created the Budget Center Screen to configure Monthly Income, Payday schedules, and Category Budgets in one place.
+15. **Income Schedule & Payday Cash Flow**: Enabled dynamic paycheck scheduling supporting **Monthly**, **Weekly**, **Bi-Weekly**, **Daily**, and **Custom** date frequencies.
+16. **Timezone-Safe Payday Rollover**: Implemented automatic pay-cycle rollover on startup/activation. Missed paydays are recorded as scheduled income transactions, advancing the next payday dates safely using local time calculations without retro backfill duplicates.
+17. **Dynamic Category Creation**: Implemented category creation and editing. Categories support case-insensitive uniqueness, whitespace trimming, and a 20-character limit check.
+18. **Category Truncation**: Truncated category names longer than 9 characters (e.g., `"Entertain..."`) on the Budget Center limits list to protect text labels from overlapping with budget limits.
+19. **Multi-Select Category Deletion**: Added bulk deletion support on the Budget Center screen. Users can long-press a category to enter selection mode, select multiple items, and delete them simultaneously with a single confirmation prompt.
 
 ---
 
 ## 📝 Transaction Logging & Editing
-19. **Form Category Quick-Chips**: Displays the first 5 categories as interactive quick-selection chips. If the selected category is outside the first 5, it is temporarily appended as a 6th chip.
-20. **"More... ▼" Category Bottom Sheet**: Added a bottom sheet containing all categories, their custom colors, and budget limits to facilitate rapid categorizing when chips are hidden.
-21. **Inline Category Creation**: Allowed creating custom categories directly inside the transaction logging form via a `+ New` button chip, bypassing the need to navigate to Settings.
-22. **80-Color Fintech Palette**: Designed an expanded, statically randomized 80-color palette grid inside the category builder modal to let users style category badges.
-23. **Add Income & Expense Flows**: Supported logging both Expenses and Income types (with metadata tags like Freelance, Bonus, Salary, Gift). Income records display positive green styling (`+$X`) across lists.
-24. **Single-Line Currency Autoscaling**: Configured single-line text layout wrapping protection with native font auto-scaling across all currency fields to prevent visual layout breaks on extremely large sums.
-25. **Full Transaction CRUD**: Added modal editors to change Title, Amount, Category, and Date. Updating details automatically rebuilds budget balances, updates timestamps, and triggers confirm-to-delete dialogs.
-26. **Edit Form Date Picker**: Integrated the custom calendar picker directly into the transaction details edit modal, allowing users to modify dates on logged transactions.
+20. **Form Category Quick-Chips**: Displays the first 5 categories as interactive quick-selection chips. If the selected category is outside the first 5, it is temporarily appended as a 6th chip.
+21. **"More... ▼" Category Bottom Sheet**: Added a bottom sheet containing all categories, their custom colors, and budget limits to facilitate rapid categorizing when chips are hidden.
+22. **Inline Category Creation**: Allowed creating custom categories directly inside the transaction logging form via a `+ New` button chip, bypassing the need to navigate to Settings.
+23. **80-Color Fintech Palette**: Designed an expanded, statically randomized 80-color palette grid inside the category builder modal to let users style category badges.
+24. **Add Income & Expense Flows**: Supported logging both Expenses and Income types (with metadata tags like Freelance, Bonus, Salary, Gift). Income records display positive green styling (`+$X`) across lists.
+25. **Single-Line Currency Autoscaling**: Configured single-line text layout wrapping protection with native font auto-scaling across all currency fields to prevent visual layout breaks on extremely large sums.
+26. **Full Transaction CRUD**: Added modal editors to change Title, Amount, Category, and Date. Updating details automatically rebuilds budget balances, updates timestamps, and triggers confirm-to-delete dialogs.
+27. **Edit Form Date Picker**: Integrated the custom calendar picker directly into the transaction details edit modal, allowing users to modify dates on logged transactions.
 
 ---
 
 ## 🔍 Transactions History, Filters & Search
-27. **Consolidated Filters Bottom Sheet**: Moved search filters (Type, Date Range, Category chips) into a clean bottom drawer to clear up vertical list space.
-28. **Horizontal Active Filter Tags**: Placed quick-remove tag pills under the search row on the Transactions Screen to let users clear active filters by clicking `✕`.
-29. **Theme-Matched Search Highlight**: Programmed interactive magnifying glass search icons that transition to the primary emerald color theme upon text focus.
-30. **Custom Calendar Picker**: Developed a lightweight custom calendar date picker modal from scratch to select specific filter days or transaction dates without introducing external calendar package dependencies.
-31. **Custom Picker Year Selector**: Enhanced the calendar date picker to support quick year switching and decorated the modals with custom calendar logo assets.
-32. **Multi-Select Transaction Deletion**: Enabled bulk transaction deletion on both the Dashboard (Recent Transactions) and the Transactions list. Users can long-press any card to enter selection mode, select multiple transactions, and delete them in bulk, immediately updates all budget metrics.
+28. **Consolidated Filters Bottom Sheet**: Moved search filters (Type, Date Range, Category chips) into a clean bottom drawer to clear up vertical list space.
+29. **Horizontal Active Filter Tags**: Placed quick-remove tag pills under the search row on the Transactions Screen to let users clear active filters by clicking `✕`.
+30. **Theme-Matched Search Highlight**: Programmed interactive magnifying glass search icons that transition to the primary emerald color theme upon text focus.
+31. **Custom Calendar Picker**: Developed a lightweight custom calendar date picker modal from scratch to select specific filter days or transaction dates without introducing external calendar package dependencies.
+32. **Custom Picker Year Selector**: Enhanced the calendar date picker to support quick year switching and decorated the modals with custom calendar logo assets.
+33. **Multi-Select Transaction Deletion**: Enabled bulk transaction deletion on both the Dashboard (Recent Transactions) and the Transactions list. Users can long-press any card to enter selection mode, select multiple transactions, and delete them in bulk, immediately updates all budget metrics.
+34. **Clean Transactions Header**: Removed the three summary cards (Income, Goal Progress, and Safe Daily Spend) from the top of the Transactions tab to free up vertical space and keep the screen focused on list management and filtering.
 
 ---
 
 ## 💾 Storage & Reliability
-33. **Local AsyncStorage Sync**: Integrated offline-first data storage aligned with Expo SDK 54. Synchronizes budget snapshots automatically on changes and when the app moves to the background.
-34. **Validation Integrity**: Standardized synchronous state validation to prevent invalid entries (e.g. negative sums, empty inputs, duplicate categories).
-35. **Unified Formatting Utilities**: Configured global `formatCurrency` and calendar calculations to round values consistently and avoid discrepancy between lists, summaries, and charts.
+35. **Local AsyncStorage Sync**: Integrated offline-first data storage aligned with Expo SDK 54. Synchronizes budget snapshots automatically on changes and when the app moves to the background.
+36. **Validation Integrity**: Standardized synchronous state validation to prevent invalid entries (e.g. negative sums, empty inputs, duplicate categories).
+37. **Unified Formatting Utilities**: Configured global `formatCurrency` and calendar calculations to round values consistently and avoid discrepancy between lists, summaries, and charts.
+
+---
+
+## 🎯 Savings Goals & Progress Tracking
+38. **Goal Savings Configuration**: Allows configuring savings goals with target amounts, target completion dates, and mapping them to specific categories or projects.
+39. **Horizontal Multi-Page Carousel**: Added two additional screens ("Savings Allocation" and "Goal Progress") to the Dashboard overview pager carousel.
+40. **Dynamic Cycle Savings Calculations**: Computes cycle targets and daily recommended allocations based on paycheck frequencies (Monthly, Weekly, Bi-Weekly, Daily) and remaining days to target dates.
+41. **Goal Withdrawals and Deposits**: Logs goal transactions as custom `savings` categories. Depositing money acts as an expense to lock checking funds, while withdrawing acts as income to release cash.
+42. **Glassy Morphing Pagination Capsule**: Upgraded the category pager to a morphing control. It renders as a 30px glassy circle with vertical padding controls for centering a single active arrow on terminal pages (Page 1 or the Last Page) and morphs smoothly to a 72px pill when multi-directional pagination is available.
+43. **Height-Normalized Card Container**: Preserved list dimensions on slides with fewer than 3 category entries by rendering transparent placeholder nodes, guaranteeing a flat box height and locked vertical alignment at all times.
+44. **Scroll-Based Opacity Fade**: Bound capsule rendering to horizontal `scrollX` interpolation to fade out pager controls cleanly when swiping between slide pages.
