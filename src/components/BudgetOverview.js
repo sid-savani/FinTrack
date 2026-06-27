@@ -539,10 +539,10 @@ const BudgetOverview = forwardRef(function BudgetOverview({
               <Text
                 style={[
                   styles.allocDetailValue,
-                  totalGoalSavingsCycle < 0.01 && goals.length > 0 && { color: colors.primary },
+                  totalGoalSavingsCycle < 0.5 && goals.length > 0 && { color: colors.primary },
                 ]}
               >
-                {totalGoalSavingsCycle < 0.01 && goals.length > 0
+                {totalGoalSavingsCycle < 0.5 && goals.length > 0
                   ? (goals.every(g => g.completed)
                       ? (goals.length === 1 ? 'Goal Reached!' : 'All Goals Reached!')
                       : 'Cycle Goal Reached!')
@@ -655,7 +655,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                                 ? `Completed (+${formatMoney(g.savedAmount - g.targetAmount)} extra)`
                                 : 'Completed')
                             : `Save ${formatMoney(req.recommendedDailySaving)}/day • ${
-                                req.cycleSavingsRemaining < 0.01
+                                req.cycleSavingsRemaining < 0.5
                                   ? 'Cycle Reached!'
                                   : `Cycle: ${formatMoney(req.cycleSavingsRemaining)} left`
                               }`}
@@ -1184,6 +1184,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
     paddingTop: spacing.sm,
+    gap: spacing.sm,
   },
   goalItemDaysLeft: {
     fontSize: 12,
@@ -1194,6 +1195,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     color: colors.primaryDark,
+    flexShrink: 1,
   },
   emptyGoalsList: {
     alignItems: 'center',
@@ -1221,7 +1223,9 @@ const styles = StyleSheet.create({
   goalFooterRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: 6,
+    flex: 1,
+    justifyContent: 'flex-end',
   },
   inlineAddBtn: {
     backgroundColor: colors.surfaceMuted,

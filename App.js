@@ -6,6 +6,7 @@ import BottomNavigation from './src/components/BottomNavigation';
 import FloatingActionButton from './src/components/FloatingActionButton';
 import AddExpenseModal from './src/components/AddExpenseModal';
 import Toast from './src/components/Toast';
+import ClockBlockScreen from './src/components/ClockBlockScreen';
 import {
   buildDashboardData,
   formatTransactionAmount,
@@ -16,6 +17,7 @@ import {
   getNextPaydayDate,
   parseLocalDate,
   getLocalDateString,
+  getVisibleSavedAmount,
 } from './src/data/dashboardData';
 import { loadBudgetState, saveBudgetState } from './src/data/budgetStorage';
 import DashboardScreen from './src/screens/DashboardScreen';
@@ -222,11 +224,87 @@ export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [toast, setToast] = useState({ visible: false, message: '' });
+  const [clockError, setClockError] = useState(null);
   const latestBudgetStateRef = useRef(initialBudgetState);
   const dashboardData = useMemo(() => buildDashboardData(budgetState), [budgetState]);
   const ActiveScreen = screens[activeScreen].component;
 
   latestBudgetStateRef.current = budgetState;
+
+  const checkClockValidity = async (currentState) => {
+    if (currentState?.allowTimeTravel) {
+      setClockError(null);
+      return;
+    }
+
+    const now = Date.now();
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    const todayStr = `${year}-${month}-${day}`;
+
+    // 1. Run Online Check first (ultimate source of truth)
+    let onlineValidated = false;
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
+
+      const response = await fetch('https://clients3.google.com/generate_204', {
+        method: 'HEAD',
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      const serverDateStr = response.headers.get('date');
+      if (serverDateStr) {
+        const serverTime = Date.parse(serverDateStr);
+        if (Number.isFinite(serverTime)) {
+          const diff = Math.abs(now - serverTime);
+          if (diff > 3600000) { // 1 hour drift limit
+            console.log('[FinTrack] Clock check failed: drift detected', diff);
+            setClockError('drift');
+            return;
+          }
+          // The device clock matches internet time perfectly!
+          onlineValidated = true;
+        }
+      }
+    } catch (err) {
+      console.log('[FinTrack] Clock check online fetch skipped or failed (offline mode):', err.message);
+    }
+
+    // 2. Run Offline Rollback checks ONLY if we couldn't validate online (to prevent false-positives from future testing transactions)
+    if (!onlineValidated) {
+      const transactions = currentState?.transactions || [];
+      const maxTxTime = transactions.reduce((max, t) => Math.max(max, t.createdAt || 0), 0);
+      if (now < maxTxTime - 300000) {
+        console.log('[FinTrack] Clock check failed: rollback detected (transaction time)');
+        setClockError('rollback');
+        return;
+      }
+
+      const lastPayday = currentState?.lastProcessedPayday;
+      if (lastPayday && todayStr < lastPayday) {
+        console.log('[FinTrack] Clock check failed: rollback detected (last processed payday)');
+        setClockError('rollback');
+        return;
+      }
+    }
+
+    setClockError(null);
+  };
+
+  const handleToggleTimeTravel = (value) => {
+    setBudgetState(currentState => {
+      const nextState = {
+        ...currentState,
+        allowTimeTravel: value,
+      };
+      setTimeout(() => checkClockValidity(nextState), 0);
+      return nextState;
+    });
+  };
 
   const persistBudgetState = async (nextBudgetState) => {
     if (!isHydrated) {
@@ -261,6 +339,7 @@ export default function App() {
       const processedState = processMissedPaydays(savedBudgetState);
       setBudgetState(processedState);
       setIsHydrated(true);
+      checkClockValidity(processedState);
     };
 
     restoreSavedState().catch(() => {
@@ -295,7 +374,11 @@ export default function App() {
         persistBudgetState(latestBudgetStateRef.current);
       } else if (nextAppState === 'active') {
         console.log('[FinTrack] appState:active-check-paydays');
-        setBudgetState((currentState) => processMissedPaydays(currentState));
+        setBudgetState((currentState) => {
+          const nextState = processMissedPaydays(currentState);
+          setTimeout(() => checkClockValidity(nextState), 0);
+          return nextState;
+        });
       }
     });
 
@@ -695,7 +778,10 @@ export default function App() {
       if (goalIndex === -1) return currentState;
 
       const oldGoal = currentState.goals[goalIndex];
-      const savedDiff = saved - oldGoal.savedAmount;
+      const referenceSavedAmount = currentState.allowTimeTravel
+        ? getVisibleSavedAmount(oldGoal, currentState.transactions, Date.now())
+        : oldGoal.savedAmount;
+      const savedDiff = saved - referenceSavedAmount;
 
       let nextTransactions = currentState.transactions;
       if (savedDiff !== 0) {
@@ -716,12 +802,15 @@ export default function App() {
 
       const nextGoals = (currentState.goals || []).map((g) => {
         if (g.id === goalId) {
-          const completed = updates.completed !== undefined ? updates.completed : (saved >= target);
+          const finalSaved = currentState.allowTimeTravel
+            ? Math.max(0, g.savedAmount + savedDiff)
+            : saved;
+          const completed = updates.completed !== undefined ? updates.completed : (finalSaved >= target);
           return {
             ...g,
             name: updates.name.trim(),
             targetAmount: target,
-            savedAmount: saved,
+            savedAmount: finalSaved,
             targetDate: updates.targetDate,
             notes: (updates.notes || '').trim(),
             priority: updates.priority || 'Medium',
@@ -773,84 +862,95 @@ export default function App() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" backgroundColor={colors.background} translucent={false} />
       <View style={styles.appShell}>
-        {activeScreen === 'dashboard' ? (
-          <DashboardScreen
-            budgetSummary={dashboardData.budgetSummary}
-            categorySummaries={dashboardData.categorySummaries}
-            recentTransactions={dashboardData.recentTransactions}
-            goals={budgetState.goals || []}
-            incomeSchedule={budgetState.incomeSchedule}
-            onSaveGoal={handleSaveGoal}
-            onUpdateGoal={handleUpdateGoal}
-            onDeleteGoal={handleDeleteGoal}
-            onOpenProfile={() => setActiveScreen('profile')}
-            onOpenSettings={() => setActiveScreen('settings')}
-            onViewAllTransactions={() => setActiveScreen('transactions')}
-            onDeleteTransaction={handleDeleteTransaction}
-          />
-        ) : activeScreen === 'budgets' ? (
-          <BudgetCenterScreen
-            monthlyIncome={budgetState.monthlyIncome}
-            incomeSchedule={budgetState.incomeSchedule}
-            categories={budgetState.categories}
-            onUpdateIncomeAndSchedule={handleUpdateIncomeAndSchedule}
-            onAddCategory={handleAddCategory}
-            onUpdateCategory={handleUpdateCategory}
-            onDeleteCategory={handleDeleteCategory}
-            onOpenProfile={() => setActiveScreen('profile')}
-            onOpenSettings={() => setActiveScreen('settings')}
-          />
-        ) : activeScreen === 'add' ? (
-          <AddExpenseScreen
-            title={screens[activeScreen].label}
-            categories={budgetState.categories}
-            onSaveExpense={handleSaveTransaction}
-            onAddCategory={handleAddCategory}
-            onOpenProfile={() => setActiveScreen('profile')}
-            onOpenSettings={() => setActiveScreen('settings')}
-          />
-        ) : activeScreen === 'transactions' ? (
-          <TransactionsScreen
-            title={screens[activeScreen].label}
-            budgetSummary={dashboardData.budgetSummary}
-            transactions={budgetState.transactions}
-            categories={budgetState.categories}
-            onUpdateTransaction={handleUpdateTransaction}
-            onDeleteTransaction={handleDeleteTransaction}
-            onOpenProfile={() => setActiveScreen('profile')}
-            onOpenSettings={() => setActiveScreen('settings')}
-          />
-        ) : activeScreen === 'settings' ? (
-          <SettingsScreen
-            onOpenProfile={() => setActiveScreen('profile')}
-            onOpenSettings={() => setActiveScreen('settings')}
+        {clockError && !budgetState.allowTimeTravel ? (
+          <ClockBlockScreen
+            errorType={clockError}
+            onRetry={() => checkClockValidity(budgetState)}
           />
         ) : (
-          <ActiveScreen
-            title={screens[activeScreen].label}
-            monthlyIncome={budgetState.monthlyIncome}
-            onUpdateMonthlyIncome={handleUpdateIncomeAndSchedule}
-            onOpenProfile={() => setActiveScreen('profile')}
-            onOpenSettings={() => setActiveScreen('settings')}
-          />
+          <>
+            {activeScreen === 'dashboard' ? (
+              <DashboardScreen
+                budgetSummary={dashboardData.budgetSummary}
+                categorySummaries={dashboardData.categorySummaries}
+                recentTransactions={dashboardData.recentTransactions}
+                goals={dashboardData.processedGoals || []}
+                incomeSchedule={budgetState.incomeSchedule}
+                onSaveGoal={handleSaveGoal}
+                onUpdateGoal={handleUpdateGoal}
+                onDeleteGoal={handleDeleteGoal}
+                onOpenProfile={() => setActiveScreen('profile')}
+                onOpenSettings={() => setActiveScreen('settings')}
+                onViewAllTransactions={() => setActiveScreen('transactions')}
+                onDeleteTransaction={handleDeleteTransaction}
+              />
+            ) : activeScreen === 'budgets' ? (
+              <BudgetCenterScreen
+                monthlyIncome={budgetState.monthlyIncome}
+                incomeSchedule={budgetState.incomeSchedule}
+                categories={budgetState.categories}
+                onUpdateIncomeAndSchedule={handleUpdateIncomeAndSchedule}
+                onAddCategory={handleAddCategory}
+                onUpdateCategory={handleUpdateCategory}
+                onDeleteCategory={handleDeleteCategory}
+                onOpenProfile={() => setActiveScreen('profile')}
+                onOpenSettings={() => setActiveScreen('settings')}
+              />
+            ) : activeScreen === 'add' ? (
+              <AddExpenseScreen
+                title={screens[activeScreen].label}
+                categories={budgetState.categories}
+                onSaveExpense={handleSaveTransaction}
+                onAddCategory={handleAddCategory}
+                onOpenProfile={() => setActiveScreen('profile')}
+                onOpenSettings={() => setActiveScreen('settings')}
+              />
+            ) : activeScreen === 'transactions' ? (
+              <TransactionsScreen
+                title={screens[activeScreen].label}
+                budgetSummary={dashboardData.budgetSummary}
+                transactions={dashboardData.recentTransactions}
+                categories={budgetState.categories}
+                onUpdateTransaction={handleUpdateTransaction}
+                onDeleteTransaction={handleDeleteTransaction}
+                onOpenProfile={() => setActiveScreen('profile')}
+                onOpenSettings={() => setActiveScreen('settings')}
+              />
+            ) : activeScreen === 'settings' ? (
+              <SettingsScreen
+                onOpenProfile={() => setActiveScreen('profile')}
+                onOpenSettings={() => setActiveScreen('settings')}
+                allowTimeTravel={budgetState.allowTimeTravel}
+                onToggleTimeTravel={handleToggleTimeTravel}
+              />
+            ) : (
+              <ActiveScreen
+                title={screens[activeScreen].label}
+                monthlyIncome={budgetState.monthlyIncome}
+                onUpdateMonthlyIncome={handleUpdateIncomeAndSchedule}
+                onOpenProfile={() => setActiveScreen('profile')}
+                onOpenSettings={() => setActiveScreen('settings')}
+              />
+            )}
+            <View style={styles.navigationSafeArea}>
+              <BottomNavigation
+                tabs={tabs}
+                activeTab={activeScreen}
+                onTabPress={setActiveScreen}
+              />
+            </View>
+            {['dashboard', 'budgets', 'transactions'].includes(activeScreen) && !modalVisible && (
+              <FloatingActionButton onPress={() => setModalVisible(true)} />
+            )}
+            <AddExpenseModal
+              visible={modalVisible}
+              onClose={() => setModalVisible(false)}
+              categories={budgetState.categories}
+              onSaveExpense={handleSaveExpenseInModal}
+              onAddCategory={handleAddCategory}
+            />
+          </>
         )}
-        <View style={styles.navigationSafeArea}>
-          <BottomNavigation
-            tabs={tabs}
-            activeTab={activeScreen}
-            onTabPress={setActiveScreen}
-          />
-        </View>
-        {['dashboard', 'budgets', 'transactions'].includes(activeScreen) && !modalVisible && (
-          <FloatingActionButton onPress={() => setModalVisible(true)} />
-        )}
-        <AddExpenseModal
-          visible={modalVisible}
-          onClose={() => setModalVisible(false)}
-          categories={budgetState.categories}
-          onSaveExpense={handleSaveExpenseInModal}
-          onAddCategory={handleAddCategory}
-        />
         <Toast
           visible={toast.visible}
           message={toast.message}

@@ -98,6 +98,7 @@ const normalizeBudgetState = (storedState) => {
     monthlyIncome: Number.isFinite(storedState?.monthlyIncome)
       ? storedState.monthlyIncome
       : initialBudgetState.monthlyIncome,
+    allowTimeTravel: storedState?.allowTimeTravel !== undefined ? Boolean(storedState.allowTimeTravel) : false,
     incomeSchedule,
     lastProcessedPayday,
     categories,

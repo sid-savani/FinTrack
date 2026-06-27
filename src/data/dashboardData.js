@@ -1,5 +1,6 @@
 export const initialBudgetState = {
   monthlyIncome: 1500,
+  allowTimeTravel: false,
   lastProcessedPayday: '', // YYYY-MM-DD
   incomeSchedule: {
     frequency: 'Monthly', // 'Monthly', 'Bi-Weekly', 'Weekly', 'Daily', 'Custom'
@@ -278,16 +279,52 @@ export const calculateDaysUntilNextIncome = (incomeSchedule) => {
   return Math.max(0, days);
 };
 
+export const getVisibleSavedAmount = (goal, transactions, now = Date.now()) => {
+  if (!goal || !goal.id) return 0;
+  const futureSavingsTx = (transactions || []).filter(t => 
+    t.category === 'savings' && 
+    t.goalId === goal.id && 
+    t.createdAt > now
+  );
+  
+  const futureAdditions = futureSavingsTx
+    .filter(t => t.type === 'expense')
+    .reduce((sum, t) => sum + t.amountValue, 0);
+    
+  const futureWithdrawals = futureSavingsTx
+    .filter(t => t.type === 'income')
+    .reduce((sum, t) => sum + t.amountValue, 0);
+    
+  const netFuture = futureAdditions - futureWithdrawals;
+  return Math.max(0, (goal.savedAmount || 0) - netFuture);
+};
+
 export const buildDashboardData = (budgetState) => {
   const categoriesList = Array.isArray(budgetState.categories) ? budgetState.categories : [];
   
   const todayStr = getLocalDateString(new Date());
+  const now = Date.now();
   
   const activeTransactions = budgetState.transactions.filter(t => {
+    if (budgetState.allowTimeTravel && t.createdAt > now) {
+      return false;
+    }
     if (t.isScheduledIncome && t.paydayDate && t.paydayDate > todayStr) {
       return false;
     }
     return true;
+  });
+
+  const processedGoals = (budgetState.goals || []).map(g => {
+    if (budgetState.allowTimeTravel) {
+      const visibleSaved = getVisibleSavedAmount(g, budgetState.transactions, now);
+      return {
+        ...g,
+        savedAmount: visibleSaved,
+        completed: visibleSaved >= g.targetAmount,
+      };
+    }
+    return g;
   });
 
   const totalExpenses = activeTransactions
@@ -303,8 +340,16 @@ export const buildDashboardData = (budgetState) => {
   
   const daysUntilNextIncome = calculateDaysUntilNextIncome(budgetState.incomeSchedule);
 
+  // Compute expenses by category dynamically from activeTransactions to filter future items
+  const expensesByCategory = activeTransactions
+    .filter(t => t.type !== 'income' && t.category !== 'income')
+    .reduce((acc, t) => {
+      acc[t.category] = (acc[t.category] ?? 0) + t.amountValue;
+      return acc;
+    }, {});
+
   const categorySummaries = categoriesList.map((category) => {
-    const spent = budgetState.expensesByCategory[category.id] ?? 0;
+    const spent = expensesByCategory[category.id] ?? 0;
     const limit = category.budget ?? 0;
     const remaining = limit - spent;
     const percentVal = limit > 0 ? Math.round((spent / limit) * 100) : 0;
@@ -340,11 +385,11 @@ export const buildDashboardData = (budgetState) => {
 
   const committedExpenses = totalCommitted + uncategorizedSpent;
 
-  // Calculate recommended savings cycle for goals
-  const activeGoals = (budgetState.goals || []).filter((g) => !g.completed);
+  // Calculate recommended savings cycle for goals using processed goals and active transactions
+  const activeGoals = processedGoals.filter((g) => !g.completed);
   let totalGoalSavingsCycle = 0;
   activeGoals.forEach((g) => {
-    const req = calculateGoalSavingsRequired(g, budgetState.incomeSchedule, budgetState.transactions);
+    const req = calculateGoalSavingsRequired(g, budgetState.incomeSchedule, activeTransactions);
     totalGoalSavingsCycle += req.cycleSavingsRemaining;
   });
 
@@ -366,11 +411,12 @@ export const buildDashboardData = (budgetState) => {
   return {
     budgetSummary,
     categorySummaries,
-    recentTransactions: budgetState.transactions,
+    recentTransactions: activeTransactions,
+    processedGoals,
   };
 };
 
-export const calculateGoalSavingsRequired = (goal, incomeSchedule, transactions = []) => {
+export const calculateGoalSavingsRequired = (goal, incomeSchedule, transactions = [], today = new Date()) => {
   if (!goal || !goal.id) {
     return {
       remaining: 0,
@@ -386,13 +432,13 @@ export const calculateGoalSavingsRequired = (goal, incomeSchedule, transactions 
   const saved = Number(goal.savedAmount || 0);
   const remaining = Math.max(0, target - saved);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const todayObj = new Date(today);
+  todayObj.setHours(0, 0, 0, 0);
 
-  const targetDateObj = parseLocalDate(goal.targetDate || getLocalDateString(today));
+  const targetDateObj = parseLocalDate(goal.targetDate || getLocalDateString(todayObj));
   
   const msPerDay = 24 * 60 * 60 * 1000;
-  const diffMs = targetDateObj.getTime() - today.getTime();
+  const diffMs = targetDateObj.getTime() - todayObj.getTime();
   const daysRemaining = Math.max(1, Math.ceil(diffMs / msPerDay));
 
   const frequency = incomeSchedule?.frequency || 'Monthly';
@@ -408,14 +454,14 @@ export const calculateGoalSavingsRequired = (goal, incomeSchedule, transactions 
   }
 
   // Calculate start of current cycle (cycleDays before nextPayday)
-  const nextPayday = getNextPaydayDate(incomeSchedule, today);
+  const nextPayday = getNextPaydayDate(incomeSchedule, todayObj);
   const cycleStart = new Date(nextPayday);
   if (isNaN(cycleStart.getTime())) {
-    cycleStart.setTime(today.getTime() - cycleDays * 24 * 60 * 60 * 1000);
+    cycleStart.setTime(todayObj.getTime() - cycleDays * 24 * 60 * 60 * 1000);
   } else {
     cycleStart.setDate(nextPayday.getDate() - cycleDays);
     if (isNaN(cycleStart.getTime())) {
-      cycleStart.setTime(today.getTime() - cycleDays * 24 * 60 * 60 * 1000);
+      cycleStart.setTime(todayObj.getTime() - cycleDays * 24 * 60 * 60 * 1000);
     }
   }
   cycleStart.setHours(0, 0, 0, 0);
@@ -435,7 +481,13 @@ export const calculateGoalSavingsRequired = (goal, incomeSchedule, transactions 
   const savedThisCycle = Math.max(0, savingsThisCycle - withdrawalsThisCycle);
 
   const remainingAtStart = Math.max(0, target - (saved - savedThisCycle));
-  const recommendedDailySavingAtStart = remainingAtStart / daysRemaining;
+  
+  // Calculate days remaining from cycle start date to target date to keep cycle calculations stable
+  const targetDateMs = targetDateObj.getTime();
+  const diffStartMs = targetDateMs - cycleStartMs;
+  const daysRemainingAtStart = Math.max(1, Math.ceil(diffStartMs / msPerDay));
+
+  const recommendedDailySavingAtStart = remainingAtStart / daysRemainingAtStart;
   const recommendedCycleSavingAtStart = Math.min(remainingAtStart, recommendedDailySavingAtStart * cycleDays);
   const cycleSavingsRemaining = Math.max(0, recommendedCycleSavingAtStart - savedThisCycle);
 
