@@ -487,6 +487,7 @@ export default function App() {
     const title = newCategory.title.trim();
     const budget = Number(newCategory.budget);
     const color = newCategory.color;
+    const frequency = newCategory.frequency || 'Monthly';
 
     if (!title || title.length > 20 || !Number.isFinite(budget) || budget < 0 || !color) {
       return false;
@@ -503,7 +504,7 @@ export default function App() {
     setBudgetState((currentState) => {
       const nextCategories = [
         ...currentState.categories,
-        { id: categoryId, title, color, budget },
+        { id: categoryId, title, color, budget, frequency },
       ];
       return {
         ...currentState,
@@ -523,6 +524,7 @@ export default function App() {
     const title = updates.title.trim();
     const budget = Number(updates.budget);
     const color = updates.color;
+    const frequency = updates.frequency || 'Monthly';
 
     if (!title || title.length > 20 || !Number.isFinite(budget) || budget < 0 || !color) {
       return false;
@@ -537,7 +539,7 @@ export default function App() {
 
     setBudgetState((currentState) => {
       const nextCategories = currentState.categories.map((cat) =>
-        cat.id === categoryId ? { ...cat, title, color, budget } : cat
+        cat.id === categoryId ? { ...cat, title, color, budget, frequency } : cat
       );
       return {
         ...currentState,

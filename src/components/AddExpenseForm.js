@@ -274,6 +274,7 @@ export default function AddExpenseForm({
   const [newCatName, setNewCatName] = useState('');
   const [newCatBudget, setNewCatBudget] = useState('');
   const [newCatColor, setNewCatColor] = useState(colorPalette[0]);
+  const [newCatFrequency, setNewCatFrequency] = useState('Monthly');
   const [createError, setCreateError] = useState('');
 
   const handleCreateCategory = () => {
@@ -298,7 +299,7 @@ export default function AddExpenseForm({
     }
 
     if (onAddCategory) {
-      const addedCategoryId = onAddCategory({ title, budget: budgetVal, color: newCatColor });
+      const addedCategoryId = onAddCategory({ title, budget: budgetVal, color: newCatColor, frequency: newCatFrequency });
       if (addedCategoryId) {
         // Automatically select the newly created category
         setForm((current) => ({
@@ -309,6 +310,7 @@ export default function AddExpenseForm({
         setNewCatName('');
         setNewCatBudget('');
         setNewCatColor(colorPalette[0]);
+        setNewCatFrequency('Monthly');
         setCreateError('');
         setIsCreateModalVisible(false);
       } else {
@@ -705,6 +707,28 @@ export default function AddExpenseForm({
                   keyboardType="decimal-pad"
                   style={styles.modalInput}
                 />
+
+                <Text style={styles.modalLabel}>Budget Period</Text>
+                <Text style={styles.fieldHint}>How often should this budget reset?</Text>
+                <View style={styles.frequencyRow}>
+                  {['Monthly', 'Weekly', 'Bi-Weekly', 'Yearly'].map((freq) => {
+                    const isSelected = newCatFrequency === freq;
+                    return (
+                      <Pressable
+                        key={freq}
+                        onPress={() => {
+                          setNewCatFrequency(freq);
+                          if (createError) setCreateError('');
+                        }}
+                        style={[styles.freqChip, isSelected && styles.freqChipActive]}
+                      >
+                        <Text style={[styles.freqChipText, isSelected && styles.freqChipTextActive]}>
+                          {freq}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
 
                 <Text style={styles.modalLabel}>Select Color</Text>
                 <View style={styles.colorGrid}>
@@ -1388,5 +1412,38 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
     opacity: 0.5,
+  },
+  frequencyRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  freqChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radii.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  freqChipActive: {
+    backgroundColor: colors.successSoft,
+    borderColor: '#BFEAD8',
+  },
+  freqChipText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  freqChipTextActive: {
+    color: colors.primaryDark,
+  },
+  fieldHint: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: -2,
+    marginBottom: spacing.xs,
   },
 });

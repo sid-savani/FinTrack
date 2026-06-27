@@ -146,6 +146,39 @@ export const getLocalDateString = (date) => {
   return `${y}-${m}-${d}`;
 };
 
+/**
+ * Returns the start-of-period date for a category based on its budget frequency.
+ * 'Monthly'   → 1st of current calendar month
+ * 'Weekly'    → Most recent Monday (start of ISO week)
+ * 'Bi-Weekly' → 14 days ago from today
+ * 'Yearly'    → January 1st of current year
+ */
+export const getCategoryPeriodStart = (frequency) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  if (frequency === 'Weekly') {
+    const dayOfWeek = today.getDay(); // 0 = Sunday
+    const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - daysSinceMonday);
+    return monday;
+  }
+
+  if (frequency === 'Bi-Weekly') {
+    const twoWeeksAgo = new Date(today);
+    twoWeeksAgo.setDate(today.getDate() - 13); // 14 days including today
+    return twoWeeksAgo;
+  }
+
+  if (frequency === 'Yearly') {
+    return new Date(today.getFullYear(), 0, 1, 0, 0, 0, 0);
+  }
+
+  // Default: 'Monthly' — 1st of current calendar month
+  return new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+};
+
 export const getNextPaydayDate = (schedule, fromDate) => {
   const { frequency = 'Monthly', incomeDay = 1, dayOfWeek = 'Monday', nextPayday = '' } = schedule || {};
   
@@ -340,13 +373,47 @@ export const buildDashboardData = (budgetState) => {
   
   const daysUntilNextIncome = calculateDaysUntilNextIncome(budgetState.incomeSchedule);
 
-  // Compute expenses by category dynamically from activeTransactions to filter future items
-  const expensesByCategory = activeTransactions
-    .filter(t => t.type !== 'income' && t.category !== 'income')
-    .reduce((acc, t) => {
-      acc[t.category] = (acc[t.category] ?? 0) + t.amountValue;
-      return acc;
-    }, {});
+  // Compute expenses by category, filtered to each category's budget period
+  const expenseTransactions = activeTransactions.filter(
+    t => t.type !== 'income' && t.category !== 'income'
+  );
+
+  // Build a map of category id → period start timestamp for fast lookups
+  const categoryPeriodStartMap = {};
+  categoriesList.forEach((cat) => {
+    const freq = cat.frequency || 'Monthly';
+    const periodStart = getCategoryPeriodStart(freq);
+    categoryPeriodStartMap[cat.id] = periodStart.getTime();
+  });
+
+  // Sum spending per category, only counting transactions within the category's current period
+  const expensesByCategory = {};
+  expenseTransactions.forEach((t) => {
+    const periodStartMs = categoryPeriodStartMap[t.category];
+    // If this category has a defined period, filter by it; otherwise count all
+    if (periodStartMs !== undefined) {
+      if (t.createdAt >= periodStartMs) {
+        expensesByCategory[t.category] = (expensesByCategory[t.category] ?? 0) + t.amountValue;
+      }
+    } else {
+      // Uncategorized or deleted-category transactions — count all (no period)
+      expensesByCategory[t.category] = (expensesByCategory[t.category] ?? 0) + t.amountValue;
+    }
+  });
+
+  console.log('[FinTrack Debug] buildDashboardData', {
+    today: new Date().toString(),
+    categoryPeriodStartMap,
+    expensesByCategory,
+    transactionCount: expenseTransactions.length,
+    transactions: expenseTransactions.map(t => ({
+      title: t.title,
+      category: t.category,
+      createdAt: t.createdAt,
+      createdAtDate: new Date(t.createdAt).toString(),
+      amount: t.amountValue
+    }))
+  });
 
   const categorySummaries = categoriesList.map((category) => {
     const spent = expensesByCategory[category.id] ?? 0;
@@ -369,6 +436,8 @@ export const buildDashboardData = (budgetState) => {
       amount: formatCurrency(spent),
     };
   });
+
+  const periodFilteredTotalSpent = categorySummaries.reduce((sum, cat) => sum + cat.spent, 0);
 
   // Calculate committed expenses (budgets max limits + uncategorized expenses)
   const totalCommitted = categorySummaries.reduce((sum, cat) => {
@@ -406,6 +475,8 @@ export const buildDashboardData = (budgetState) => {
     additionalIncome: totalAdditionalIncome,
     expenseCount: activeTransactions.filter(t => t.type !== 'income' && t.category !== 'income').length,
     discretionarySafeSpend,
+    periodFilteredTotalSpent,
+    formattedPeriodTotalSpent: formatCurrency(periodFilteredTotalSpent),
   };
 
   return {

@@ -26,6 +26,9 @@ const normalizeTransaction = (transaction, index) => {
     : parseTransactionAmount(transaction?.amount);
   const normalizedAmount = Math.abs(numericAmount);
 
+  const parsedCreatedAt = Number(transaction?.createdAt);
+  const createdAtVal = Number.isFinite(parsedCreatedAt) ? parsedCreatedAt : fallbackCreatedAt;
+
   return {
     id: String(transaction?.id ?? `${fallbackCreatedAt}`),
     title: String(transaction?.title ?? ''),
@@ -36,7 +39,7 @@ const normalizeTransaction = (transaction, index) => {
     paydayDate: transaction?.paydayDate ? String(transaction.paydayDate) : null,
     goalId: transaction?.goalId ? String(transaction.goalId) : null,
     date: String(transaction?.date ?? getCurrentDateLabel()),
-    createdAt: Number.isFinite(transaction?.createdAt) ? transaction.createdAt : fallbackCreatedAt,
+    createdAt: createdAtVal,
     amountValue: normalizedAmount,
     amount: String(transaction?.amount ?? formatTransactionAmount(normalizedAmount, normalizedCategory, type)),
   };

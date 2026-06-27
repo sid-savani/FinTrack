@@ -349,9 +349,9 @@ const BudgetOverview = forwardRef(function BudgetOverview({
               </Svg>
               <View style={styles.chartCenterTextContainer}>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>
-                  {budgetSummary.formattedTotalExpenses}
+                  {budgetSummary.formattedPeriodTotalSpent ?? budgetSummary.formattedTotalExpenses ?? '$0'}
                 </Text>
-                <Text style={styles.chartText}>Total Spent</Text>
+                <Text style={styles.chartText}>Period Spent</Text>
               </View>
             </View>
 
