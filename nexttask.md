@@ -19,10 +19,15 @@
 - Added interactive, theme-matched search input with dynamic focus highlights, a custom calendar date picker modal for specific day filtering, and moved all layout filters (Type, Date, Categories) into a consolidated Filters Bottom Sheet Modal on the Transactions screen
 - Implemented category label truncation for names strictly longer than 9 characters (e.g. "Entertain...") inside the Budget Limits listing on the Budget Center screen, preventing horizontal text layout overflows
 - Removed the three summary cards (Income, Goal Progress, Safe Daily Spend) from the top of the Transactions screen to clean up the layout and maximize the list and filter views
-- Restricted category cards inside the Budget Overview to a maximum of 3 cards vertically, introducing a refined vertical capsule pill next to the middle card for bidirectional paging with smooth vertical slide/fade transitions, and resolved shadow clipping issues across all pages.
+- Restricted category cards inside the Budget Overview to a maximum of 3 cards vertically, introducing a refined vertical capsule pill next to the middle card for bidirectional paging with smooth vertical slide/fade transitions, and resolved shadow clipping issues across all pages
+- Added dynamic Savings Goals configuration (target amounts, completion dates, category mapping) with positive/negative transactions representing deposits and withdrawals
+- Developed paycheck-by-paycheck target planning calculating dynamic cycle savings requirements based on pay cycle duration and remaining dates
+- Created a 3-page horizontal pager on the Dashboard, adding Savings Allocation and Goal Progress list views next to the Budget Overview chart
+- Upgraded the category vertical pager capsule to a morphing control transitioning smoothly from a 30px glassy circle with dynamic padding alignments on terminal pages to a 72px pill on middle pages, utilizing scroll-based opacity fade out animations on scroll
+- Normalized card list layouts by rendering transparent placeholder items to preserve box dimensions and keep pager alignment locked vertically across all pages
 
 ## Next Goal
-Implement Phase 4 - Shopping List workflow.
+Implement Phase 2 - Shopping List workflow.
 
 ### Requirements:
 - Add a new screen or sub-workflow for Shopping Lists.

@@ -46,7 +46,12 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Created a lightweight custom calendar date picker modal to choose specific day filters without installing external date libraries
 - Truncated category names strictly longer than 9 characters inside the Budget Limits listing on the Budget Center screen to "9 characters + ..." (e.g., "Entertain..."), resolving horizontal text layout overlaps with budget limit amounts while preserving original category names elsewhere in modals, inputs, and charts
 - Cleaned up the Transactions tab layout by removing the three summary/balance cards (Income, Goal Progress, and Safe Daily Spend) from the top of the screen to improve focus and vertical space efficiency
-- Restricted category cards in the Budget Overview chart section to 3 cards per page, utilizing a refined vertical capsule pill next to the middle card for bidirectional paging with smooth vertical slide/fade transitions, and resolved shadow clipping issues across all pages.
+- Restricted category cards in the Budget Overview chart section to 3 cards per page, utilizing a refined vertical capsule pill next to the middle card for bidirectional paging with smooth vertical slide/fade transitions, and resolved shadow clipping issues across all pages
+- Added dynamic Savings Goals configuration (title, target amount, target completion date, category mapping) with positive/negative transactions representing deposits and withdrawals
+- Developed paycheck-by-paycheck target planning calculating dynamic cycle savings requirements based on pay cycle duration and remaining dates
+- Created a 3-page horizontal pager on the Dashboard, adding Savings Allocation and Goal Progress list views next to the Budget Overview chart
+- Upgraded the category vertical pager capsule to a morphing control transitioning smoothly from a 30px glassy circle with dynamic padding alignments on terminal pages to a 72px pill on middle pages, utilizing scroll-based opacity fade out animations on scroll
+- Normalized card list layouts by rendering transparent placeholder items to preserve box dimensions and keep pager alignment locked vertically across all pages
 
 ## In Progress
 
@@ -83,7 +88,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 
 ## Next Recommended Feature
 
-Build the next budget workflow area, likely shopping lists or budget visualization.
+Build the next budget workflow area: Phase 2 - Shopping List workflow.
 
 ## Future Features
 
@@ -91,7 +96,6 @@ Build the next budget workflow area, likely shopping lists or budget visualizati
 - Export and import of budget data
 - Monthly history
 - Recurring expenses
-- Savings goals
 
 ## Dependencies
 
