@@ -1,9 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { colors, radii, spacing } from '../theme/theme';
-import { formatMoney } from '../data/dashboardData';
+import { formatMoney, parseLocalDate } from '../data/dashboardData';
 
-export default function BudgetSummary({ summary }) {
+export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
   const daysUntilNextIncome = summary.daysUntilNextIncome ?? 1;
 
   let thirdCardTitle = 'Safe Daily Spend';
@@ -12,7 +12,7 @@ export default function BudgetSummary({ summary }) {
   let thirdCardSubtext = '';
 
   const income = summary.income ?? 0;
-  const remainingBalance = summary.remainingBalance ?? 0;
+  const discretionarySafeSpend = summary.discretionarySafeSpend ?? summary.remainingBalance ?? 0;
 
   // Format the subtext for days count
   if (daysUntilNextIncome === 0) {
@@ -26,12 +26,12 @@ export default function BudgetSummary({ summary }) {
   // Divisor to prevent divide by zero
   const divisor = daysUntilNextIncome === 0 ? 1 : daysUntilNextIncome;
 
-  if (remainingBalance < 0) {
+  if (discretionarySafeSpend < 0) {
     thirdCardTitle = 'Daily Recovery';
     if (daysUntilNextIncome === 0) {
       thirdCardValue = 'Review Budget';
     } else {
-      const dailyRecovery = Math.abs(remainingBalance) / divisor;
+      const dailyRecovery = Math.abs(discretionarySafeSpend) / divisor;
       thirdCardValue = `Save ${formatMoney(dailyRecovery)}/day`;
     }
     thirdCardColor = colors.red;
@@ -41,10 +41,10 @@ export default function BudgetSummary({ summary }) {
       thirdCardValue = '$0/day';
       thirdCardColor = null;
     } else {
-      const dailySpend = remainingBalance / divisor;
+      const dailySpend = discretionarySafeSpend / divisor;
       thirdCardValue = `${formatMoney(dailySpend)}/day`;
 
-      const ratio = remainingBalance / income;
+      const ratio = discretionarySafeSpend / income;
       if (ratio < 0.3) {
         thirdCardColor = colors.amber;
       } else {
@@ -54,52 +54,141 @@ export default function BudgetSummary({ summary }) {
   }
 
   const additionalIncome = summary.additionalIncome ?? 0;
-  const expenseCount = summary.expenseCount ?? 0;
 
-  const cards = [
-    {
-      label: 'Income',
-      value: summary.formattedIncome,
-      subtext: additionalIncome > 0 ? `+${formatMoney(additionalIncome)} extra` : 'Base monthly income',
-    },
-    {
-      label: 'Total Expenses',
-      value: summary.formattedTotalExpenses,
-      subtext: expenseCount === 1 ? '1 expense' : `${expenseCount} expenses`,
-    },
-    {
-      label: thirdCardTitle,
-      value: thirdCardValue,
-      color: thirdCardColor,
-      subtext: thirdCardSubtext,
-    },
-  ];
+  // Find all active (incomplete) goals
+  const activeGoals = (goals || []).filter((g) => !g.completed);
+  const activeCount = activeGoals.length;
+  const activeGoal = activeCount > 0 ? activeGoals[0] : null;
 
   return (
     <View style={styles.row}>
-      {cards.map((card) => (
-        <View key={card.label} style={styles.card}>
-          <View style={styles.titleContainer}>
-            <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
-              {card.label}
-            </Text>
-          </View>
-          <View style={styles.valueSection}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[styles.value, card.color ? { color: card.color } : null]}
-            >
-              {card.value}
-            </Text>
-            {card.subtext ? (
-              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
-                {card.subtext}
-              </Text>
-            ) : null}
-          </View>
+      {/* Card 1: Income */}
+      <View style={styles.card}>
+        <View style={styles.titleContainer}>
+          <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
+            Income
+          </Text>
         </View>
-      ))}
+        <View style={styles.valueSection}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={styles.value}
+          >
+            {summary.formattedIncome}
+          </Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+            {additionalIncome > 0 ? `+${formatMoney(additionalIncome)} extra` : 'Base income'}
+          </Text>
+        </View>
+      </View>
+
+      {/* Card 2: Goal Progress (Interactive) */}
+      <TouchableOpacity
+        activeOpacity={0.7}
+        onPress={() => onPressGoal(activeGoal)}
+        style={[styles.card, styles.interactiveCard]}
+      >
+        <View style={styles.titleContainer}>
+          <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
+            Goal Progress
+          </Text>
+        </View>
+        {activeCount > 0 ? (
+          (() => {
+            if (activeCount === 1) {
+              const target = activeGoal.targetAmount;
+              const saved = activeGoal.savedAmount;
+              const progressPercent = target > 0 ? Math.round((saved / target) * 100) : 0;
+
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              const targetDateObj = parseLocalDate(activeGoal.targetDate);
+              const msPerDay = 24 * 60 * 60 * 1000;
+              const diffMs = targetDateObj.getTime() - today.getTime();
+              const daysRemaining = Math.max(0, Math.ceil(diffMs / msPerDay));
+
+              return (
+                <View style={styles.valueSection}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalName}>
+                    {activeGoal.type === 'savings' ? '💰' : '🛍️'} {activeGoal.name}
+                  </Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.value}>
+                    {formatMoney(saved)} / {formatMoney(target)}
+                  </Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+                    {progressPercent}% • {daysRemaining}d left
+                  </Text>
+                </View>
+              );
+            } else {
+              const totalSaved = activeGoals.reduce((sum, g) => sum + g.savedAmount, 0);
+              const totalTarget = activeGoals.reduce((sum, g) => sum + g.targetAmount, 0);
+              const progressPercent = totalTarget > 0 ? Math.round((totalSaved / totalTarget) * 100) : 0;
+
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              let minDaysLeft = Infinity;
+              activeGoals.forEach((g) => {
+                const targetDateObj = parseLocalDate(g.targetDate);
+                const msPerDay = 24 * 60 * 60 * 1000;
+                const diffMs = targetDateObj.getTime() - today.getTime();
+                const days = Math.max(0, Math.ceil(diffMs / msPerDay));
+                if (days < minDaysLeft) {
+                  minDaysLeft = days;
+                }
+              });
+              if (minDaysLeft === Infinity) minDaysLeft = 0;
+
+              return (
+                <View style={styles.valueSection}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalName}>
+                    🏁 {activeCount} Active Goals
+                  </Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.value}>
+                    {formatMoney(totalSaved)} / {formatMoney(totalTarget)}
+                  </Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+                    {progressPercent}% • Next in {minDaysLeft}d
+                  </Text>
+                </View>
+              );
+            }
+          })()
+        ) : (
+          <View style={styles.valueSection}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.noGoalValue}>
+              No active goal
+            </Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+              Tap to create
+            </Text>
+          </View>
+        )}
+      </TouchableOpacity>
+
+      {/* Card 3: Safe Daily Spend */}
+      <View style={styles.card}>
+        <View style={styles.titleContainer}>
+          <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
+            {thirdCardTitle}
+          </Text>
+        </View>
+        <View style={styles.valueSection}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[styles.value, thirdCardColor ? { color: thirdCardColor } : null]}
+          >
+            {thirdCardValue}
+          </Text>
+          {thirdCardSubtext ? (
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.subtext}>
+              {thirdCardSubtext}
+            </Text>
+          ) : null}
+        </View>
+      </View>
     </View>
   );
 }
@@ -118,6 +207,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     justifyContent: 'space-between',
+  },
+  interactiveCard: {
+    borderColor: colors.border,
   },
   titleContainer: {
     height: 36,
@@ -139,6 +231,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '900',
     lineHeight: 18,
+  },
+  goalName: {
+    color: colors.primaryDark,
+    fontSize: 10,
+    fontWeight: '800',
+    lineHeight: 12,
+  },
+  noGoalValue: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '800',
   },
   subtext: {
     color: colors.textMuted,

@@ -48,9 +48,14 @@ const getColorScheme = (income, remaining) => {
 };
 
 export default function BalanceCard({ summary }) {
-  const { income = 0, totalExpenses = 0, remainingBalance = 0 } = summary || {};
+  const {
+    income = 0,
+    totalExpenses = 0,
+    remainingBalance = 0,
+    currentCycleRemaining = 0,
+  } = summary || {};
 
-  const clampedProgress = income > 0 ? Math.max(0, Math.min(1, remainingBalance / income)) : 0;
+  const clampedProgress = income > 0 ? Math.max(0, Math.min(1, currentCycleRemaining / income)) : 0;
   const progressAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -66,17 +71,17 @@ export default function BalanceCard({ summary }) {
     outputRange: ['0%', '100%'],
   });
 
-  const scheme = getColorScheme(income, remainingBalance);
+  const scheme = getColorScheme(income, currentCycleRemaining);
 
   let supportingText = '';
   if (income === 0 && totalExpenses === 0) {
     supportingText = 'Add income to start tracking your finances.';
-  } else if (remainingBalance < 0) {
-    supportingText = `Overspent by ${formatMoney(Math.abs(remainingBalance))}`;
+  } else if (currentCycleRemaining < 0) {
+    supportingText = `Overspent by ${formatMoney(Math.abs(currentCycleRemaining))}`;
   } else if (totalExpenses === income) {
     supportingText = 'All income has been allocated.';
   } else {
-    supportingText = `${formatMoney(totalExpenses)} spent of ${formatMoney(income)} income`;
+    supportingText = `${formatMoney(totalExpenses)} spent of ${formatMoney(income)} income this cycle`;
   }
 
   return (

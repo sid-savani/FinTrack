@@ -1,0 +1,94 @@
+# FinTrack - How Your Budget Calculations Work
+
+This document explains the math and logic behind FinTrack in simple, everyday language. You don't need any coding or math background to understand how the app calculates your spending limits and keeps track of your goals.
+
+---
+
+## 1. Income & Cash Flow (Where Your Money Goes)
+
+### Base Income vs. Extra Income
+FinTrack breaks your money down into two streams:
+* **Regular Income (Base Monthly Income):** This is your main starting paycheck (e.g., your monthly salary).
+* **Extra Income:** Any other money you make during the month, such as freelance work, bonuses, cash gifts, or side gigs, which you log manually.
+
+**Total Income = Your Regular Monthly Income + All Extra Income Logged**
+
+### Your Remaining Balance
+* **Total Expenses:** The sum of all money you have logged as spent. (This includes money you transfer into your savings goals, since that money is "spent" out of your main checking balance).
+* **Remaining Balance:** The actual cash left in your account right now. 
+  
+  **Remaining Balance = Total Income - Total Expenses**
+
+---
+
+## 2. Category Budgets (Setting Spending Limits)
+
+When you set up budgets for categories (like Groceries, Transport, or Bills), the app checks your spending against your limits:
+
+### Visual Color Alerts (Red, Yellow, Green)
+To help you see how you are doing at a glance, the app color-codes your categories:
+* 🔴 **Overspent or Reached (100% or more):** You have hit or exceeded your limit. The app will show a red alert and tell you exactly how much you are over budget (e.g., *"Over by $50"*).
+* 🟡 **Warning (80% to 99%):** You are getting very close to your limit. The progress bar turns yellow/amber to warn you to slow down.
+* 🟢 **Normal (Under 80%):** You are in the safe zone. The progress bar shows your custom category color and tells you how much money is left (e.g., *"$60 left"*).
+
+### Why the App Uses "Committed Expenses" instead of just "Spent Cash"
+If you set a budget, you expect to spend that money. To keep your daily spending suggestions safe, the app calculates your **Committed Expenses** (your absolute worst-case scenario).
+* If you set a budget of **$300** for Groceries but have only spent **$100** so far, the app still assumes you are going to spend the remaining **$200** later in the month. Therefore, it subtracts the full **$300** from your safe daily spending calculations.
+* If you overspend a category (for example, you budgeted **$300** but spent **$350**), the app uses the actual spent amount (**$350**) instead.
+* **Uncategorized Expenses:** Any miscellaneous purchases that don't fit into your defined budget categories are also added to your committed expenses.
+
+---
+
+## 3. Savings Goals (Planning for the Future)
+
+You can create goals to buy items (Spend Goals like a *"New Laptop"*) or build wealth (Savings Goals like an *"Emergency Fund"*).
+
+### Saving Money & Withdrawing Money
+* **Saving (Depositing):** When you add money to a goal, the app logs a transaction under the category `savings`. This counts as a completed expense from your main balance and locks it into your goal.
+* **Withdrawing:** If you need to take money out of a goal back into your main account, the app logs a transaction that adds the cash back to your available funds and lowers your goal progress.
+* **Days Left:** The app calculates the exact calendar days remaining until your target completion date. If the date has already passed and you aren't done, it defaults to 1 day left.
+* **Recommended Daily Saving:** This is the remaining amount you need to save, divided by the days left.
+
+### Paycheck-by-Paycheck Savings targets (Pay Cycle Savings)
+Instead of forcing you to save the entire goal at once, the app breaks it down into your paycheck periods (your cycle):
+1. The app finds the start of your current paycheck period based on your payday schedule.
+2. It looks at how much money you have successfully saved towards your goal *since that payday*.
+3. It determines the target amount you *should* save during this cycle to stay on track.
+4. It calculates your **Cycle Savings Remaining** (what you still need to set aside before your next payday). Once you save that portion, the app flags your goal for this cycle as *"Cycle Reached!"*
+
+---
+
+## 4. Daily Spending Guidance (How Much Can I Spend Today?)
+
+The app features a smart card on the dashboard that tells you exactly how much cash is safe to spend today.
+
+### Step 1: Calculate Your "Safe Spend Cushion"
+The app calculates your **Safe Spend Cushion** by taking your total income and subtracting:
+* Your worst-case category budgets (Committed Expenses).
+* The cycle savings targets you still need to meet for your goals before next payday.
+
+### Step 2: Determine the Daily Limit
+The app checks how many days are left until your next payday:
+* **If you have money left in your cushion:** The app divides your Safe Spend Cushion by the number of days until payday.
+  * This is your **Safe Daily Spend** (e.g., *"$25/day"*).
+  * If your cushion is healthy, it highlights green. If your cushion is thin (less than 30% of your total income), it highlights yellow to advise caution.
+* **If your cushion is negative (you are over budget):** The app divides the deficit by the days until payday.
+  * This is your **Daily Recovery** target (e.g., *"Save $10/day"*). It shows you how much you need to cut back daily to balance your budget by next payday. It highlights red as an alert.
+  * If payday is today, it tells you to *"Review Budget"*.
+
+---
+
+## 5. Payday Rollovers (Getting Paid Automatically)
+
+You don't need to manually log your regular paycheck transaction every time you get paid. The app handles it:
+
+* **Automatic Logging:** Whenever you open the app, it checks the calendar. If a payday date has passed since you last opened the app, it automatically writes a paycheck transaction into your history.
+* **No Double Paychecks:** The app remembers the dates it processed. If you close and reopen the app on the same day, it knows not to create duplicate paychecks.
+* **Time Travel & Clock Safety:** If you change your device clock (for travel or timezones), the app has safety checks to prevent paycheck logging glitches.
+
+---
+
+## 6. Timezone & Date Safeguards
+Dates can be tricky on phones because timezones can shift a date forward or backward by a day. 
+* To prevent your budgets from rolling over early or late, FinTrack ignores global internet times. 
+* Instead, it reads the calendar year, month, and day directly from your phone's clock. Midnight on your phone is always midnight for your budget, no matter where you travel.

@@ -1,9 +1,14 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View, Switch } from 'react-native';
 
 import AppHeader from '../components/AppHeader';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 
-export default function SettingsScreen({ onOpenProfile, onOpenSettings }) {
+export default function SettingsScreen({
+  onOpenProfile,
+  onOpenSettings,
+  allowTimeTravel = false,
+  onToggleTimeTravel,
+}) {
   return (
     <View style={styles.screen}>
       <AppHeader
@@ -13,15 +18,35 @@ export default function SettingsScreen({ onOpenProfile, onOpenSettings }) {
         onOpenSettings={onOpenSettings}
       />
       <View style={styles.content}>
+        {/* Sandbox Settings */}
         <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Sandbox Settings</Text>
+          <View style={styles.settingRow}>
+            <View style={styles.settingTextContainer}>
+              <Text style={styles.settingTitle}>Clock Testing Mode</Text>
+              <Text style={styles.settingSubtitle}>
+                Allow date shifts in device settings for cycle testing. If disabled, FinTrack locks if device clock is inaccurate.
+              </Text>
+            </View>
+            <Switch
+              value={allowTimeTravel}
+              onValueChange={onToggleTimeTravel}
+              trackColor={{ false: colors.border, true: colors.primary + '80' }}
+              thumbColor={allowTimeTravel ? colors.primary : '#F4F3F4'}
+            />
+          </View>
+        </View>
+
+        {/* Future Settings Placeholder */}
+        <View style={[styles.card, styles.placeholderCard]}>
           <Image
             source={require('../../assets/settings.png')}
-            style={styles.icon}
+            style={styles.placeholderIcon}
             resizeMode="contain"
           />
-          <Text style={styles.title}>Settings & Preferences</Text>
-          <Text style={styles.body}>
-            This area will contain system configurations, dark mode preferences, and backup settings in a future update.
+          <Text style={styles.placeholderTitle}>System Preferences</Text>
+          <Text style={styles.placeholderBody}>
+            Configurations for notifications, dark mode, and backup recovery will be available in a future update.
           </Text>
         </View>
       </View>
@@ -32,37 +57,68 @@ export default function SettingsScreen({ onOpenProfile, onOpenSettings }) {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    backgroundColor: colors.background,
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
     padding: spacing.xl,
+    gap: spacing.lg,
   },
   card: {
-    alignItems: 'center',
-    padding: spacing.xl,
-    borderRadius: radii.lg,
+    padding: spacing.lg,
+    borderRadius: radii.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     ...shadows.card,
   },
-  icon: {
-    width: 64,
-    height: 64,
-  },
-  title: {
-    marginTop: spacing.lg,
-    color: colors.navy,
-    fontSize: 22,
+  sectionTitle: {
+    fontSize: 16,
     fontWeight: '900',
+    color: colors.navy,
+    marginBottom: spacing.md,
   },
-  body: {
-    marginTop: spacing.sm,
-    color: colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
-    textAlign: 'center',
+  settingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  settingTextContainer: {
+    flex: 1,
+  },
+  settingTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.text,
+    marginBottom: 2,
+  },
+  settingSubtitle: {
+    fontSize: 11,
     fontWeight: '600',
+    color: colors.textMuted,
+    lineHeight: 15,
+  },
+  placeholderCard: {
+    alignItems: 'center',
+    paddingVertical: spacing.xl,
+  },
+  placeholderIcon: {
+    width: 48,
+    height: 48,
+  },
+  placeholderTitle: {
+    marginTop: spacing.md,
+    fontSize: 16,
+    fontWeight: '900',
+    color: colors.navy,
+  },
+  placeholderBody: {
+    marginTop: spacing.xs,
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textMuted,
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });

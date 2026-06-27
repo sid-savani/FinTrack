@@ -26,6 +26,9 @@ const normalizeTransaction = (transaction, index) => {
     : parseTransactionAmount(transaction?.amount);
   const normalizedAmount = Math.abs(numericAmount);
 
+  const parsedCreatedAt = Number(transaction?.createdAt);
+  const createdAtVal = Number.isFinite(parsedCreatedAt) ? parsedCreatedAt : fallbackCreatedAt;
+
   return {
     id: String(transaction?.id ?? `${fallbackCreatedAt}`),
     title: String(transaction?.title ?? ''),
@@ -34,10 +37,27 @@ const normalizeTransaction = (transaction, index) => {
     isBaseIncome: Boolean(transaction?.isBaseIncome),
     isScheduledIncome: Boolean(transaction?.isScheduledIncome),
     paydayDate: transaction?.paydayDate ? String(transaction.paydayDate) : null,
+    goalId: transaction?.goalId ? String(transaction.goalId) : null,
     date: String(transaction?.date ?? getCurrentDateLabel()),
-    createdAt: Number.isFinite(transaction?.createdAt) ? transaction.createdAt : fallbackCreatedAt,
+    createdAt: createdAtVal,
     amountValue: normalizedAmount,
     amount: String(transaction?.amount ?? formatTransactionAmount(normalizedAmount, normalizedCategory, type)),
+  };
+};
+
+const normalizeGoal = (goal, index) => {
+  const todayStr = getTodayDateString();
+  return {
+    id: String(goal?.id ?? `goal-${Date.now()}-${index}`),
+    name: String(goal?.name ?? ''),
+    targetAmount: Number.isFinite(goal?.targetAmount) ? Math.abs(goal.targetAmount) : 0,
+    savedAmount: Number.isFinite(goal?.savedAmount) ? Math.abs(goal.savedAmount) : 0,
+    targetDate: String(goal?.targetDate ?? todayStr),
+    startDate: String(goal?.startDate ?? todayStr),
+    notes: String(goal?.notes ?? ''),
+    priority: ['High', 'Medium', 'Low'].includes(goal?.priority) ? goal.priority : 'Medium',
+    completed: Boolean(goal?.completed),
+    type: ['savings', 'spend'].includes(goal?.type) ? goal.type : 'spend',
   };
 };
 
@@ -73,16 +93,21 @@ const normalizeBudgetState = (storedState) => {
       }, {})
     : initialBudgetState.expensesByCategory;
 
+  const storedGoals = Array.isArray(storedState?.goals) ? storedState.goals : [];
+  const normalizedGoals = storedGoals.map((g, idx) => normalizeGoal(g, idx));
+
   return {
     ...initialBudgetState,
     monthlyIncome: Number.isFinite(storedState?.monthlyIncome)
       ? storedState.monthlyIncome
       : initialBudgetState.monthlyIncome,
+    allowTimeTravel: storedState?.allowTimeTravel !== undefined ? Boolean(storedState.allowTimeTravel) : false,
     incomeSchedule,
     lastProcessedPayday,
     categories,
     expensesByCategory,
     transactions: normalizedTransactions,
+    goals: normalizedGoals,
   };
 };
 

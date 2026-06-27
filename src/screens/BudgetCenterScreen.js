@@ -77,6 +77,7 @@ export default function BudgetCenterScreen({
   const [categoryNameInput, setCategoryNameInput] = useState('');
   const [categoryBudgetInput, setCategoryBudgetInput] = useState('');
   const [categoryColorInput, setCategoryColorInput] = useState(colorPalette[0]);
+  const [categoryFrequencyInput, setCategoryFrequencyInput] = useState('Monthly');
   const [categoryErrorMessage, setCategoryErrorMessage] = useState('');
 
   // Extended Color Picker State
@@ -223,6 +224,7 @@ export default function BudgetCenterScreen({
     setCategoryNameInput('');
     setCategoryBudgetInput('');
     setCategoryColorInput(colorPalette[0]);
+    setCategoryFrequencyInput('Monthly');
     setCategoryErrorMessage('');
     setIsCategoryModalVisible(true);
   };
@@ -232,6 +234,7 @@ export default function BudgetCenterScreen({
     setCategoryNameInput(category.title);
     setCategoryBudgetInput((category.budget ?? 0).toFixed(2));
     setCategoryColorInput(category.color ?? colorPalette[0]);
+    setCategoryFrequencyInput(category.frequency || 'Monthly');
     setCategoryErrorMessage('');
     setIsCategoryModalVisible(true);
   };
@@ -277,9 +280,9 @@ export default function BudgetCenterScreen({
 
     let wasSaved = false;
     if (editingCategoryId) {
-      wasSaved = onUpdateCategory(editingCategoryId, { title, budget, color: categoryColorInput });
+      wasSaved = onUpdateCategory(editingCategoryId, { title, budget, color: categoryColorInput, frequency: categoryFrequencyInput });
     } else {
-      wasSaved = onAddCategory({ title, budget, color: categoryColorInput });
+      wasSaved = onAddCategory({ title, budget, color: categoryColorInput, frequency: categoryFrequencyInput });
     }
 
     if (wasSaved) {
@@ -380,7 +383,7 @@ export default function BudgetCenterScreen({
             <>
               <Text style={styles.sectionLabel}>Category Budgets</Text>
               <Text style={styles.title}>Budget Limits</Text>
-              <Text style={styles.body}>Define the monthly spending limit for each individual category. Tap a category to edit it.</Text>
+              <Text style={styles.body}>Define the spending limit and refresh period for each individual category. Tap a category to edit it.</Text>
             </>
           )}
 
@@ -406,7 +409,14 @@ export default function BudgetCenterScreen({
                   </View>
                   <View style={[styles.budgetItemRight, isSelectionMode && styles.budgetItemRightSelection]}>
                     <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.budgetItemValue, isSelectionMode && styles.budgetItemValueSelection]}>{formatMoney(item.budget ?? 0)}</Text>
-                    {!isSelectionMode && <Text style={styles.editIndicatorText}>Edit</Text>}
+                    {!isSelectionMode && (
+                      <Text style={styles.budgetItemFrequency}>
+                        {(item.frequency || 'Monthly') === 'Monthly' ? 'Resets monthly'
+                          : (item.frequency) === 'Weekly' ? 'Resets weekly'
+                          : (item.frequency) === 'Bi-Weekly' ? 'Resets bi-weekly'
+                          : 'Resets yearly'}
+                      </Text>
+                    )}
                   </View>
                 </Pressable>
               ))
@@ -586,6 +596,28 @@ export default function BudgetCenterScreen({
                   keyboardType="decimal-pad"
                   style={styles.input}
                 />
+
+                <Text style={styles.label}>Budget Period</Text>
+                <Text style={styles.fieldHint}>How often should this budget reset?</Text>
+                <View style={styles.frequencyRow}>
+                  {['Monthly', 'Weekly', 'Bi-Weekly', 'Yearly'].map((freq) => {
+                    const isSelected = categoryFrequencyInput === freq;
+                    return (
+                      <Pressable
+                        key={freq}
+                        onPress={() => {
+                          setCategoryFrequencyInput(freq);
+                          setCategoryErrorMessage('');
+                        }}
+                        style={[styles.freqChip, isSelected && styles.freqChipActive]}
+                      >
+                        <Text style={[styles.freqChipText, isSelected && styles.freqChipTextActive]}>
+                          {freq}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
 
                 <Text style={styles.label}>Select Color</Text>
                 <View style={styles.colorGrid}>
@@ -821,10 +853,17 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     flex: 1,
   },
-  editIndicatorText: {
+  budgetItemFrequency: {
     color: colors.textMuted,
     fontSize: 12,
     fontWeight: '700',
+  },
+  fieldHint: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: -2,
+    marginBottom: spacing.xs,
   },
   emptyCategoriesTextList: {
     color: colors.textMuted,

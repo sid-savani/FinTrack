@@ -1,11 +1,48 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, ScrollView, StyleSheet, Text, TouchableOpacity, Vibration, View } from 'react-native';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import {
+  Animated,
+  PanResponder,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  Vibration,
+  View,
+} from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import SectionHeader from './SectionHeader';
+import {
+  calculateGoalSavingsRequired,
+  calculateGoalStatus,
+  formatMoney,
+  parseLocalDate,
+  getLocalDateString,
+} from '../data/dashboardData';
 
-export default function BudgetOverview({ budgetSummary, categorySummaries, transactions = [] }) {
+const BudgetOverview = forwardRef(function BudgetOverview({
+  budgetSummary,
+  categorySummaries,
+  transactions = [],
+  goals = [],
+  incomeSchedule = {},
+  onPressGoalCard,
+  onPressQuickSave,
+}, ref) {
+  const [activePageIndex, setActivePageIndex] = useState(0);
+  const [carouselWidth, setCarouselWidth] = useState(320); // Fallback layout width
+  const scrollX = useRef(new Animated.Value(0)).current;
+
+  const scrollViewRef = useRef(null);
+
+  useImperativeHandle(ref, () => ({
+    scrollToPage(pageIndex) {
+      scrollViewRef.current?.scrollTo({ x: pageIndex * carouselWidth, animated: true });
+    }
+  }));
+
+  // Page 1 breakdown popup logic
   const [isExpanded, setIsExpanded] = useState(false);
   const [activePopupCategory, setActivePopupCategory] = useState(null);
 
@@ -107,6 +144,7 @@ export default function BudgetOverview({ budgetSummary, categorySummaries, trans
     return transactions.filter((t) => t.category === activePopupCategory.id);
   }, [activePopupCategory, transactions]);
 
+  // Page 1 Chart variables
   const activeCategories = categorySummaries.filter(cat => cat.spent > 0);
   const totalSpent = activeCategories.reduce((sum, cat) => sum + cat.spent, 0);
 
@@ -137,178 +175,489 @@ export default function BudgetOverview({ budgetSummary, categorySummaries, trans
     };
   });
 
+  // Page 2: Savings Allocation Chart calculations (Committed Budget focused)
+  const totalIncome = budgetSummary.income ?? 0;
+  const expensesValAlloc = budgetSummary.committedExpenses ?? 0;
+  const totalGoalSavingsCycle = budgetSummary.totalGoalSavingsCycle ?? 0;
+  const goalsValAlloc = Math.max(0, Math.min(totalGoalSavingsCycle, totalIncome - expensesValAlloc));
+  const availableValAlloc = Math.max(0, totalIncome - expensesValAlloc - totalGoalSavingsCycle);
+
+  const allocSum = expensesValAlloc + goalsValAlloc + availableValAlloc;
+
+  let allocPercentAccum = 0;
+  const allocSegments = [];
+  if (allocSum > 0) {
+    const allocConfig = [
+      { id: 'expenses', color: colors.red, val: expensesValAlloc },
+      { id: 'goals', color: colors.blue, val: goalsValAlloc },
+      { id: 'available', color: colors.primary, val: availableValAlloc },
+    ];
+
+    allocConfig.forEach((seg) => {
+      if (seg.val > 0) {
+        const percentage = seg.val / allocSum;
+        const strokeLength = percentage * circumference;
+        const angle = allocPercentAccum * 360 - 90;
+        allocPercentAccum += percentage;
+        allocSegments.push({
+          key: seg.id,
+          stroke: seg.color,
+          strokeLength,
+          angle,
+        });
+      }
+    });
+  }
+
+  // Handle Scroll to update active dots
+  const handleScroll = Animated.event(
+    [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+    {
+      useNativeDriver: false,
+      listener: (event) => {
+        const offset = event.nativeEvent.contentOffset.x;
+        const index = Math.round(offset / carouselWidth);
+        if (index !== activePageIndex && index >= 0 && index < 3) {
+          setActivePageIndex(index);
+        }
+      },
+    }
+  );
+
+  const onContainerLayout = (event) => {
+    const { width } = event.nativeEvent.layout;
+    if (width > 0) {
+      setCarouselWidth(width);
+    }
+  };
+
+  const renderDots = () => {
+    return (
+      <View style={styles.dotsContainer}>
+        {[0, 1, 2].map((i) => {
+          const inputValues = [
+            (i - 1) * carouselWidth,
+            i * carouselWidth,
+            (i + 1) * carouselWidth,
+          ];
+
+          const opacity = scrollX.interpolate({
+            inputRange: inputValues,
+            outputRange: [0.35, 1, 0.35],
+            extrapolate: 'clamp',
+          });
+
+          const width = scrollX.interpolate({
+            inputRange: inputValues,
+            outputRange: [8, 16, 8],
+            extrapolate: 'clamp',
+          });
+
+          const backgroundColor = scrollX.interpolate({
+            inputRange: inputValues,
+            outputRange: [colors.textMuted, colors.primary, colors.textMuted],
+            extrapolate: 'clamp',
+          });
+
+          return (
+            <Animated.View
+              key={i}
+              style={[
+                styles.dot,
+                {
+                  opacity,
+                  width,
+                  backgroundColor,
+                },
+              ]}
+            />
+          );
+        })}
+      </View>
+    );
+  };
+
   return (
-    <View>
-      <SectionHeader title="Budget Overview" />
-      <View style={styles.content}>
-        <View style={styles.chartPlaceholder}>
-          <View style={styles.chartContainer}>
-            <Svg width={size} height={size}>
-              {/* Fallback gray track */}
-              <Circle
-                cx={size / 2}
-                cy={size / 2}
-                r={radius}
-                stroke={colors.border}
-                strokeWidth={strokeWidth}
-                fill="none"
-              />
-              {/* Categories segments */}
-              {totalSpent > 0 &&
-                segments.map((seg) => (
-                  <Circle
-                    key={seg.key}
-                    cx={size / 2}
-                    cy={size / 2}
-                    r={radius}
-                    stroke={seg.stroke}
-                    strokeWidth={strokeWidth}
-                    strokeDasharray={[seg.strokeLength, circumference]}
-                    strokeDashoffset={0}
-                    transform={`rotate(${seg.angle} ${size / 2} ${size / 2})`}
-                    fill="none"
-                  />
-                ))}
-            </Svg>
-            <View style={styles.chartCenterTextContainer}>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>
-                {budgetSummary.formattedTotalExpenses}
-              </Text>
-              <Text style={styles.chartText}>Total Spent</Text>
-            </View>
-          </View>
-          {activeCategories.length > 0 && (
-            <View style={styles.breakdownWrapper}>
-              <TouchableOpacity
-                style={styles.collapseHeader}
-                onPress={() => setIsExpanded(!isExpanded)}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.collapseHeaderText}>
-                  Category Breakdown (Hold to preview) {isExpanded ? '▲' : '▼'}
+    <View onLayout={onContainerLayout} style={styles.container}>
+      <Animated.ScrollView
+        ref={scrollViewRef}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        snapToInterval={carouselWidth}
+        decelerationRate="fast"
+      >
+        {/* PAGE 1: Budget Overview */}
+        <View style={[styles.pageContainer, { width: carouselWidth }]}>
+          <SectionHeader title="Budget Overview" />
+          <View style={styles.chartPlaceholder}>
+            <View style={styles.chartContainer}>
+              <Svg width={size} height={size}>
+                <Circle
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={radius}
+                  stroke={colors.border}
+                  strokeWidth={strokeWidth}
+                  fill="none"
+                />
+                {totalSpent > 0 &&
+                  segments.map((seg) => (
+                    <Circle
+                      key={seg.key}
+                      cx={size / 2}
+                      cy={size / 2}
+                      r={radius}
+                      stroke={seg.stroke}
+                      strokeWidth={strokeWidth}
+                      strokeDasharray={[seg.strokeLength, circumference]}
+                      strokeDashoffset={0}
+                      transform={`rotate(${seg.angle} ${size / 2} ${size / 2})`}
+                      fill="none"
+                    />
+                  ))}
+              </Svg>
+              <View style={styles.chartCenterTextContainer}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>
+                  {budgetSummary.formattedPeriodTotalSpent ?? budgetSummary.formattedTotalExpenses ?? '$0'}
                 </Text>
-              </TouchableOpacity>
-              {isExpanded && (
-                <View style={styles.breakdownGrid}>
-                  {activeCategories.map((cat) => (
-                    <View
-                      key={cat.id}
-                      {...panResponder.panHandlers}
-                      onTouchStart={() => {
-                        activeCategoryRef.current = cat;
-                      }}
-                      style={styles.breakdownItem}
-                    >
-                      <View style={styles.breakdownLeft}>
-                        <View style={[styles.breakdownDot, { backgroundColor: cat.color }]} />
-                        <Text numberOfLines={1} style={styles.breakdownCategoryName}>
-                          {cat.title}
+                <Text style={styles.chartText}>Period Spent</Text>
+              </View>
+            </View>
+
+            {activeCategories.length > 0 && (
+              <View style={styles.breakdownWrapper}>
+                <TouchableOpacity
+                  style={styles.collapseHeader}
+                  onPress={() => setIsExpanded(!isExpanded)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.collapseHeaderText}>
+                    Category Breakdown (Hold to preview) {isExpanded ? '▲' : '▼'}
+                  </Text>
+                </TouchableOpacity>
+                {isExpanded && (
+                  <View style={styles.breakdownGrid}>
+                    {activeCategories.map((cat) => (
+                      <View
+                        key={cat.id}
+                        {...panResponder.panHandlers}
+                        onTouchStart={() => {
+                          activeCategoryRef.current = cat;
+                        }}
+                        style={styles.breakdownItem}
+                      >
+                        <View style={styles.breakdownLeft}>
+                          <View style={[styles.breakdownDot, { backgroundColor: cat.color }]} />
+                          <Text numberOfLines={1} style={styles.breakdownCategoryName}>
+                            {cat.title}
+                          </Text>
+                        </View>
+                        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.breakdownAmount}>
+                          {cat.formattedSpent}
                         </Text>
                       </View>
-                      <Text numberOfLines={1} adjustsFontSizeToFit style={styles.breakdownAmount}>
-                        {cat.formattedSpent}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-          )}
-        </View>
-        <View style={styles.categories}>
-          {exceededCount > 0 && (
-            <View style={styles.warningBanner}>
-              <Text style={styles.warningBannerText}>
-                ⚠️ {exceededCount} {exceededCount === 1 ? 'budget' : 'budgets'} overspent
-              </Text>
-            </View>
-          )}
-          {categorySummaries.map((category) => {
-            const spent = category.spent;
-            const limit = category.limit;
-            const percentVal = category.percentVal;
-
-            const spentRound = Math.round(spent * 100) / 100;
-            const limitRound = Math.round(limit * 100) / 100;
-
-            const isOverspent = limitRound > 0 ? spentRound > limitRound : spentRound > 0;
-            const isReached = limitRound > 0 && spentRound === limitRound;
-            const isWarning = limitRound > 0 && !isOverspent && !isReached && spentRound >= limitRound * 0.8;
-
-            const progressPercent = limitRound > 0 ? Math.min((spentRound / limitRound) * 100, 100) : 0;
-
-            let remainingText = '';
-            let remainingTextColor = colors.primaryDark; // Default green
-            let progressBarColor = category.color; // Default category color
-            let cardStyle = null;
-
-            if (isOverspent) {
-              const overAmount = spentRound - limitRound;
-              const formattedOverAmount = new Intl.NumberFormat('en-US', {
-                style: 'currency',
-                currency: 'USD',
-              }).format(overAmount);
-              remainingText = `Over by ${formattedOverAmount}`;
-              remainingTextColor = '#C2415A'; // textRed color
-              progressBarColor = colors.red;
-              cardStyle = styles.cardOverspent;
-            } else if (isReached) {
-              remainingText = 'Budget Reached';
-              remainingTextColor = '#C2415A'; // textRed color
-              progressBarColor = colors.red;
-              cardStyle = styles.cardReached;
-            } else if (isWarning) {
-              remainingText = `${category.formattedRemaining} left`;
-              remainingTextColor = '#D97706'; // warning text amber
-              progressBarColor = colors.amber;
-              cardStyle = styles.cardWarning;
-            } else {
-              remainingText = `${category.formattedRemaining} left`;
-              remainingTextColor = colors.primaryDark;
-              progressBarColor = category.color;
-            }
-
-            const displayPercent = (spentRound < limitRound && percentVal >= 100) ? '99%' : category.percent;
-
-            return (
-              <View key={category.id} style={[styles.categoryCard, cardStyle]}>
-                <View style={styles.categoryHeader}>
-                  <View style={styles.categoryTitleContainer}>
-                    <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
-                    <Text numberOfLines={1} style={styles.categoryTitle}>{category.title}</Text>
+                    ))}
                   </View>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.remainingText, { color: remainingTextColor }]}>
-                    {remainingText}
-                  </Text>
-                </View>
+                )}
+              </View>
+            )}
+          </View>
 
-                {/* Progress Bar */}
-                <View style={styles.progressBarTrack}>
-                  <View
-                    style={[
-                      styles.progressBarFill,
-                      {
-                        width: `${progressPercent}%`,
-                        backgroundColor: progressBarColor,
-                      },
-                    ]}
-                  />
-                </View>
+          <View style={styles.categories}>
+            {exceededCount > 0 && (
+              <View style={styles.warningBanner}>
+                <Text style={styles.warningBannerText}>
+                  ⚠️ {exceededCount} {exceededCount === 1 ? 'budget' : 'budgets'} overspent
+                </Text>
+              </View>
+            )}
+            {categorySummaries.map((category) => {
+              const spent = category.spent;
+              const limit = category.limit;
+              const percentVal = category.percentVal;
 
-                {/* Details Footer */}
-                <View style={styles.categoryDetailsRow}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextSpent}>
-                    Spent: <Text style={styles.boldText}>{category.formattedSpent}</Text>
-                  </Text>
-                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextLimit}>
-                    Budget: <Text style={styles.boldTextNavy}>{category.formattedLimit}</Text> ({displayPercent})
-                  </Text>
+              const spentRound = Math.round(spent * 100) / 100;
+              const limitRound = Math.round(limit * 100) / 100;
+
+              const isOverspent = limitRound > 0 ? spentRound > limitRound : spentRound > 0;
+              const isReached = limitRound > 0 && spentRound === limitRound;
+              const isWarning = limitRound > 0 && !isOverspent && !isReached && spentRound >= limitRound * 0.8;
+
+              const progressPercent = limitRound > 0 ? Math.min((spentRound / limitRound) * 100, 100) : 0;
+
+              let remainingText = '';
+              let remainingTextColor = colors.primaryDark;
+              let progressBarColor = category.color;
+              let cardStyle = null;
+
+              if (isOverspent) {
+                const overAmount = spentRound - limitRound;
+                const formattedOverAmount = new Intl.NumberFormat('en-US', {
+                  style: 'currency',
+                  currency: 'USD',
+                }).format(overAmount);
+                remainingText = `Over by ${formattedOverAmount}`;
+                remainingTextColor = '#C2415A';
+                progressBarColor = colors.red;
+                cardStyle = styles.cardOverspent;
+              } else if (isReached) {
+                remainingText = 'Budget Reached';
+                remainingTextColor = '#C2415A';
+                progressBarColor = colors.red;
+                cardStyle = styles.cardReached;
+              } else if (isWarning) {
+                remainingText = `${category.formattedRemaining} left`;
+                remainingTextColor = '#D97706';
+                progressBarColor = colors.amber;
+                cardStyle = styles.cardWarning;
+              } else {
+                remainingText = `${category.formattedRemaining} left`;
+                remainingTextColor = colors.primaryDark;
+                progressBarColor = category.color;
+              }
+
+              const displayPercent = (spentRound < limitRound && percentVal >= 100) ? '99%' : category.percent;
+
+              return (
+                <View key={category.id} style={[styles.categoryCard, cardStyle]}>
+                  <View style={styles.categoryHeader}>
+                    <View style={styles.categoryTitleContainer}>
+                      <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
+                      <Text numberOfLines={1} style={styles.categoryTitle}>{category.title}</Text>
+                    </View>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.remainingText, { color: remainingTextColor }]}>
+                      {remainingText}
+                    </Text>
+                  </View>
+
+                  <View style={styles.progressBarTrack}>
+                    <View
+                      style={[
+                        styles.progressBarFill,
+                        {
+                          width: `${progressPercent}%`,
+                          backgroundColor: progressBarColor,
+                        },
+                      ]}
+                    />
+                  </View>
+
+                  <View style={styles.categoryDetailsRow}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextSpent}>
+                      Spent: <Text style={styles.boldText}>{category.formattedSpent}</Text>
+                    </Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextLimit}>
+                      Budget: <Text style={styles.boldTextNavy}>{category.formattedLimit}</Text> ({displayPercent})
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* PAGE 2: Savings Allocation */}
+        <View style={[styles.pageContainer, { width: carouselWidth }]}>
+          <SectionHeader title="Savings Allocation" />
+          <View style={styles.chartPlaceholder}>
+            <View style={styles.chartContainer}>
+              <Svg width={size} height={size}>
+                <Circle
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={radius}
+                  stroke={colors.border}
+                  strokeWidth={strokeWidth}
+                  fill="none"
+                />
+                {allocSum > 0 &&
+                  allocSegments.map((seg) => (
+                    <Circle
+                      key={seg.key}
+                      cx={size / 2}
+                      cy={size / 2}
+                      r={radius}
+                      stroke={seg.stroke}
+                      strokeWidth={strokeWidth}
+                      strokeDasharray={[seg.strokeLength, circumference]}
+                      strokeDashoffset={0}
+                      transform={`rotate(${seg.angle} ${size / 2} ${size / 2})`}
+                      fill="none"
+                    />
+                  ))}
+              </Svg>
+              <View style={styles.chartCenterTextContainer}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>
+                  {formatMoney(totalIncome)}
+                </Text>
+                <Text style={styles.chartText}>Total Income</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.allocDetailContainer}>
+            {/* Recommended Goal Savings Row */}
+            <View style={styles.allocDetailRow}>
+              <View style={styles.allocDetailLeft}>
+                <View style={[styles.allocDot, { backgroundColor: colors.blue }]} />
+                <View style={styles.allocTextWrapper}>
+                  <Text style={styles.allocDetailText}>Recommended Goal Savings</Text>
+                  <Text style={styles.allocDetailSubtitle}>This Pay Cycle</Text>
                 </View>
               </View>
-            );
-          })}
+              <Text
+                style={[
+                  styles.allocDetailValue,
+                  totalGoalSavingsCycle < 0.5 && goals.length > 0 && { color: colors.primary },
+                ]}
+              >
+                {totalGoalSavingsCycle < 0.5 && goals.length > 0
+                  ? (goals.every(g => g.completed)
+                      ? (goals.length === 1 ? 'Goal Reached!' : 'All Goals Reached!')
+                      : 'Cycle Goal Reached!')
+                  : formatMoney(totalGoalSavingsCycle)}
+              </Text>
+            </View>
+
+            {/* Safe Remaining Spend Row */}
+            <View style={styles.allocDetailRow}>
+              <View style={styles.allocDetailLeft}>
+                <View style={[styles.allocDot, { backgroundColor: colors.primary }]} />
+                <View style={styles.allocTextWrapper}>
+                  <Text style={styles.allocDetailText}>Safe Spend</Text>
+                  <Text style={styles.allocDetailSubtitle}>Until Next Paycheck</Text>
+                </View>
+              </View>
+              <Text
+                style={[
+                  styles.allocDetailValue,
+                  (totalIncome - expensesValAlloc - totalGoalSavingsCycle) < 0 && { color: colors.red },
+                ]}
+              >
+                {formatMoney(totalIncome - expensesValAlloc - totalGoalSavingsCycle)}
+              </Text>
+            </View>
+
+            {/* Money Committed Row */}
+            <View style={styles.allocDetailRow}>
+              <View style={styles.allocDetailLeft}>
+                <View style={[styles.allocDot, { backgroundColor: colors.red }]} />
+                <View style={styles.allocTextWrapper}>
+                  <Text style={styles.allocDetailText}>Money Committed</Text>
+                  <Text style={styles.allocDetailSubtitle}>Category Budgets & Saved Goals</Text>
+                </View>
+              </View>
+              <Text style={styles.allocDetailValue}>{formatMoney(expensesValAlloc)}</Text>
+            </View>
+          </View>
         </View>
-      </View>
+
+        {/* PAGE 3: Goal Timeline */}
+        <View style={[styles.pageContainer, { width: carouselWidth }]}>
+          <SectionHeader
+            title="Goal Timeline"
+            actionLabel="+ Add Goal"
+            onActionPress={() => onPressGoalCard && onPressGoalCard(null)}
+          />
+          {goals.length === 0 ? (
+            <View style={styles.emptyGoalsList}>
+              <Text style={styles.emptyGoalsText}>No active goals</Text>
+              <Text style={styles.emptyGoalsSubtext}>Tap the "Goal Progress" card above to create one.</Text>
+            </View>
+          ) : (
+            <View style={styles.goalsListContainer}>
+              {goals.map((g) => {
+                const status = calculateGoalStatus(g);
+                const req = calculateGoalSavingsRequired(g, incomeSchedule, transactions);
+                const progressPercent = g.targetAmount > 0 ? Math.round((g.savedAmount / g.targetAmount) * 100) : 0;
+                const displayProgress = Math.min(100, progressPercent);
+
+                return (
+                  <TouchableOpacity
+                    key={g.id}
+                    activeOpacity={0.7}
+                    onPress={() => onPressGoalCard && onPressGoalCard(g)}
+                    style={styles.goalItemCard}
+                  >
+                    <View style={styles.goalItemHeader}>
+                      <View style={styles.goalItemTitleGroup}>
+                        <View style={styles.goalPlaceholderIconContainer}>
+                          <Text style={styles.goalPlaceholderIcon}>{g.type === 'savings' ? '💰' : '🛍️'}</Text>
+                        </View>
+                        <View style={styles.goalTextWrapper}>
+                          <Text numberOfLines={1} style={styles.goalItemName}>
+                            {g.name}
+                          </Text>
+                          <Text style={styles.goalItemPriority}>
+                            {g.priority} • {g.type === 'savings' ? 'Savings Goal' : 'Spend Goal'}
+                          </Text>
+                        </View>
+                      </View>
+                      <View style={[styles.statusBadge, { backgroundColor: status.color + '20' }]}>
+                        <Text style={[styles.statusBadgeText, { color: status.color }]}>{status.label}</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.goalItemProgressContainer}>
+                      <View style={styles.goalItemProgressTrack}>
+                        <View
+                          style={[
+                            styles.goalItemProgressFill,
+                            { width: `${displayProgress}%`, backgroundColor: status.color },
+                          ]}
+                        />
+                      </View>
+                      <View style={styles.goalItemProgressRow}>
+                        <Text style={styles.goalItemAmount}>
+                          {formatMoney(g.savedAmount)} / {formatMoney(g.targetAmount)}
+                        </Text>
+                        <Text style={styles.goalItemProgressPct}>{progressPercent}%</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.goalItemFooter}>
+                      <Text style={styles.goalItemDaysLeft}>{req.daysRemaining} days left</Text>
+                      <View style={styles.goalFooterRight}>
+                        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalItemDailySave}>
+                          {g.completed || g.savedAmount >= g.targetAmount
+                            ? (g.savedAmount > g.targetAmount
+                                ? `Completed (+${formatMoney(g.savedAmount - g.targetAmount)} extra)`
+                                : 'Completed')
+                            : `Save ${formatMoney(req.recommendedDailySaving)}/day • ${
+                                req.cycleSavingsRemaining < 0.5
+                                  ? 'Cycle Reached!'
+                                  : `Cycle: ${formatMoney(req.cycleSavingsRemaining)} left`
+                              }`}
+                        </Text>
+                        {!(g.completed || g.savedAmount >= g.targetAmount) && (
+                          <TouchableOpacity
+                            onPress={(e) => {
+                              e.stopPropagation();
+                              onPressQuickSave && onPressQuickSave(g);
+                            }}
+                            activeOpacity={0.7}
+                            style={styles.inlineAddBtn}
+                          >
+                            <Text style={styles.inlineAddBtnText}>+$</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+        </View>
+      </Animated.ScrollView>
+
+      {/* Dynamic Animated Dots */}
+      {renderDots()}
+
+      {/* Page 1 hold-to-preview category transactions overlay */}
       {activePopupCategory && (
         <View style={styles.overlayContainer} pointerEvents="none">
           <View style={styles.popupCard}>
@@ -356,11 +705,30 @@ export default function BudgetOverview({ budgetSummary, categorySummaries, trans
       )}
     </View>
   );
-}
+});
+
+export default BudgetOverview;
 
 const styles = StyleSheet.create({
-  content: {
-    gap: spacing.md,
+  container: {
+    gap: spacing.sm,
+  },
+  pageContainer: {
+    gap: spacing.sm,
+    paddingHorizontal: 8,
+    overflow: 'hidden',
+  },
+  dotsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+  },
+  dot: {
+    height: 8,
+    borderRadius: 4,
   },
   chartPlaceholder: {
     paddingVertical: spacing.lg,
@@ -390,7 +758,7 @@ const styles = StyleSheet.create({
   },
   chartAmount: {
     color: colors.navy,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '900',
   },
   chartText: {
@@ -477,9 +845,6 @@ const styles = StyleSheet.create({
   boldTextNavy: {
     fontWeight: '800',
     color: colors.navy,
-  },
-  textRed: {
-    color: '#C2415A',
   },
   breakdownWrapper: {
     alignSelf: 'stretch',
@@ -649,5 +1014,204 @@ const styles = StyleSheet.create({
     color: '#991B1B',
     fontSize: 13,
     fontWeight: '700',
+  },
+  // Savings Allocation Page styling
+  allocDetailContainer: {
+    gap: spacing.sm,
+  },
+  allocDetailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
+  },
+  allocDetailLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flexShrink: 1,
+  },
+  allocDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 4,
+  },
+  allocDetailText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  allocTextWrapper: {
+    flex: 1,
+  },
+  allocDetailSubtitle: {
+    fontSize: 11,
+    color: colors.textMuted,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  allocDetailValue: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  // Goal Timeline Page styling
+  goalsListContainer: {
+    gap: spacing.md,
+  },
+  goalItemCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    gap: spacing.sm,
+    ...shadows.card,
+  },
+  goalItemHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  goalItemTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flex: 1,
+  },
+  goalTextWrapper: {
+    flex: 1,
+  },
+  goalPlaceholderIconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  goalPlaceholderIcon: {
+    fontSize: 18,
+  },
+  goalItemName: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  goalItemPriority: {
+    fontSize: 11,
+    color: colors.textMuted,
+    fontWeight: '600',
+  },
+  statusBadge: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+  },
+  statusBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  goalItemProgressContainer: {
+    gap: 4,
+  },
+  goalItemProgressTrack: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
+  },
+  goalItemProgressFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
+  goalItemProgressRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  goalItemAmount: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textMuted,
+  },
+  goalItemProgressPct: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  goalItemFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing.sm,
+    gap: spacing.sm,
+  },
+  goalItemDaysLeft: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textMuted,
+  },
+  goalItemDailySave: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.primaryDark,
+    flexShrink: 1,
+  },
+  emptyGoalsList: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.xxl,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: spacing.xs,
+    ...shadows.card,
+  },
+  emptyGoalsText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  emptyGoalsSubtext: {
+    fontSize: 12,
+    color: colors.textMuted,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  goalFooterRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  inlineAddBtn: {
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.primary,
+    borderWidth: 1,
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlineAddBtnText: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '800',
   },
 });
