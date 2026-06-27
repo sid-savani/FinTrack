@@ -62,3 +62,14 @@ This document tracks all completed features, UI/UX enhancements, optimizations, 
 35. **Local AsyncStorage Sync**: Integrated offline-first data storage aligned with Expo SDK 54. Synchronizes budget snapshots automatically on changes and when the app moves to the background.
 36. **Validation Integrity**: Standardized synchronous state validation to prevent invalid entries (e.g. negative sums, empty inputs, duplicate categories).
 37. **Unified Formatting Utilities**: Configured global `formatCurrency` and calendar calculations to round values consistently and avoid discrepancy between lists, summaries, and charts.
+
+---
+
+## 🎯 Savings Goals & Progress Tracking
+38. **Goal Savings Configuration**: Allows configuring savings goals with target amounts, target completion dates, and mapping them to specific categories or projects.
+39. **Horizontal Multi-Page Carousel**: Added two additional screens ("Savings Allocation" and "Goal Progress") to the Dashboard overview pager carousel.
+40. **Dynamic Cycle Savings Calculations**: Computes cycle targets and daily recommended allocations based on paycheck frequencies (Monthly, Weekly, Bi-Weekly, Daily) and remaining days to target dates.
+41. **Goal Withdrawals and Deposits**: Logs goal transactions as custom `savings` categories. Depositing money acts as an expense to lock checking funds, while withdrawing acts as income to release cash.
+42. **Glassy Morphing Pagination Capsule**: Upgraded the category pager to a morphing control. It renders as a 30px glassy circle with vertical padding controls for centering a single active arrow on terminal pages (Page 1 or the Last Page) and morphs smoothly to a 72px pill when multi-directional pagination is available.
+43. **Height-Normalized Card Container**: Preserved list dimensions on slides with fewer than 3 category entries by rendering transparent placeholder nodes, guaranteeing a flat box height and locked vertical alignment at all times.
+44. **Scroll-Based Opacity Fade**: Bound capsule rendering to horizontal `scrollX` interpolation to fade out pager controls cleanly when swiping between slide pages.

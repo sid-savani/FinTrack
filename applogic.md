@@ -46,15 +46,29 @@ You can create goals to buy items (Spend Goals like a *"New Laptop"*) or build w
 ### Saving Money & Withdrawing Money
 * **Saving (Depositing):** When you add money to a goal, the app logs a transaction under the category `savings`. This counts as a completed expense from your main balance and locks it into your goal.
 * **Withdrawing:** If you need to take money out of a goal back into your main account, the app logs a transaction that adds the cash back to your available funds and lowers your goal progress.
-* **Days Left:** The app calculates the exact calendar days remaining until your target completion date. If the date has already passed and you aren't done, it defaults to 1 day left.
-* **Recommended Daily Saving:** This is the remaining amount you need to save, divided by the days left.
+* **Days Remaining ($D$):** Calculated as the ceiling of days from today to the target completion date. If the date is in the past, it defaults to `1` day:
+  $$D = \max\left(1, \left\lceil \frac{\text{Target Date} - \text{Today}}{86,400,000\text{ ms}} \right\rceil\right)$$
+* **Recommended Daily Saving ($R_{\text{daily}}$):** The remaining target budget divided by the remaining days:
+  $$R_{\text{daily}} = \frac{\max(0, \text{Target Amount} - \text{Saved Amount})}{D}$$
 
 ### Paycheck-by-Paycheck Savings targets (Pay Cycle Savings)
 Instead of forcing you to save the entire goal at once, the app breaks it down into your paycheck periods (your cycle):
-1. The app finds the start of your current paycheck period based on your payday schedule.
-2. It looks at how much money you have successfully saved towards your goal *since that payday*.
+1. The app finds the start of your current paycheck period (Cycle Start Date) based on your payday schedule.
+2. It looks at how much money you have successfully saved towards your goal *since that payday* (Saved This Cycle = Savings - Withdrawals).
 3. It determines the target amount you *should* save during this cycle to stay on track.
-4. It calculates your **Cycle Savings Remaining** (what you still need to set aside before your next payday). Once you save that portion, the app flags your goal for this cycle as *"Cycle Reached!"*
+   * **Cycle Days ($C_{\text{days}}$):** Based on pay frequency (Monthly = `30`, Bi-Weekly = `14`, Weekly = `7`, Daily = `1`).
+   * **Days Remaining at Cycle Start ($D_{\text{start}}$):**
+     $$D_{\text{start}} = \max\left(1, \left\lceil \frac{\text{Target Date} - \text{Cycle Start}}{86,400,000\text{ ms}} \right\rceil\right)$$
+   * **Goal Remaining at Cycle Start ($R_{\text{start}}$):**
+     $$R_{\text{start}} = \max(0, \text{Target Amount} - (\text{Saved Amount} - \text{Saved This Cycle}))$$
+   * **Recommended Daily Saving at Start ($R_{\text{daily, start}}$):**
+     $$R_{\text{daily, start}} = \frac{R_{\text{start}}}{D_{\text{start}}}$$
+   * **Recommended Cycle Saving ($R_{\text{cycle}}$):**
+     $$R_{\text{cycle}} = \min(R_{\text{start}}, R_{\text{daily, start}} \times C_{\text{days}})$$
+   * **Cycle Savings Remaining:**
+     $$\text{Cycle Savings Remaining} = \max(0, R_{\text{cycle}} - \text{Saved This Cycle})$$
+4. Once you save that portion, the app flags your goal for this cycle as *"Cycle Reached!"*
+
 
 ---
 
