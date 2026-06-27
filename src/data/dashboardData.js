@@ -267,6 +267,45 @@ export const getNextPaydayDate = (schedule, fromDate) => {
   return next;
 };
 
+/**
+ * Returns the start timestamp (0:00:00.000 local time) of the current pay cycle.
+ */
+export const getCurrentCycleStart = (incomeSchedule, today = new Date()) => {
+  const todayObj = parseLocalDate(today);
+  const frequency = incomeSchedule?.frequency || 'Monthly';
+  let cycleDays = 30;
+  if (frequency === 'Daily') {
+    cycleDays = 1;
+  } else if (frequency === 'Weekly') {
+    cycleDays = 7;
+  } else if (frequency === 'Bi-Weekly') {
+    cycleDays = 14;
+  } else if (frequency === 'Monthly') {
+    cycleDays = 30;
+  }
+
+  const nextPayday = getNextPaydayDate(incomeSchedule, todayObj);
+  const cycleStart = new Date(nextPayday);
+  if (isNaN(cycleStart.getTime())) {
+    cycleStart.setTime(todayObj.getTime() - cycleDays * 24 * 60 * 60 * 1000);
+  } else {
+    if (frequency === 'Monthly') {
+      cycleStart.setMonth(nextPayday.getMonth() - 1);
+    } else if (frequency === 'Yearly') {
+      cycleStart.setFullYear(nextPayday.getFullYear() - 1);
+    } else {
+      cycleStart.setDate(nextPayday.getDate() - cycleDays);
+    }
+    
+    if (isNaN(cycleStart.getTime())) {
+      cycleStart.setTime(todayObj.getTime() - cycleDays * 24 * 60 * 60 * 1000);
+    }
+  }
+  cycleStart.setHours(0, 0, 0, 0);
+  
+  return Math.min(todayObj.getTime(), cycleStart.getTime());
+};
+
 export const getScheduledPaydaysBetween = (schedule, startDateStr, endDateStr) => {
   const paydays = [];
   if (!startDateStr || !endDateStr) {
@@ -370,6 +409,21 @@ export const buildDashboardData = (budgetState) => {
 
   const totalIncome = budgetState.monthlyIncome + totalAdditionalIncome;
   const remainingBalance = totalIncome - totalExpenses;
+
+  // Calculate current cycle statistics
+  const currentCycleStart = getCurrentCycleStart(budgetState.incomeSchedule);
+  const currentCycleTransactions = activeTransactions.filter(t => t.createdAt >= currentCycleStart);
+
+  const currentCycleExpensesSum = currentCycleTransactions
+    .filter(t => t.type !== 'income' && t.category !== 'income')
+    .reduce((sum, t) => sum + t.amountValue, 0);
+
+  const currentCycleAdditionalIncomeSum = currentCycleTransactions
+    .filter(t => (t.type === 'income' || t.category === 'income') && !t.isBaseIncome && !t.isScheduledIncome)
+    .reduce((sum, t) => sum + t.amountValue, 0);
+
+  const currentCycleIncome = budgetState.monthlyIncome + currentCycleAdditionalIncomeSum;
+  const currentCycleRemaining = currentCycleIncome - currentCycleExpensesSum;
   
   const daysUntilNextIncome = calculateDaysUntilNextIncome(budgetState.incomeSchedule);
 
@@ -439,13 +493,13 @@ export const buildDashboardData = (budgetState) => {
 
   const periodFilteredTotalSpent = categorySummaries.reduce((sum, cat) => sum + cat.spent, 0);
 
-  // Calculate committed expenses (budgets max limits + uncategorized expenses)
+  // Calculate committed expenses (budgets max limits + current cycle uncategorized expenses)
   const totalCommitted = categorySummaries.reduce((sum, cat) => {
     return sum + Math.max(cat.spent || 0, cat.limit || 0);
   }, 0);
 
   const definedCategoryIds = categoriesList.map((c) => c.id);
-  const uncategorizedSpent = activeTransactions
+  const uncategorizedSpent = currentCycleTransactions
     .filter((t) => {
       const isIncome = t.type === 'income' || t.category === 'income';
       return !isIncome && !definedCategoryIds.includes(t.category);
@@ -462,21 +516,24 @@ export const buildDashboardData = (budgetState) => {
     totalGoalSavingsCycle += req.cycleSavingsRemaining;
   });
 
-  const discretionarySafeSpend = totalIncome - committedExpenses - totalGoalSavingsCycle;
+  const discretionarySafeSpend = currentCycleIncome - committedExpenses - totalGoalSavingsCycle;
 
   const budgetSummary = {
-    income: totalIncome,
-    totalExpenses,
+    income: currentCycleIncome,
+    totalExpenses: currentCycleExpensesSum,
     remainingBalance,
-    formattedIncome: formatCurrency(totalIncome),
-    formattedTotalExpenses: formatCurrency(totalExpenses),
+    formattedIncome: formatCurrency(currentCycleIncome),
+    formattedTotalExpenses: formatCurrency(currentCycleExpensesSum),
     formattedRemainingBalance: formatCurrency(remainingBalance),
     daysUntilNextIncome,
-    additionalIncome: totalAdditionalIncome,
+    additionalIncome: currentCycleAdditionalIncomeSum,
     expenseCount: activeTransactions.filter(t => t.type !== 'income' && t.category !== 'income').length,
     discretionarySafeSpend,
     periodFilteredTotalSpent,
     formattedPeriodTotalSpent: formatCurrency(periodFilteredTotalSpent),
+    committedExpenses,
+    totalGoalSavingsCycle,
+    currentCycleRemaining,
   };
 
   return {
@@ -524,19 +581,8 @@ export const calculateGoalSavingsRequired = (goal, incomeSchedule, transactions 
     cycleDays = 30;
   }
 
-  // Calculate start of current cycle (cycleDays before nextPayday)
-  const nextPayday = getNextPaydayDate(incomeSchedule, todayObj);
-  const cycleStart = new Date(nextPayday);
-  if (isNaN(cycleStart.getTime())) {
-    cycleStart.setTime(todayObj.getTime() - cycleDays * 24 * 60 * 60 * 1000);
-  } else {
-    cycleStart.setDate(nextPayday.getDate() - cycleDays);
-    if (isNaN(cycleStart.getTime())) {
-      cycleStart.setTime(todayObj.getTime() - cycleDays * 24 * 60 * 60 * 1000);
-    }
-  }
-  cycleStart.setHours(0, 0, 0, 0);
-  const cycleStartMs = cycleStart.getTime();
+  // Calculate start of current cycle (previous payday date)
+  const cycleStartMs = getCurrentCycleStart(incomeSchedule, todayObj);
 
   const activeTx = Array.isArray(transactions) ? transactions : [];
 

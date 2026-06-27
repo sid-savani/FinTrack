@@ -177,36 +177,8 @@ const BudgetOverview = forwardRef(function BudgetOverview({
 
   // Page 2: Savings Allocation Chart calculations (Committed Budget focused)
   const totalIncome = budgetSummary.income ?? 0;
-
-  const committedExpenses = useMemo(() => {
-    // 1. Sum of Math.max(spent, limit) for categorized budgets
-    const totalCommitted = categorySummaries.reduce((sum, cat) => {
-      return sum + Math.max(cat.spent || 0, cat.limit || 0);
-    }, 0);
-
-    // 2. Add any uncategorized expenses
-    const definedCategoryIds = categorySummaries.map((c) => c.id);
-    const uncategorizedSpent = transactions
-      .filter((t) => {
-        const isIncome = t.type === 'income' || t.category === 'income';
-        return !isIncome && !definedCategoryIds.includes(t.category);
-      })
-      .reduce((sum, t) => sum + t.amountValue, 0);
-
-    return totalCommitted + uncategorizedSpent;
-  }, [categorySummaries, transactions]);
-
-  const totalGoalSavingsCycle = useMemo(() => {
-    const activeGoals = (goals || []).filter(g => !g.completed);
-    let sum = 0;
-    activeGoals.forEach((g) => {
-      const req = calculateGoalSavingsRequired(g, incomeSchedule, transactions);
-      sum += req.cycleSavingsRemaining;
-    });
-    return sum;
-  }, [goals, incomeSchedule, transactions]);
-
-  const expensesValAlloc = committedExpenses;
+  const expensesValAlloc = budgetSummary.committedExpenses ?? 0;
+  const totalGoalSavingsCycle = budgetSummary.totalGoalSavingsCycle ?? 0;
   const goalsValAlloc = Math.max(0, Math.min(totalGoalSavingsCycle, totalIncome - expensesValAlloc));
   const availableValAlloc = Math.max(0, totalIncome - expensesValAlloc - totalGoalSavingsCycle);
 
