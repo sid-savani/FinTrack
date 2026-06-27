@@ -21,3 +21,4 @@
 - [x] Created a lightweight custom calendar date picker modal to choose specific day filters without installing external date libraries
 - [x] Added interactive, theme-matched search input with dynamic focus highlights and polished SVG search icon alignment
 - [x] Implemented category label truncation for names strictly longer than 9 characters (e.g. "Entertain...") inside the Budget Limits listing on the Budget Center screen, preventing horizontal text layout overflows
+- [x] Cleaned up the Transactions tab layout by removing the three summary/balance cards (Income, Goal Progress, Safe Daily Spend) from the top of the Transactions screen to improve focus and vertical space efficiency

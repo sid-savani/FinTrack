@@ -53,10 +53,11 @@ This document tracks all completed features, UI/UX enhancements, optimizations, 
 30. **Custom Calendar Picker**: Developed a lightweight custom calendar date picker modal from scratch to select specific filter days or transaction dates without introducing external calendar package dependencies.
 31. **Custom Picker Year Selector**: Enhanced the calendar date picker to support quick year switching and decorated the modals with custom calendar logo assets.
 32. **Multi-Select Transaction Deletion**: Enabled bulk transaction deletion on both the Dashboard (Recent Transactions) and the Transactions list. Users can long-press any card to enter selection mode, select multiple transactions, and delete them in bulk, immediately updates all budget metrics.
+33. **Clean Transactions Header**: Removed the three summary cards (Income, Goal Progress, and Safe Daily Spend) from the top of the Transactions tab to free up vertical space and keep the screen focused on list management and filtering.
 
 ---
 
 ## 💾 Storage & Reliability
-33. **Local AsyncStorage Sync**: Integrated offline-first data storage aligned with Expo SDK 54. Synchronizes budget snapshots automatically on changes and when the app moves to the background.
-34. **Validation Integrity**: Standardized synchronous state validation to prevent invalid entries (e.g. negative sums, empty inputs, duplicate categories).
-35. **Unified Formatting Utilities**: Configured global `formatCurrency` and calendar calculations to round values consistently and avoid discrepancy between lists, summaries, and charts.
+34. **Local AsyncStorage Sync**: Integrated offline-first data storage aligned with Expo SDK 54. Synchronizes budget snapshots automatically on changes and when the app moves to the background.
+35. **Validation Integrity**: Standardized synchronous state validation to prevent invalid entries (e.g. negative sums, empty inputs, duplicate categories).
+36. **Unified Formatting Utilities**: Configured global `formatCurrency` and calendar calculations to round values consistently and avoid discrepancy between lists, summaries, and charts.

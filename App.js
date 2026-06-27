@@ -910,7 +910,6 @@ export default function App() {
             ) : activeScreen === 'transactions' ? (
               <TransactionsScreen
                 title={screens[activeScreen].label}
-                budgetSummary={dashboardData.budgetSummary}
                 transactions={dashboardData.recentTransactions}
                 categories={budgetState.categories}
                 onUpdateTransaction={handleUpdateTransaction}

@@ -18,6 +18,7 @@
 - Implemented a 5-chip limit logic for expense category selection with a list scroll modal for additional options, plus an inline category creator modal containing a centered extended randomized 80-color picker grid
 - Added interactive, theme-matched search input with dynamic focus highlights, a custom calendar date picker modal for specific day filtering, and moved all layout filters (Type, Date, Categories) into a consolidated Filters Bottom Sheet Modal on the Transactions screen
 - Implemented category label truncation for names strictly longer than 9 characters (e.g. "Entertain...") inside the Budget Limits listing on the Budget Center screen, preventing horizontal text layout overflows
+- Removed the three summary cards (Income, Goal Progress, Safe Daily Spend) from the top of the Transactions screen to clean up the layout and maximize the list and filter views
 
 ## Next Goal
 Implement Phase 4 - Shopping List workflow.
