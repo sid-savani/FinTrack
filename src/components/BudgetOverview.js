@@ -148,6 +148,121 @@ const BudgetOverview = forwardRef(function BudgetOverview({
   const activeCategories = categorySummaries.filter(cat => cat.spent > 0);
   const totalSpent = activeCategories.reduce((sum, cat) => sum + cat.spent, 0);
 
+  const [activeVerticalPageIndex, setActiveVerticalPageIndex] = useState(0);
+
+  const CARD_GAP = spacing.sm; // 8
+
+  const categoryChunks = useMemo(() => {
+    const chunks = [];
+    for (let i = 0; i < categorySummaries.length; i += 3) {
+      chunks.push(categorySummaries.slice(i, i + 3));
+    }
+    return chunks;
+  }, [categorySummaries]);
+
+  const numVerticalPages = categoryChunks.length;
+
+  const slideAnim = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+
+  const capsuleOpacity = scrollX.interpolate({
+    inputRange: [0, Math.max(1, carouselWidth)],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  });
+
+  const capsuleHeightAnim = useRef(new Animated.Value(30)).current;
+  const upBtnHeight = useRef(new Animated.Value(0)).current;
+  const downBtnHeight = useRef(new Animated.Value(30)).current;
+  const separatorOpacity = useRef(new Animated.Value(0)).current;
+
+  const capsuleTranslateY = capsuleHeightAnim.interpolate({
+    inputRange: [30, 72],
+    outputRange: [-15, -36],
+  });
+
+  const capsulePaddingY = capsuleHeightAnim.interpolate({
+    inputRange: [30, 72],
+    outputRange: [0, 6],
+  });
+
+  useEffect(() => {
+    let targetHeight = 72;
+    let targetUpHeight = 33;
+    let targetDownHeight = 33;
+    let targetSepOpacity = 1;
+
+    if (activeVerticalPageIndex === 0) {
+      targetHeight = 30;
+      targetUpHeight = 0;
+      targetDownHeight = 30;
+      targetSepOpacity = 0;
+    } else if (activeVerticalPageIndex === numVerticalPages - 1) {
+      targetHeight = 30;
+      targetUpHeight = 30;
+      targetDownHeight = 0;
+      targetSepOpacity = 0;
+    }
+
+    Animated.parallel([
+      Animated.timing(capsuleHeightAnim, {
+        toValue: targetHeight,
+        duration: 200,
+        useNativeDriver: false,
+      }),
+      Animated.timing(upBtnHeight, {
+        toValue: targetUpHeight,
+        duration: 200,
+        useNativeDriver: false,
+      }),
+      Animated.timing(downBtnHeight, {
+        toValue: targetDownHeight,
+        duration: 200,
+        useNativeDriver: false,
+      }),
+      Animated.timing(separatorOpacity, {
+        toValue: targetSepOpacity,
+        duration: 200,
+        useNativeDriver: false,
+      }),
+    ]).start();
+  }, [activeVerticalPageIndex, numVerticalPages]);
+
+
+  const handlePageChange = (nextIndex) => {
+    if (nextIndex < 0 || nextIndex >= numVerticalPages) return;
+
+    const goingDown = nextIndex > activeVerticalPageIndex;
+
+    Animated.parallel([
+      Animated.timing(slideAnim, {
+        toValue: goingDown ? -30 : 30,
+        duration: 120,
+        useNativeDriver: true,
+      }),
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 120,
+        useNativeDriver: true,
+      })
+    ]).start(() => {
+      setActiveVerticalPageIndex(nextIndex);
+      slideAnim.setValue(goingDown ? 30 : -30);
+      Animated.parallel([
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 150,
+          useNativeDriver: true,
+        })
+      ]).start();
+    });
+  };
+
   const exceededCount = categorySummaries.reduce((count, cat) => {
     const spentRound = Math.round(cat.spent * 100) / 100;
     const limitRound = Math.round(cat.limit * 100) / 100;
@@ -374,88 +489,158 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                 </Text>
               </View>
             )}
-            {categorySummaries.map((category) => {
-              const spent = category.spent;
-              const limit = category.limit;
-              const percentVal = category.percentVal;
 
-              const spentRound = Math.round(spent * 100) / 100;
-              const limitRound = Math.round(limit * 100) / 100;
-
-              const isOverspent = limitRound > 0 ? spentRound > limitRound : spentRound > 0;
-              const isReached = limitRound > 0 && spentRound === limitRound;
-              const isWarning = limitRound > 0 && !isOverspent && !isReached && spentRound >= limitRound * 0.8;
-
-              const progressPercent = limitRound > 0 ? Math.min((spentRound / limitRound) * 100, 100) : 0;
-
-              let remainingText = '';
-              let remainingTextColor = colors.primaryDark;
-              let progressBarColor = category.color;
-              let cardStyle = null;
-
-              if (isOverspent) {
-                const overAmount = spentRound - limitRound;
-                const formattedOverAmount = new Intl.NumberFormat('en-US', {
-                  style: 'currency',
-                  currency: 'USD',
-                }).format(overAmount);
-                remainingText = `Over by ${formattedOverAmount}`;
-                remainingTextColor = '#C2415A';
-                progressBarColor = colors.red;
-                cardStyle = styles.cardOverspent;
-              } else if (isReached) {
-                remainingText = 'Budget Reached';
-                remainingTextColor = '#C2415A';
-                progressBarColor = colors.red;
-                cardStyle = styles.cardReached;
-              } else if (isWarning) {
-                remainingText = `${category.formattedRemaining} left`;
-                remainingTextColor = '#D97706';
-                progressBarColor = colors.amber;
-                cardStyle = styles.cardWarning;
-              } else {
-                remainingText = `${category.formattedRemaining} left`;
-                remainingTextColor = colors.primaryDark;
-                progressBarColor = category.color;
-              }
-
-              const displayPercent = (spentRound < limitRound && percentVal >= 100) ? '99%' : category.percent;
-
-              return (
-                <View key={category.id} style={[styles.categoryCard, cardStyle]}>
-                  <View style={styles.categoryHeader}>
-                    <View style={styles.categoryTitleContainer}>
-                      <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
-                      <Text numberOfLines={1} style={styles.categoryTitle}>{category.title}</Text>
-                    </View>
-                    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.remainingText, { color: remainingTextColor }]}>
-                      {remainingText}
+            {categorySummaries.length > 0 && (
+              <View style={styles.categoriesListContainer}>
+                {numVerticalPages > 1 && (
+                  <View style={styles.categoriesHeaderRow}>
+                    <View />
+                    <Text style={styles.categoriesPageCount}>
+                      {activeVerticalPageIndex + 1} of {numVerticalPages}
                     </Text>
                   </View>
+                )}
 
-                  <View style={styles.progressBarTrack}>
-                    <View
-                      style={[
-                        styles.progressBarFill,
-                        {
-                          width: `${progressPercent}%`,
-                          backgroundColor: progressBarColor,
-                        },
-                      ]}
-                    />
-                  </View>
+                <View style={styles.cardsAndArrowsWrapper}>
+                  <Animated.View style={{ flex: 1, transform: [{ translateY: slideAnim }], opacity: fadeAnim, gap: CARD_GAP }}>
+                    {(categoryChunks[activeVerticalPageIndex] || []).map((category) => {
+                      const spent = category.spent;
+                      const limit = category.limit;
+                      const percentVal = category.percentVal;
 
-                  <View style={styles.categoryDetailsRow}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextSpent}>
-                      Spent: <Text style={styles.boldText}>{category.formattedSpent}</Text>
-                    </Text>
-                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextLimit}>
-                      Budget: <Text style={styles.boldTextNavy}>{category.formattedLimit}</Text> ({displayPercent})
-                    </Text>
-                  </View>
+                      const spentRound = Math.round(spent * 100) / 100;
+                      const limitRound = Math.round(limit * 100) / 100;
+
+                      const isOverspent = limitRound > 0 ? spentRound > limitRound : spentRound > 0;
+                      const isReached = limitRound > 0 && spentRound === limitRound;
+                      const isWarning = limitRound > 0 && !isOverspent && !isReached && spentRound >= limitRound * 0.8;
+
+                      const progressPercent = limitRound > 0 ? Math.min((spentRound / limitRound) * 100, 100) : 0;
+
+                      let remainingText = '';
+                      let remainingTextColor = colors.primaryDark;
+                      let progressBarColor = category.color;
+                      let cardStyle = null;
+
+                      if (isOverspent) {
+                        const overAmount = spentRound - limitRound;
+                        const formattedOverAmount = new Intl.NumberFormat('en-US', {
+                          style: 'currency',
+                          currency: 'USD',
+                        }).format(overAmount);
+                        remainingText = `Over by ${formattedOverAmount}`;
+                        remainingTextColor = '#C2415A';
+                        progressBarColor = colors.red;
+                        cardStyle = styles.cardOverspent;
+                      } else if (isReached) {
+                        remainingText = 'Budget Reached';
+                        remainingTextColor = '#C2415A';
+                        progressBarColor = colors.red;
+                        cardStyle = styles.cardReached;
+                      } else if (isWarning) {
+                        remainingText = `${category.formattedRemaining} left`;
+                        remainingTextColor = '#D97706';
+                        progressBarColor = colors.amber;
+                        cardStyle = styles.cardWarning;
+                      } else {
+                        remainingText = `${category.formattedRemaining} left`;
+                        remainingTextColor = colors.primaryDark;
+                        progressBarColor = category.color;
+                      }
+
+                      const displayPercent = (spentRound < limitRound && percentVal >= 100) ? '99%' : category.percent;
+
+                      return (
+                        <View key={category.id} style={[styles.categoryCard, cardStyle]}>
+                          <View style={styles.categoryHeader}>
+                            <View style={styles.categoryTitleContainer}>
+                              <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
+                              <Text numberOfLines={1} style={styles.categoryTitle}>{category.title}</Text>
+                            </View>
+                            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.remainingText, { color: remainingTextColor }]}>
+                              {remainingText}
+                            </Text>
+                          </View>
+
+                          <View style={styles.progressBarTrack}>
+                            <View
+                              style={[
+                                styles.progressBarFill,
+                                {
+                                  width: `${progressPercent}%`,
+                                  backgroundColor: progressBarColor,
+                                },
+                              ]}
+                            />
+                          </View>
+
+                          <View style={styles.categoryDetailsRow}>
+                            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextSpent}>
+                              Spent: <Text style={styles.boldText}>{category.formattedSpent}</Text>
+                            </Text>
+                            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextLimit}>
+                              Budget: <Text style={styles.boldTextNavy}>{category.formattedLimit}</Text> ({displayPercent})
+                            </Text>
+                          </View>
+                        </View>
+                      );
+                    })}
+                    {Array.from({ length: Math.max(0, 3 - (categoryChunks[activeVerticalPageIndex] || []).length) }).map((_, placeholderIdx) => (
+                      <View key={`placeholder-${placeholderIdx}`} style={[styles.categoryCard, { opacity: 0 }]} pointerEvents="none">
+                        <View style={styles.categoryHeader}>
+                          <View style={styles.categoryTitleContainer}>
+                            <View style={styles.categoryDot} />
+                            <Text numberOfLines={1} style={styles.categoryTitle}> </Text>
+                          </View>
+                          <Text numberOfLines={1} adjustsFontSizeToFit style={styles.remainingText}> </Text>
+                        </View>
+                        <View style={styles.progressBarTrack} />
+                        <View style={styles.categoryDetailsRow}>
+                          <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextSpent}>Spent: </Text>
+                          <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextLimit}>Budget: </Text>
+                        </View>
+                      </View>
+                    ))}
+                  </Animated.View>
+
+                  {numVerticalPages > 1 && (
+                    <Animated.View style={[
+                      styles.floatingArrowsContainer,
+                      {
+                        opacity: capsuleOpacity,
+                        height: capsuleHeightAnim,
+                        paddingVertical: capsulePaddingY,
+                        transform: [{ translateY: capsuleTranslateY }]
+                      }
+                    ]}>
+                      <Animated.View style={{ height: upBtnHeight, overflow: 'hidden', width: '100%' }}>
+                        <TouchableOpacity
+                          activeOpacity={0.6}
+                          onPress={() => handlePageChange(activeVerticalPageIndex - 1)}
+                          style={styles.arrowIconBtn}
+                        >
+                          <Text style={styles.arrowIconText}>▲</Text>
+                        </TouchableOpacity>
+                      </Animated.View>
+
+                      <Animated.View style={{ opacity: separatorOpacity, overflow: 'hidden', height: separatorOpacity.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }), justifyContent: 'center' }}>
+                        <View style={styles.arrowSeparator} />
+                      </Animated.View>
+
+                      <Animated.View style={{ height: downBtnHeight, overflow: 'hidden', width: '100%' }}>
+                        <TouchableOpacity
+                          activeOpacity={0.6}
+                          onPress={() => handlePageChange(activeVerticalPageIndex + 1)}
+                          style={styles.arrowIconBtn}
+                        >
+                          <Text style={styles.arrowIconText}>▼</Text>
+                        </TouchableOpacity>
+                      </Animated.View>
+                    </Animated.View>
+                  )}
                 </View>
-              );
-            })}
+              </View>
+            )}
           </View>
         </View>
 
@@ -715,8 +900,7 @@ const styles = StyleSheet.create({
   },
   pageContainer: {
     gap: spacing.sm,
-    paddingHorizontal: 8,
-    overflow: 'hidden',
+    paddingHorizontal: 12,
   },
   dotsContainer: {
     flexDirection: 'row',
@@ -770,6 +954,60 @@ const styles = StyleSheet.create({
   },
   categories: {
     gap: spacing.sm,
+  },
+  categoriesListContainer: {
+    alignSelf: 'stretch',
+  },
+  categoriesHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+    alignSelf: 'stretch',
+  },
+  categoriesPageCount: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textMuted,
+  },
+  cardsAndArrowsWrapper: {
+    position: 'relative',
+    alignSelf: 'stretch',
+  },
+  floatingArrowsContainer: {
+    position: 'absolute',
+    right: -10, // project slightly outside the card edge to look floating
+    top: '50%',
+    width: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
+    borderWidth: 1,
+    borderColor: 'rgba(215, 225, 225, 0.5)',
+    flexDirection: 'column',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    zIndex: 999,
+  },
+  arrowIconBtn: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  arrowSeparator: {
+    width: 16,
+    height: 1,
+    backgroundColor: 'rgba(215, 225, 225, 0.5)',
+  },
+  arrowIconText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: colors.primaryDark,
+    textAlign: 'center',
+  },
+  arrowIconTextDisabled: {
+    color: colors.border,
+    opacity: 0.3,
   },
   categoryCard: {
     gap: spacing.sm,
