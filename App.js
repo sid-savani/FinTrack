@@ -24,6 +24,7 @@ import DashboardScreen from './src/screens/DashboardScreen';
 import BudgetCenterScreen from './src/screens/BudgetCenterScreen';
 import AddExpenseScreen from './src/screens/AddExpenseScreen';
 import TransactionsScreen from './src/screens/TransactionsScreen';
+import RecurringExpensesScreen from './src/screens/RecurringExpensesScreen';
 import PlaceholderScreen from './src/screens/PlaceholderScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
@@ -188,6 +189,11 @@ const screens = {
     icon: require('./assets/applogo.png'),
     component: BudgetCenterScreen,
   },
+  recurringExpenses: {
+    label: 'Recurring',
+    icon: require('./assets/reccuringexpenses.png'),
+    component: RecurringExpensesScreen,
+  },
   transactions: {
     label: 'Transactions',
     icon: require('./assets/wallet.png'),
@@ -216,7 +222,7 @@ const screens = {
   },
 };
 
-const bottomTabs = ['dashboard', 'budgets', 'transactions'];
+const bottomTabs = ['dashboard', 'budgets', 'recurringExpenses', 'transactions'];
 
 export default function App() {
   const [budgetState, setBudgetState] = useState(initialBudgetState);
@@ -898,6 +904,11 @@ export default function App() {
                 onOpenProfile={() => setActiveScreen('profile')}
                 onOpenSettings={() => setActiveScreen('settings')}
               />
+            ) : activeScreen === 'recurringExpenses' ? (
+              <RecurringExpensesScreen
+                onOpenProfile={() => setActiveScreen('profile')}
+                onOpenSettings={() => setActiveScreen('settings')}
+              />
             ) : activeScreen === 'add' ? (
               <AddExpenseScreen
                 title={screens[activeScreen].label}
@@ -940,7 +951,7 @@ export default function App() {
                 onTabPress={setActiveScreen}
               />
             </View>
-            {['dashboard', 'budgets', 'transactions'].includes(activeScreen) && !modalVisible && (
+            {['dashboard', 'budgets', 'recurringExpenses', 'transactions'].includes(activeScreen) && !modalVisible && (
               <FloatingActionButton onPress={() => setModalVisible(true)} />
             )}
             <AddExpenseModal
