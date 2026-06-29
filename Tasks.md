@@ -28,3 +28,4 @@
 - [x] Created a 3-page horizontal pager on the Dashboard, adding Savings Allocation and Goal Progress list views next to the Budget Overview chart
 - [x] Upgraded the category vertical pager capsule to a morphing control transitioning smoothly from a 30px glassy circle with dynamic padding alignments on terminal pages to a 72px pill on middle pages, utilizing scroll-based opacity fade out animations on scroll
 - [x] Normalized card list layouts by rendering transparent placeholder items to preserve box dimensions and keep pager alignment locked vertically across all pages
+- [x] Added Recurring Expenses navigation tab after the Budgets tab using `reccuringexpenses.png` asset and custom screen component

@@ -10,6 +10,7 @@ This document tracks all completed features, UI/UX enhancements, optimizations, 
 3. **Floating Action Button (FAB)**: Replaced the dedicated "Add" navigation tab with an interactive FAB overlay button positioned above the tab bar across all screens (Dashboard, Budgets, and Transactions). Tapping it opens the transaction logging form overlay modal.
 4. **Interactive Success Toasts**: Added a custom animated success Toast/Snackbar notification that slides/fades in above the bottom navigation bar to provide feedback when a transaction is logged or deleted successfully.
 5. **Navbar Alignments**: Fixed visual styling layout gaps around the bottom navigation bar across varying mobile screen resolutions.
+6. **Recurring Expenses Tab**: Inserted a new "Recurring" navigation tab directly after the Budgets tab in the bottom bar, using the `reccuringexpenses.png` asset and redirecting to a placeholder screen that displays "this is recurringexpenses page" and retains FAB support.
 
 ---
 
