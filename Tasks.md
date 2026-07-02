@@ -38,4 +38,8 @@
 - [x] Designed a custom slide-up bottom modal sheet for editing account settings
 - [x] Programmed selection-based bulk account deletion with transaction fallback reassigning
 - [x] Rendered non-cluttering color-coded deduction badges on transaction lists
+- [x] Created a dedicated ManageAccountsScreen page view and centered balances modal links
+- [x] Integrated account starting balances inside creation/editing forms
+- [x] Added ScrollView layout wrappers to transaction details and budget category modals to prevent height overflow issues
+- [x] Configured account deduction mappings and deduction tags inside recurring bills list cards and modal creation layouts
 

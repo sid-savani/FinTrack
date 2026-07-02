@@ -60,6 +60,11 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Designed a custom slide-up Bottom Sheet Modal for editing account details (title, color choice picker)
 - Developed press-and-hold Selection Mode to select multiple accounts for bulk deletion, including transaction re-routing safeguards that migrate histories to remaining active accounts
 - Rendered stylized color-coded uppercase badges (`BANK`, `CASH`, `E-WALLET`) on transaction lists next to category or date labels to track deductions without list clutter
+- Added dedicated full-screen `ManageAccountsScreen` navigation view to handle all account configurations, additions, details edit modals, and bulk check deletion selectors cleanly on a single page
+- Fixed sliding background modal glitches by setting edit modals to smooth fade transitions, and centered the Manage Accounts button inside the main balances overlay modal
+- Added ScrollView wrapper layers inside both transaction details and category limit modals, fixing height constraints by making the form inputs scrollable while keeping action button footers static at the bottom of the card sheets
+- Integrated "Pay From Account" selector chips inside the recurring bills creator modal, assigning account identifiers to recurring expenses
+- Rendered colored deduction account badges on recurring expense list cards next to the category tags, and mapped transactions of paid bills to deduct dynamically from their associated accounts
 
 
 ## In Progress
@@ -104,7 +109,6 @@ Build the next budget workflow area: Phase 2 - Shopping List workflow.
 - Shopping list workflow
 - Export and import of budget data
 - Monthly history
-- Recurring expenses
 
 ## Dependencies
 

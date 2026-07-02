@@ -114,168 +114,29 @@ export default function DashboardScreen({
   onAddAccount,
   onUpdateAccount,
   onDeleteAccounts,
-  onOpenProfile,
-  onOpenSettings,
   onViewAllTransactions,
   onDeleteTransaction,
+  onManageAccounts,
+  onOpenProfile,
+  onOpenSettings,
 }) {
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [accountsModalVisible, setAccountsModalVisible] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
 
-  const [accountViewMode, setAccountViewMode] = useState('balances'); // 'balances' | 'manage'
-  const [isAccountEditModalVisible, setIsAccountEditModalVisible] = useState(false);
-  const [editingAccount, setEditingAccount] = useState(null);
-
-  // Custom account creation inline state
-  const [isCreatingAccount, setIsCreatingAccount] = useState(false);
-  const [accountNameInput, setAccountNameInput] = useState('');
-  const [accountColorInput, setAccountColorInput] = useState('#10B981');
-  const [accountStartingBalanceInput, setAccountStartingBalanceInput] = useState('');
-  const [accountErrorMessage, setAccountErrorMessage] = useState('');
-
-  // Bulk accounts selection state
-  const [isAccountSelectionMode, setIsAccountSelectionMode] = useState(false);
-  const [selectedAccountIds, setSelectedAccountIds] = useState(new Set());
-
-  const accountColorPalette = [
-    '#3B82F6', // Blue
-    '#10B981', // Emerald Green
-    '#8B5CF6', // Purple
-    '#F59E0B', // Amber
-    '#EF4444', // Red
-    '#EC4899', // Pink
-    '#14B8A6', // Teal
-    '#F97316', // Orange
-    '#6366F1', // Indigo
-    '#06B6D4', // Cyan
-  ];
-
-  const closeAccountsModal = () => {
-    setAccountsModalVisible(false);
-    setAccountViewMode('balances');
-    setIsCreatingAccount(false);
-    setAccountNameInput('');
-    setAccountColorInput('#10B981');
-    setAccountStartingBalanceInput('');
-    setAccountErrorMessage('');
-    setIsAccountSelectionMode(false);
-    setSelectedAccountIds(new Set());
-  };
-
-  const handleCreateAccount = () => {
-    const title = accountNameInput.trim();
-    if (!title) {
-      setAccountErrorMessage('Please enter an account name');
-      return;
-    }
-    if (title.length > 20) {
-      setAccountErrorMessage('Name cannot exceed 20 characters');
-      return;
-    }
-    const startingBalance = Number(accountStartingBalanceInput) || 0;
-    if (accountStartingBalanceInput.trim() !== '' && !Number.isFinite(startingBalance)) {
-      setAccountErrorMessage('Please enter a valid starting balance');
-      return;
-    }
-    const isDuplicate = (budgetSummary.accounts || []).some(
-      (acc) => acc.title.trim().toLowerCase() === title.toLowerCase()
-    );
-    if (isDuplicate) {
-      setAccountErrorMessage('An account with this name already exists');
-      return;
-    }
-
-    const created = onAddAccount({
-      title,
-      color: accountColorInput,
-      icon: 'bank',
-      startingBalance,
-    });
-
-    if (created) {
-      setIsCreatingAccount(false);
-      setAccountNameInput('');
-      setAccountColorInput('#10B981');
-      setAccountStartingBalanceInput('');
-      setAccountErrorMessage('');
-    }
-  };
-
-  const handleSaveEditAccount = () => {
-    const title = accountNameInput.trim();
-    if (!title) {
-      setAccountErrorMessage('Please enter an account name');
-      return;
-    }
-    if (title.length > 20) {
-      setAccountErrorMessage('Name cannot exceed 20 characters');
-      return;
-    }
-    const startingBalance = Number(accountStartingBalanceInput) || 0;
-    if (accountStartingBalanceInput.trim() !== '' && !Number.isFinite(startingBalance)) {
-      setAccountErrorMessage('Please enter a valid starting balance');
-      return;
-    }
-    const isDuplicate = (budgetSummary.accounts || []).some(
-      (acc) => acc.title.trim().toLowerCase() === title.toLowerCase() && acc.id !== editingAccount.id
-    );
-    if (isDuplicate) {
-      setAccountErrorMessage('An account with this name already exists');
-      return;
-    }
-
-    const updated = onUpdateAccount(editingAccount.id, {
-      title,
-      color: accountColorInput,
-      icon: editingAccount.icon || 'bank',
-      startingBalance,
-    });
-
-    if (updated) {
-      setIsAccountEditModalVisible(false);
-      setEditingAccount(null);
-      setAccountNameInput('');
-      setAccountColorInput('#10B981');
-      setAccountStartingBalanceInput('');
-      setAccountErrorMessage('');
-    }
-  };
-
-  const handleBulkDeleteAccounts = () => {
-    if (selectedAccountIds.size === 0) return;
-
-    const remaining = (budgetSummary.accounts || []).filter(a => !selectedAccountIds.has(a.id));
-    if (remaining.length === 0) {
-      Alert.alert('Cannot delete', 'You must keep at least one active account.');
-      return;
-    }
-
-    const fallbackAccount = remaining[0];
-
-    Alert.alert(
-      'Delete Selected Accounts?',
-      `Are you sure you want to delete the ${selectedAccountIds.size} selected accounts? All their historical transactions will be reassigned to "${fallbackAccount.title}".`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete All & Reassign',
-          style: 'destructive',
-          onPress: () => {
-            const wasDeleted = onDeleteAccounts(Array.from(selectedAccountIds));
-            if (wasDeleted) {
-              setIsAccountSelectionMode(false);
-              setSelectedAccountIds(new Set());
-            }
-          },
-        },
-      ]
-    );
-  };
-
   const [quickSaveGoal, setQuickSaveGoal] = useState(null);
   const [quickSaveAmount, setQuickSaveAmount] = useState('0');
   const [quickSaveError, setQuickSaveError] = useState('');
+
+  // Balances modal scrolling states
+  const [balancesScrollY, setBalancesScrollY] = useState(0);
+  const [balancesVisibleHeight, setBalancesVisibleHeight] = useState(180);
+  const [balancesContentHeight, setBalancesContentHeight] = useState(1);
+
+  const closeAccountsModal = () => {
+    setAccountsModalVisible(false);
+    setBalancesScrollY(0);
+  };
 
   const overviewRef = useRef(null);
 
@@ -388,399 +249,136 @@ export default function DashboardScreen({
             onPress={closeAccountsModal} 
           />
           <View style={styles.accountsModalCard}>
-            {accountViewMode === 'balances' ? (
-              <>
-                <Text style={styles.modalTitle}>Account Balances</Text>
-                <Text style={styles.modalSubtitle}>Your money distribution across active assets</Text>
+            <Text style={styles.modalTitle}>Account Balances</Text>
+            <Text style={styles.modalSubtitle}>Your money distribution across active assets</Text>
 
-                {/* Allocation Bar */}
-                {(() => {
-                  const accounts = budgetSummary.accounts || [];
-                  const balances = budgetSummary.accountBalances || {};
-                  const positiveBalancesSum = accounts.reduce((sum, acc) => sum + Math.max(0, balances[acc.id] ?? 0), 0);
+            {/* Allocation Bar */}
+            {(() => {
+              const accounts = budgetSummary.accounts || [];
+              const balances = budgetSummary.accountBalances || {};
+              const positiveBalancesSum = accounts.reduce((sum, acc) => sum + Math.max(0, balances[acc.id] ?? 0), 0);
 
-                  return (
-                    <>
-                      <View style={styles.allocationBarContainer}>
-                        {accounts.map((acc, index) => {
-                          const balance = Math.max(0, balances[acc.id] ?? 0);
-                          const percent = positiveBalancesSum > 0 ? (balance / positiveBalancesSum) * 100 : 0;
-                          if (percent === 0) return null;
+              return (
+                <>
+                  <View style={styles.allocationBarContainer}>
+                    {accounts.map((acc, index) => {
+                      const balance = Math.max(0, balances[acc.id] ?? 0);
+                      const percent = positiveBalancesSum > 0 ? (balance / positiveBalancesSum) * 100 : 0;
+                      if (percent === 0) return null;
 
-                          const isFirst = index === 0 || accounts.slice(0, index).every(a => (balances[a.id] ?? 0) <= 0);
-                          const isLast = index === accounts.length - 1 || accounts.slice(index + 1).every(a => (balances[a.id] ?? 0) <= 0);
+                      const isFirst = index === 0 || accounts.slice(0, index).every(a => (balances[a.id] ?? 0) <= 0);
+                      const isLast = index === accounts.length - 1 || accounts.slice(index + 1).every(a => (balances[a.id] ?? 0) <= 0);
 
-                          return (
-                            <View
-                              key={acc.id}
-                              style={{
-                                width: `${percent}%`,
-                                backgroundColor: acc.color,
-                                height: 12,
-                                borderTopLeftRadius: isFirst ? 6 : 0,
-                                borderBottomLeftRadius: isFirst ? 6 : 0,
-                                borderTopRightRadius: isLast ? 6 : 0,
-                                borderBottomRightRadius: isLast ? 6 : 0,
-                              }}
-                            />
-                          );
-                        })}
-                        {positiveBalancesSum <= 0 && (
-                          <View style={{ width: '100%', height: 12, backgroundColor: colors.border, borderRadius: 6 }} />
-                        )}
-                      </View>
-
-                      {/* Accounts List */}
-                      <View style={styles.accountsList}>
-                        {accounts.map((acc) => {
-                          const balance = balances[acc.id] ?? 0;
-                          const percent = positiveBalancesSum > 0 ? Math.round((Math.max(0, balance) / positiveBalancesSum) * 100) : 0;
-                          return (
-                            <View key={acc.id} style={styles.accountItem}>
-                              <View style={styles.accountLeft}>
-                                <View style={[styles.accountDot, { backgroundColor: acc.color }]} />
-                                <Text style={styles.accountTitle}>{acc.title}</Text>
-                              </View>
-                              <View style={styles.accountRight}>
-                                <Text style={styles.accountBalance}>{formatMoney(balance)}</Text>
-                                {positiveBalancesSum > 0 && balance > 0 && (
-                                  <Text style={styles.accountPercent}>{percent}%</Text>
-                                )}
-                              </View>
-                            </View>
-                          );
-                        })}
-                      </View>
-                    </>
-                  );
-                })()}
-
-                <View style={styles.modalTotalDivider} />
-                <View style={styles.totalRow}>
-                  <Text style={styles.totalLabel}>Total Balance</Text>
-                  <Text style={styles.totalValue}>{formatMoney(budgetSummary.remainingBalance || 0)}</Text>
-                </View>
-
-                <View style={styles.actionButtonsRow}>
-                  <Pressable 
-                    onPress={() => setAccountViewMode('manage')}
-                    style={({ pressed }) => [
-                      styles.accountsManageBtn,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text style={styles.accountsManageBtnText}>Manage Accounts</Text>
-                  </Pressable>
-                  <Pressable 
-                    onPress={closeAccountsModal}
-                    style={({ pressed }) => [
-                      styles.accountsCloseBtn,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text style={styles.accountsCloseBtnText}>Close</Text>
-                  </Pressable>
-                </View>
-              </>
-            ) : (
-              <>
-                {isAccountSelectionMode ? (
-                  <View style={styles.selectionBarInline}>
-                    <Text style={styles.selectionTitleInline}>{selectedAccountIds.size} Selected</Text>
-                    <View style={styles.selectionActionsInline}>
-                      <Pressable
-                        onPress={() => {
-                          setIsAccountSelectionMode(false);
-                          setSelectedAccountIds(new Set());
-                        }}
-                        style={({ pressed }) => [styles.selectionCancelBtnInline, pressed && styles.pressed]}
-                      >
-                        <Text style={styles.selectionCancelTextInline}>Cancel</Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={handleBulkDeleteAccounts}
-                        disabled={selectedAccountIds.size === 0}
-                        style={({ pressed }) => [
-                          styles.selectionDeleteBtnInline,
-                          selectedAccountIds.size === 0 && styles.disabledButton,
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Text style={styles.selectionDeleteTextInline}>Delete ({selectedAccountIds.size})</Text>
-                      </Pressable>
-                    </View>
+                      return (
+                        <View
+                          key={acc.id}
+                          style={{
+                            width: `${percent}%`,
+                            backgroundColor: acc.color,
+                            height: 12,
+                            borderTopLeftRadius: isFirst ? 6 : 0,
+                            borderBottomLeftRadius: isFirst ? 6 : 0,
+                            borderTopRightRadius: isLast ? 6 : 0,
+                            borderBottomRightRadius: isLast ? 6 : 0,
+                          }}
+                        />
+                      );
+                    })}
+                    {positiveBalancesSum <= 0 && (
+                      <View style={{ width: '100%', height: 12, backgroundColor: colors.border, borderRadius: 6 }} />
+                    )}
                   </View>
-                ) : (
-                  <>
-                    <Text style={styles.modalTitle}>Manage Accounts</Text>
-                    <Text style={styles.modalSubtitle}>Tap to edit details • Hold to select for deletion</Text>
-                  </>
-                )}
 
-                {isCreatingAccount ? (
-                  <View style={styles.creationForm}>
-                    <Text style={styles.formLabel}>New Account Name</Text>
-                    <TextInput
-                      style={styles.formInput}
-                      placeholder="e.g. Pocket Cash, Savings Bond"
-                      value={accountNameInput}
-                      onChangeText={(val) => {
-                        setAccountNameInput(val);
-                        setAccountErrorMessage('');
-                      }}
-                      maxLength={20}
-                      autoFocus
-                    />
-                    {accountErrorMessage ? (
-                      <Text style={styles.errorText}>{accountErrorMessage}</Text>
-                    ) : null}
+                  {/* Accounts List */}
+                  {(() => {
+                    const hasScroll = accounts.length > 4;
+                    const kbHeight = hasScroll 
+                      ? Math.max(25, (balancesVisibleHeight / balancesContentHeight) * balancesVisibleHeight) 
+                      : 0;
+                    const kbOffset = hasScroll 
+                      ? (balancesScrollY / Math.max(1, balancesContentHeight - balancesVisibleHeight)) * (balancesVisibleHeight - kbHeight) 
+                      : 0;
 
-                    <Text style={styles.formLabel}>Starting Balance</Text>
-                    <TextInput
-                      style={styles.formInput}
-                      placeholder="e.g. 0.00"
-                      value={accountStartingBalanceInput}
-                      onChangeText={(val) => {
-                        setAccountStartingBalanceInput(val);
-                        setAccountErrorMessage('');
-                      }}
-                      keyboardType="decimal-pad"
-                    />
-
-                    <Text style={styles.formLabel}>Theme Color</Text>
-                    <View style={styles.colorPaletteGrid}>
-                      {accountColorPalette.map((col) => {
-                        const isSelected = accountColorInput === col;
-                        return (
-                          <Pressable
-                            key={col}
-                            onPress={() => setAccountColorInput(col)}
-                            style={[
-                              styles.colorCircle,
-                              { backgroundColor: col },
-                              isSelected && styles.colorCircleSelected,
-                            ]}
-                          />
-                        );
-                      })}
-                    </View>
-
-                    <View style={styles.formActionsRow}>
-                      <Pressable
-                        onPress={handleCreateAccount}
-                        style={({ pressed }) => [styles.formSaveBtn, pressed && styles.pressed]}
-                      >
-                        <Text style={styles.formSaveBtnText}>Add</Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => {
-                          setIsCreatingAccount(false);
-                          setAccountNameInput('');
-                          setAccountColorInput('#10B981');
-                          setAccountStartingBalanceInput('');
-                          setAccountErrorMessage('');
-                        }}
-                        style={({ pressed }) => [styles.formCancelBtn, pressed && styles.pressed]}
-                      >
-                        <Text style={styles.formCancelBtnText}>Cancel</Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                ) : (
-                  <>
-                    <ScrollView style={styles.managerList} showsVerticalScrollIndicator={false}>
-                      {(budgetSummary.accounts || []).map((acc) => {
-                        const isSelected = selectedAccountIds.has(acc.id);
-                        const isProtected = acc.id === 'bank' || budgetSummary.accounts.length <= 1;
-
-                        return (
-                          <Pressable
-                            key={acc.id}
-                            onPress={() => {
-                              if (isAccountSelectionMode) {
-                                if (isProtected) {
-                                  Alert.alert('Protected Account', 'The Bank account (or the only remaining account) cannot be deleted.');
-                                  return;
-                                }
-                                setSelectedAccountIds((prev) => {
-                                  const next = new Set(prev);
-                                  if (next.has(acc.id)) {
-                                    next.delete(acc.id);
-                                  } else {
-                                    next.add(acc.id);
-                                  }
-                                  return next;
-                                });
-                              } else {
-                                setEditingAccount(acc);
-                                setAccountNameInput(acc.title);
-                                setAccountColorInput(acc.color);
-                                setAccountStartingBalanceInput(String(acc.startingBalance || 0));
-                                setIsAccountEditModalVisible(true);
-                              }
-                            }}
-                            onLongPress={() => {
-                              if (!isAccountSelectionMode) {
-                                if (isProtected) {
-                                  Alert.alert('Protected Account', 'The Bank account (or the only remaining account) cannot be deleted.');
-                                  return;
-                                }
-                                setIsAccountSelectionMode(true);
-                                setSelectedAccountIds(new Set([acc.id]));
-                              }
-                            }}
-                            style={({ pressed }) => [
-                              styles.managerItem,
-                              isSelected && styles.managerItemSelected,
-                              pressed && styles.pressed,
-                            ]}
+                    return (
+                      <>
+                        {hasScroll && <View style={styles.scrollBorderLine} />}
+                        <View style={{ flexDirection: 'row', width: '100%', alignItems: 'center' }}>
+                          <ScrollView
+                            style={hasScroll ? { flex: 1, maxHeight: 180 } : null}
+                            showsVerticalScrollIndicator={false}
+                            scrollEventThrottle={16}
+                            onScroll={hasScroll ? (e) => setBalancesScrollY(e.nativeEvent.contentOffset.y) : null}
+                            onContentSizeChange={hasScroll ? (w, h) => setBalancesContentHeight(h) : null}
+                            onLayout={hasScroll ? (e) => setBalancesVisibleHeight(e.nativeEvent.layout.height) : null}
                           >
-                            <View style={styles.accountLeft}>
-                              {isAccountSelectionMode && (
-                                <View style={[
-                                  styles.checkboxContainerInline,
-                                  isSelected && styles.checkboxSelectedInline,
-                                  isProtected && styles.checkboxDisabledInline,
-                                ]}>
-                                  {isSelected && <View style={styles.checkboxInnerInline} />}
-                                </View>
-                              )}
-                              <View style={[styles.accountDot, { backgroundColor: acc.color }]} />
-                              <Text style={styles.accountTitle}>
-                                {acc.title} {isProtected && <Text style={styles.protectedText}>(Locked)</Text>}
-                              </Text>
+                            <View style={styles.accountsList}>
+                              {accounts.map((acc) => {
+                                const balance = balances[acc.id] ?? 0;
+                                const percent = positiveBalancesSum > 0 ? Math.round((Math.max(0, balance) / positiveBalancesSum) * 100) : 0;
+                                return (
+                                  <View key={acc.id} style={styles.accountItem}>
+                                    <View style={styles.accountLeft}>
+                                      <View style={[styles.accountDot, { backgroundColor: acc.color }]} />
+                                      <Text style={styles.accountTitle}>{acc.title}</Text>
+                                    </View>
+                                    <View style={styles.accountRight}>
+                                      <Text style={styles.accountBalance}>{formatMoney(balance)}</Text>
+                                      {positiveBalancesSum > 0 && balance > 0 && (
+                                        <Text style={styles.accountPercent}>{percent}%</Text>
+                                      )}
+                                    </View>
+                                  </View>
+                                );
+                              })}
                             </View>
-                            <View style={styles.accountRight}>
-                              <Text style={styles.arrowIcon}>➔</Text>
+                          </ScrollView>
+                          {hasScroll && (
+                            <View style={styles.customScrollbarTrack}>
+                              <View style={[
+                                styles.customScrollbarKnob,
+                                {
+                                  height: kbHeight,
+                                  transform: [{ translateY: kbOffset }],
+                                }
+                              ]} />
                             </View>
-                          </Pressable>
-                        );
-                      })}
-                    </ScrollView>
+                          )}
+                        </View>
+                      </>
+                    );
+                  })()}
+                </>
+              );
+            })()}
 
-                    <Pressable
-                      onPress={() => setIsCreatingAccount(true)}
-                      style={({ pressed }) => [styles.addAccountBtnInline, pressed && styles.pressed]}
-                    >
-                      <Text style={styles.addAccountBtnTextInline}>+ New Account</Text>
-                    </Pressable>
+            <View style={styles.modalTotalDivider} />
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Total Balance</Text>
+              <Text style={styles.totalValue}>{formatMoney(budgetSummary.remainingBalance || 0)}</Text>
+            </View>
 
-                    <Pressable
-                      onPress={() => {
-                        setIsAccountSelectionMode(false);
-                        setSelectedAccountIds(new Set());
-                        setAccountViewMode('balances');
-                      }}
-                      style={({ pressed }) => [styles.backBtnInline, pressed && styles.pressed]}
-                    >
-                      <Text style={styles.backBtnTextInline}>Back</Text>
-                    </Pressable>
-                  </>
-                )}
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
-
-      {/* Edit Account Bottom Sheet Modal */}
-      <Modal
-        animationType="fade"
-        transparent
-        visible={isAccountEditModalVisible}
-        onRequestClose={() => {
-          setIsAccountEditModalVisible(false);
-          setEditingAccount(null);
-          setAccountNameInput('');
-          setAccountColorInput('#10B981');
-          setAccountStartingBalanceInput('');
-          setAccountErrorMessage('');
-        }}
-      >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => {
-              setIsAccountEditModalVisible(false);
-              setEditingAccount(null);
-              setAccountNameInput('');
-              setAccountColorInput('#10B981');
-              setAccountStartingBalanceInput('');
-              setAccountErrorMessage('');
-            }}
-          />
-          <View style={styles.editAccountSheet}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>Edit Account</Text>
-            <Text style={styles.modalSubtitle}>Change title, starting balance and theme color of the account</Text>
-
-            <View style={styles.editForm}>
-              <Text style={styles.formLabel}>Account Name</Text>
-              <TextInput
-                style={styles.formInput}
-                placeholder="Account Name"
-                value={accountNameInput}
-                onChangeText={(val) => {
-                  setAccountNameInput(val);
-                  setAccountErrorMessage('');
+            <View style={styles.actionButtonsContainer}>
+              <Pressable 
+                onPress={() => {
+                  closeAccountsModal();
+                  onManageAccounts();
                 }}
-                maxLength={20}
-              />
-              {accountErrorMessage ? (
-                <Text style={styles.errorText}>{accountErrorMessage}</Text>
-              ) : null}
-
-              <Text style={styles.formLabel}>Starting Balance</Text>
-              <TextInput
-                style={styles.formInput}
-                placeholder="Starting Balance"
-                value={accountStartingBalanceInput}
-                onChangeText={(val) => {
-                  setAccountStartingBalanceInput(val);
-                  setAccountErrorMessage('');
-                }}
-                keyboardType="decimal-pad"
-              />
-
-              <Text style={styles.formLabel}>Theme Color</Text>
-              <View style={styles.colorPaletteGrid}>
-                {accountColorPalette.map((col) => {
-                  const isSelected = accountColorInput === col;
-                  return (
-                    <Pressable
-                      key={col}
-                      onPress={() => setAccountColorInput(col)}
-                      style={[
-                        styles.colorCircle,
-                        { backgroundColor: col },
-                        isSelected && styles.colorCircleSelected,
-                      ]}
-                    />
-                  );
-                })}
-              </View>
-
-              <View style={styles.formActionsRow}>
-                <Pressable
-                  onPress={handleSaveEditAccount}
-                  style={({ pressed }) => [styles.formSaveBtn, pressed && styles.pressed]}
-                >
-                  <Text style={styles.formSaveBtnText}>Save</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    setIsAccountEditModalVisible(false);
-                    setEditingAccount(null);
-                    setAccountNameInput('');
-                    setAccountColorInput('#10B981');
-                    setAccountStartingBalanceInput('');
-                    setAccountErrorMessage('');
-                  }}
-                  style={({ pressed }) => [styles.formCancelBtn, pressed && styles.pressed]}
-                >
-                  <Text style={styles.formCancelBtnText}>Cancel</Text>
-                </Pressable>
-              </View>
+                style={({ pressed }) => [
+                  styles.accountsManageBtnCentered,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.accountsManageBtnText}>Manage Accounts</Text>
+              </Pressable>
+              <Pressable 
+                onPress={closeAccountsModal}
+                style={({ pressed }) => [
+                  styles.accountsCloseBtnTextLink,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.accountsCloseBtnLinkText}>Close</Text>
+              </Pressable>
             </View>
           </View>
         </View>
@@ -1120,13 +718,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
   },
-  actionButtonsRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
+  actionButtonsContainer: {
     marginTop: spacing.md,
+    gap: spacing.md,
+    alignItems: 'center',
+    width: '100%',
   },
-  accountsManageBtn: {
-    flex: 1,
+  accountsManageBtnCentered: {
+    width: '100%',
     backgroundColor: colors.successSoft,
     borderWidth: 1,
     borderColor: '#BFEAD8',
@@ -1139,6 +738,14 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     fontSize: 14,
     fontWeight: '800',
+  },
+  accountsCloseBtnTextLink: {
+    paddingVertical: spacing.xs,
+  },
+  accountsCloseBtnLinkText: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '700',
   },
   selectionBarInline: {
     flexDirection: 'row',
@@ -1369,5 +976,27 @@ const styles = StyleSheet.create({
   editForm: {
     gap: spacing.sm,
     marginVertical: spacing.sm,
+  },
+  scrollBorderLine: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.xs,
+  },
+  customScrollbarTrack: {
+    width: 6,
+    height: 180,
+    backgroundColor: '#E8F5E9',
+    borderRadius: 3,
+    marginLeft: 8,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  customScrollbarKnob: {
+    width: 6,
+    backgroundColor: colors.primary,
+    borderRadius: 3,
+    position: 'absolute',
+    top: 0,
+    left: 0,
   },
 });

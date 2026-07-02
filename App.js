@@ -23,6 +23,7 @@ import {
 } from './src/data/dashboardData';
 import { loadBudgetState, saveBudgetState } from './src/data/budgetStorage';
 import DashboardScreen from './src/screens/DashboardScreen';
+import ManageAccountsScreen from './src/screens/ManageAccountsScreen';
 import BudgetCenterScreen from './src/screens/BudgetCenterScreen';
 import AddExpenseScreen from './src/screens/AddExpenseScreen';
 import TransactionsScreen from './src/screens/TransactionsScreen';
@@ -333,6 +334,12 @@ const screens = {
     label: 'Settings',
     icon: require('./assets/settings.png'),
     component: SettingsScreen,
+    hiddenFromTabs: true,
+  },
+  manageAccounts: {
+    label: 'Manage Accounts',
+    icon: require('./assets/applogo.png'),
+    component: ManageAccountsScreen,
     hiddenFromTabs: true,
   },
 };
@@ -1112,6 +1119,7 @@ export default function App() {
       frequency: expenseData.frequency || 'Monthly',
       dueDay: Number(expenseData.dueDay) || 1,
       category: expenseData.category || 'bills',
+      accountId: expenseData.accountId || 'bank',
       startDate: getLocalDateString(new Date()),
       lastPaidCycleStart: null,
       lastTransactionId: null,
@@ -1148,6 +1156,7 @@ export default function App() {
             frequency: updates.frequency || item.frequency,
             dueDay: Number(updates.dueDay) || item.dueDay,
             category: updates.category || item.category,
+            accountId: updates.accountId || item.accountId || 'bank',
           };
         }
         return item;
@@ -1215,6 +1224,7 @@ export default function App() {
           title: `Paid ${targetExpense.name}`,
           amount: targetExpense.amountValue,
           category: targetExpense.category,
+          accountId: targetExpense.accountId || 'bank',
           type: 'expense',
           date: getCurrentDateLabel(),
         };
@@ -1288,6 +1298,7 @@ export default function App() {
                 onOpenSettings={() => setActiveScreen('settings')}
                 onViewAllTransactions={() => setActiveScreen('transactions')}
                 onDeleteTransaction={handleDeleteTransaction}
+                onManageAccounts={() => setActiveScreen('manageAccounts')}
               />
             ) : activeScreen === 'budgets' ? (
               <BudgetCenterScreen
@@ -1305,12 +1316,23 @@ export default function App() {
               <RecurringExpensesScreen
                 recurringExpenses={budgetState.recurringExpenses || []}
                 categories={budgetState.categories}
+                accounts={budgetState.accounts}
                 currentCycleStart={getCurrentCycleStart(budgetState.incomeSchedule)}
                 remainingBalance={dashboardData.budgetSummary.remainingBalance}
                 onSaveRecurringExpense={handleSaveRecurringExpense}
                 onUpdateRecurringExpense={handleUpdateRecurringExpense}
                 onDeleteRecurringExpense={handleDeleteRecurringExpense}
                 onToggleRecurringPaid={handleToggleRecurringPaid}
+                onOpenProfile={() => setActiveScreen('profile')}
+                onOpenSettings={() => setActiveScreen('settings')}
+              />
+            ) : activeScreen === 'manageAccounts' ? (
+              <ManageAccountsScreen
+                budgetSummary={dashboardData.budgetSummary}
+                onAddAccount={handleAddAccount}
+                onUpdateAccount={handleUpdateAccount}
+                onDeleteAccounts={handleDeleteAccounts}
+                onBack={() => setActiveScreen('dashboard')}
                 onOpenProfile={() => setActiveScreen('profile')}
                 onOpenSettings={() => setActiveScreen('settings')}
               />

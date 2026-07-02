@@ -111,13 +111,14 @@ Dates can be tricky on phones because timezones can shift a date forward or back
 
 ## 7. Multiple Accounts Tracking (Where Your Money Resides)
 
-FinTrack allows you to track your money across three active asset categories: **Bank**, **Cash in Hand**, and **E-Wallet**.
+FinTrack allows you to track your money across custom active financial assets (defaulting to **Bank**, **Cash**, and **E-Wallet**).
 
-* **Transaction Assignment**: Every transaction you log (both income and expense) is assigned to one of these accounts. 
+* **Account Customization**: You can add new custom accounts, configure their opening starting balances, select custom colors, and edit details inside the dedicated Accounts screen.
+* **Transaction Assignment**: Every transaction you log (both income, expense, and recurring bill) is assigned to one of these accounts. 
   * Expenses subtract from the selected account's balance.
   * Incomes add to the selected account's balance.
 * **Dynamic Rebuilding**: The individual balances are derived dynamically from transaction history. This ensures that editing or deleting a transaction automatically keeps all account balances in sync:
-  $$\text{Account Balance} = \sum (\text{Incomes to Account}) - \sum (\text{Expenses from Account})$$
+  $$\text{Account Balance} = \text{Starting Balance} + \sum (\text{Incomes to Account}) - \sum (\text{Expenses from Account})$$
 * **Payday Auto-Depositing**: Regular payday rollover checks and initial income setups deposit funds into the default **Bank** account.
-* **Allocation Modal & Segmented Bar**: Pressing the main "Money Remaining" card on the Dashboard opens an overlay dialog showing your distribution. It calculates the percentage of positive balances and renders a proportional colored progress bar reflecting your financial allocation.
+* **Allocation Modal & Segmented Bar**: Pressing the main "Money Remaining" card on the Dashboard opens an overlay dialog showing your distribution. It calculates the percentage of positive balances and renders a proportional colored progress bar reflecting your financial allocation. If there are more than 4 accounts, it enables a constrained scroll view with a custom green scroll bar.
 
