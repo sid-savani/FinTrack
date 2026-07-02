@@ -58,7 +58,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Integrated horizontal selector chip rows for accounts inside the transaction creation form (FAB) and transaction details editor modals to facilitate clean fund allocation and edits
 - Added custom Account Creation inline form inside the account manager view
 - Designed a custom slide-up Bottom Sheet Modal for editing account details (title, color choice picker)
-- Developed press-and-hold Selection Mode to select multiple accounts for bulk deletion, including transaction re-routing safeguards that migrate histories to remaining active accounts
+- Developed press-and-hold Selection Mode to select multiple accounts for bulk deletion, including transaction re-routing safeguards that migrate histories to remaining active accounts, and aligned the selection bar layout position and styling to match the Transactions tab selection bar (full-width, fixed at top below header)
 - Rendered stylized color-coded uppercase badges (`BANK`, `CASH`, `E-WALLET`) on transaction lists next to category or date labels to track deductions without list clutter
 - Added dedicated full-screen `ManageAccountsScreen` navigation view to handle all account configurations, additions, details edit modals, and bulk check deletion selectors cleanly on a single page
 - Fixed sliding background modal glitches by setting edit modals to smooth fade transitions, and centered the Manage Accounts button inside the main balances overlay modal
@@ -66,6 +66,11 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Integrated "Pay From Account" selector chips inside the recurring bills creator modal, assigning account identifiers to recurring expenses
 - Rendered colored deduction account badges on recurring expense list cards next to the category tags, and mapped transactions of paid bills to deduct dynamically from their associated accounts
 - Upgraded the category limits list in the Budget Overview by replacing separate floating cards and vertical pager capsules with a ScrollView nested within a single unified card box, incorporating a custom green scroll knob indicator when listing more than 3 category limits
+- Upgraded the Account Balances Modal layout to wrap account lists dynamically in a ScrollView when there are more than 4 accounts, centering them when there are fewer, and rendering a matching custom vertical green indicator scrollbar
+- Implemented parent-child scroll gesture locking by binding touch lifecycle events (`onTouchStart`, `onTouchEnd`, `onTouchCancel`) on the category limits ScrollView to dynamically toggle the main Dashboard's `scrollEnabled` state, preventing scroll chaining propagation
+- Fixed categories card shadow clipping by splitting the list container into an outer shadow container (`categoriesBoxOuter` with visible overflow) and an inner clipped wrapper (`categoriesBoxInner` with rounded corners and hidden overflow)
+- Removed top and bottom grey line dividers from the categories ScrollView to ensure a clean, professional aesthetic
+- Calibrated the category list visible height bounds to `290px` to comfortably fit exactly 3 items cleanly on launch without clipping the third item
 
 
 ## In Progress

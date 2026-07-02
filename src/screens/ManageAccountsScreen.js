@@ -199,6 +199,34 @@ export default function ManageAccountsScreen({
         onOpenSettings={onOpenSettings}
       />
 
+      {isAccountSelectionMode && (
+        <View style={styles.selectionBar}>
+          <Text style={styles.selectionTitle}>{selectedAccountIds.size} Selected</Text>
+          <View style={styles.selectionActions}>
+            <Pressable
+              onPress={() => {
+                setIsAccountSelectionMode(false);
+                setSelectedAccountIds(new Set());
+              }}
+              style={({ pressed }) => [styles.selectionCancelBtn, pressed && styles.pressed]}
+            >
+              <Text style={styles.selectionCancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleBulkDeleteAccounts}
+              disabled={selectedAccountIds.size === 0}
+              style={({ pressed }) => [
+                styles.selectionDeleteBtn,
+                selectedAccountIds.size === 0 && styles.disabledButton,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.selectionDeleteText}>Delete ({selectedAccountIds.size})</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
       <View style={styles.navigationRow}>
         <Pressable onPress={onBack} style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}>
           <Text style={styles.backBtnText}>← Dashboard</Text>
@@ -206,34 +234,7 @@ export default function ManageAccountsScreen({
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {/* Selection mode actions bar */}
-        {isAccountSelectionMode ? (
-          <View style={styles.selectionBar}>
-            <Text style={styles.selectionTitle}>{selectedAccountIds.size} Selected</Text>
-            <View style={styles.selectionActions}>
-              <Pressable
-                onPress={() => {
-                  setIsAccountSelectionMode(false);
-                  setSelectedAccountIds(new Set());
-                }}
-                style={({ pressed }) => [styles.selectionCancelBtn, pressed && styles.pressed]}
-              >
-                <Text style={styles.selectionCancelText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                onPress={handleBulkDeleteAccounts}
-                disabled={selectedAccountIds.size === 0}
-                style={({ pressed }) => [
-                  styles.selectionDeleteBtn,
-                  selectedAccountIds.size === 0 && styles.disabledButton,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.selectionDeleteText}>Delete ({selectedAccountIds.size})</Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : (
+        {!isAccountSelectionMode && (
           <View style={styles.summaryCard}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Total Accounts Starting Balance</Text>
@@ -859,25 +860,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
     backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
     ...shadows.card,
   },
   selectionTitle: {
     color: colors.navy,
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '900',
   },
   selectionActions: {
     flexDirection: 'row',
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
   selectionCancelBtn: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
     borderRadius: radii.sm,
     backgroundColor: colors.background,
     borderWidth: 1,
@@ -885,12 +886,12 @@ const styles = StyleSheet.create({
   },
   selectionCancelText: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
   },
   selectionDeleteBtn: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
     borderRadius: radii.sm,
     backgroundColor: '#FFE7EB',
     borderWidth: 1,
@@ -898,7 +899,7 @@ const styles = StyleSheet.create({
   },
   selectionDeleteText: {
     color: '#D62F4C',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
   },
   modalOverlay: {

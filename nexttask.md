@@ -39,6 +39,10 @@
 - Added ScrollView layout wrappers to transaction details and budget category modals to prevent height overflow issues
 - Configured account deduction mappings and deduction tags inside recurring bills list cards and modal creation layouts
 - Upgraded Budget Overview categories list by removing vertical paging capsules and implementing nested ScrollView inside a unified card box container
+- Upgraded Account Balances Modal with dynamic nested ScrollView, centered layouts for under 4 items, and custom vertical green indicator scrollbar
+- Fixed parent-child scroll gesture chaining by binding touch start/end events to toggle parent dashboard scrolling dynamically
+- Fixed category box shadow clipping by splitting container card into outer shadow and inner clipped components
+- Removed layout divider grey lines and calibrated category visible height to 290px to fit exactly 3 items cleanly
 
 ## Next Goal
 Implement Phase 2 - Shopping List workflow.
