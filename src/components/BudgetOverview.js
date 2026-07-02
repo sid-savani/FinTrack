@@ -398,6 +398,8 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                           style={hasScroll ? { flex: 1, maxHeight: 270 } : null}
                           showsVerticalScrollIndicator={false}
                           scrollEventThrottle={16}
+                          nestedScrollEnabled={true}
+                          scrollEnabled={hasScroll}
                           onScroll={hasScroll ? (e) => setCategoriesScrollY(e.nativeEvent.contentOffset.y) : null}
                           onContentSizeChange={hasScroll ? (w, h) => setCategoriesContentHeight(h) : null}
                           onLayout={hasScroll ? (e) => setCategoriesVisibleHeight(e.nativeEvent.layout.height) : null}
