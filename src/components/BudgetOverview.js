@@ -1,7 +1,10 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  Dimensions,
+  Modal,
   PanResponder,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,6 +12,8 @@ import {
   Vibration,
   View,
 } from 'react-native';
+
+const SCREEN_HEIGHT = Dimensions.get('window').height;
 import Svg, { Circle } from 'react-native-svg';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
@@ -34,10 +39,12 @@ const BudgetOverview = forwardRef(function BudgetOverview({
   onScrollActiveChange,
 }, ref) {
   const [activePageIndex, setActivePageIndex] = useState(0);
+  const [isChartModalVisible, setIsChartModalVisible] = useState(false);
   const [carouselWidth, setCarouselWidth] = useState(320); // Fallback layout width
   const scrollX = useRef(new Animated.Value(0)).current;
 
   const scrollViewRef = useRef(null);
+  const momentumRef = useRef(false);
 
   useImperativeHandle(ref, () => ({
     scrollToPage(pageIndex) {
@@ -299,79 +306,18 @@ const BudgetOverview = forwardRef(function BudgetOverview({
       >
         {/* PAGE 1: Budget Overview */}
         <View style={[styles.pageContainer, { width: carouselWidth }]}>
-          <SectionHeader title="Budget Overview" />
-          <View style={styles.chartPlaceholder}>
-            <View style={styles.chartContainer}>
-              <Svg width={size} height={size}>
-                <Circle
-                  cx={size / 2}
-                  cy={size / 2}
-                  r={radius}
-                  stroke={colors.border}
-                  strokeWidth={strokeWidth}
-                  fill="none"
-                />
-                {totalSpent > 0 &&
-                  segments.map((seg) => (
-                    <Circle
-                      key={seg.key}
-                      cx={size / 2}
-                      cy={size / 2}
-                      r={radius}
-                      stroke={seg.stroke}
-                      strokeWidth={strokeWidth}
-                      strokeDasharray={[seg.strokeLength, circumference]}
-                      strokeDashoffset={0}
-                      transform={`rotate(${seg.angle} ${size / 2} ${size / 2})`}
-                      fill="none"
-                    />
-                  ))}
-              </Svg>
-              <View style={styles.chartCenterTextContainer}>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>
-                  {budgetSummary.formattedPeriodTotalSpent ?? budgetSummary.formattedTotalExpenses ?? '$0'}
-                </Text>
-                <Text style={styles.chartText}>Spent</Text>
-              </View>
+          <View style={styles.headerContainer}>
+            <View style={styles.headerTitleRow}>
+              <Text style={styles.headerTitle}>Budget Overview</Text>
+              <TouchableOpacity
+                style={styles.dropdownBtn}
+                onPress={() => setIsChartModalVisible(true)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.dropdownBtnText}>This Month</Text>
+                <Text style={styles.dropdownBtnArrow}>▼</Text>
+              </TouchableOpacity>
             </View>
-
-            {activeCategories.length > 0 && (
-              <View style={styles.breakdownWrapper}>
-                <TouchableOpacity
-                  style={styles.collapseHeader}
-                  onPress={() => setIsExpanded(!isExpanded)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.collapseHeaderText}>
-                    Category Breakdown (Hold to preview) {isExpanded ? '▲' : '▼'}
-                  </Text>
-                </TouchableOpacity>
-                {isExpanded && (
-                  <View style={styles.breakdownGrid}>
-                    {activeCategories.map((cat) => (
-                      <View
-                        key={cat.id}
-                        {...panResponder.panHandlers}
-                        onTouchStart={() => {
-                          activeCategoryRef.current = cat;
-                        }}
-                        style={styles.breakdownItem}
-                      >
-                        <View style={styles.breakdownLeft}>
-                          <View style={[styles.breakdownDot, { backgroundColor: cat.color }]} />
-                          <Text numberOfLines={1} style={styles.breakdownCategoryName}>
-                            {cat.title}
-                          </Text>
-                        </View>
-                        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.breakdownAmount}>
-                          {cat.formattedSpent}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-              </View>
-            )}
           </View>
           <View style={styles.categories}>
             {exceededCount > 0 && (
@@ -386,7 +332,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
               <View style={styles.categoriesBoxOuter}>
                 <View style={styles.categoriesBoxInner}>
                   {(() => {
-                    const hasScroll = categorySummaries.length > 3;
+                    const hasScroll = categorySummaries.length > 4;
                     const kbHeight = hasScroll
                       ? Math.max(30, (categoriesVisibleHeight / categoriesContentHeight) * categoriesVisibleHeight)
                       : 0;
@@ -397,19 +343,31 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                     return (
                       <View style={{ flexDirection: 'row', width: '100%', alignItems: 'center' }}>
                         <ScrollView
-                          style={hasScroll ? { flex: 1, maxHeight: 290 } : null}
+                          style={hasScroll ? { flex: 1, maxHeight: 370 } : null}
                           showsVerticalScrollIndicator={false}
                           scrollEventThrottle={16}
                           nestedScrollEnabled={true}
                           scrollEnabled={hasScroll}
-                          onTouchStart={hasScroll ? () => onScrollActiveChange && onScrollActiveChange(false) : null}
-                          onTouchEnd={hasScroll ? () => onScrollActiveChange && onScrollActiveChange(true) : null}
-                          onTouchCancel={hasScroll ? () => onScrollActiveChange && onScrollActiveChange(true) : null}
+                          onScrollBeginDrag={hasScroll ? () => onScrollActiveChange && onScrollActiveChange(false) : null}
+                          onScrollEndDrag={hasScroll ? () => {
+                            setTimeout(() => {
+                              if (!momentumRef.current) {
+                                onScrollActiveChange && onScrollActiveChange(true);
+                              }
+                            }, 50);
+                          } : null}
+                          onMomentumScrollBegin={hasScroll ? () => {
+                            momentumRef.current = true;
+                          } : null}
+                          onMomentumScrollEnd={hasScroll ? () => {
+                            momentumRef.current = false;
+                            onScrollActiveChange && onScrollActiveChange(true);
+                          } : null}
                           onScroll={hasScroll ? (e) => setCategoriesScrollY(e.nativeEvent.contentOffset.y) : null}
                           onContentSizeChange={hasScroll ? (w, h) => setCategoriesContentHeight(h) : null}
                           onLayout={hasScroll ? (e) => setCategoriesVisibleHeight(e.nativeEvent.layout.height) : null}
                         >
-                          <View style={{ gap: spacing.sm }}>
+                          <View>
                             {categorySummaries.map((category, index) => {
                               const spent = category.spent;
                               const limit = category.limit;
@@ -510,6 +468,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
               </View>
             )}
           </View>
+          {renderDots()}
         </View>
 
         {/* PAGE 2: Savings Allocation */}
@@ -606,6 +565,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
               <Text style={styles.allocDetailValue}>{formatMoney(expensesValAlloc)}</Text>
             </View>
           </View>
+          {renderDots()}
         </View>
 
         {/* PAGE 3: Goal Timeline */}
@@ -704,58 +664,168 @@ const BudgetOverview = forwardRef(function BudgetOverview({
               })}
             </View>
           )}
+          {renderDots()}
         </View>
       </Animated.ScrollView>
 
-      {/* Dynamic Animated Dots */}
-      {renderDots()}
+      {/* Dynamic Animated Dots moved inside pages */}
 
-      {/* Page 1 hold-to-preview category transactions overlay */}
-      {activePopupCategory && (
-        <View style={styles.overlayContainer} pointerEvents="none">
-          <View style={styles.popupCard}>
-            <View style={styles.popupTitleContainer}>
-              <View style={[styles.popupDot, { backgroundColor: activePopupCategory.color }]} />
-              <Text numberOfLines={1} style={styles.popupTitle}>
-                {activePopupCategory.title} Transactions
-              </Text>
+      {/* Budget Overview Modal */}
+      <Modal
+        transparent
+        visible={isChartModalVisible}
+        onRequestClose={() => setIsChartModalVisible(false)}
+        animationType="fade"
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setIsChartModalVisible(false)}
+          >
+            <View style={styles.modalBackdrop} />
+          </Pressable>
+
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Budget Overview</Text>
+              <TouchableOpacity
+                onPress={() => setIsChartModalVisible(false)}
+                style={styles.modalCloseButton}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.modalCloseButtonText}>✕</Text>
+              </TouchableOpacity>
             </View>
-            <Text style={styles.popupInstruction}>
-              Drag finger up/down while holding to scroll
-            </Text>
+
             <ScrollView
-              ref={popupScrollRef}
-              style={[
-                styles.popupScroll,
-                {
-                  height:
-                    popupTransactions.length === 0
-                      ? 60
-                      : popupTransactions.length <= 6
-                      ? popupTransactions.length * 40
-                      : 6 * 40,
-                },
-              ]}
-              showsVerticalScrollIndicator={true}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.modalScrollContent}
+              style={styles.modalScroll}
             >
-              {popupTransactions.length > 0 ? (
-                popupTransactions.map((t) => (
-                  <View key={t.id} style={styles.transactionRow}>
-                    <Text numberOfLines={1} style={styles.transactionTitle}>
-                      {t.title}
+              <View style={styles.modalChartPlaceholder}>
+                <View style={styles.chartContainer}>
+                  <Svg width={size} height={size}>
+                    <Circle
+                      cx={size / 2}
+                      cy={size / 2}
+                      r={radius}
+                      stroke={colors.border}
+                      strokeWidth={strokeWidth}
+                      fill="none"
+                    />
+                    {totalSpent > 0 &&
+                      segments.map((seg) => (
+                        <Circle
+                          key={seg.key}
+                          cx={size / 2}
+                          cy={size / 2}
+                          r={radius}
+                          stroke={seg.stroke}
+                          strokeWidth={strokeWidth}
+                          strokeDasharray={[seg.strokeLength, circumference]}
+                          strokeDashoffset={0}
+                          transform={`rotate(${seg.angle} ${size / 2} ${size / 2})`}
+                          fill="none"
+                        />
+                      ))}
+                  </Svg>
+                  <View style={styles.chartCenterTextContainer}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>
+                      {budgetSummary.formattedPeriodTotalSpent ?? budgetSummary.formattedTotalExpenses ?? '$0'}
                     </Text>
-                    <Text numberOfLines={1} style={styles.transactionAmount}>
-                      {formatTransactionAmount(t.amountValue, t.category, t.type)}
-                    </Text>
+                    <Text style={styles.chartText}>Spent</Text>
                   </View>
-                ))
-              ) : (
-                <Text style={styles.popupEmptyText}>No transactions in this category</Text>
-              )}
+                </View>
+
+                {activeCategories.length > 0 && (
+                  <View style={styles.breakdownWrapper}>
+                    <TouchableOpacity
+                      style={styles.collapseHeader}
+                      onPress={() => setIsExpanded(!isExpanded)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.collapseHeaderText}>
+                        Category Breakdown (Hold to preview) {isExpanded ? '▲' : '▼'}
+                      </Text>
+                    </TouchableOpacity>
+                    {isExpanded && (
+                      <View style={styles.breakdownGrid}>
+                        {activeCategories.map((cat) => (
+                          <View
+                            key={cat.id}
+                            {...panResponder.panHandlers}
+                            onTouchStart={() => {
+                              activeCategoryRef.current = cat;
+                            }}
+                            style={styles.breakdownItem}
+                          >
+                            <View style={styles.breakdownLeft}>
+                              <View style={[styles.breakdownDot, { backgroundColor: cat.color }]} />
+                              <Text numberOfLines={1} style={styles.breakdownCategoryName}>
+                                {cat.title}
+                              </Text>
+                            </View>
+                            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.breakdownAmount}>
+                              {cat.formattedSpent}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                )}
+              </View>
             </ScrollView>
           </View>
+
+          {/* Page 1 hold-to-preview category transactions overlay (inside the Modal structure) */}
+          {activePopupCategory && (
+            <View style={styles.modalOverlayContainer} pointerEvents="none">
+              <View style={styles.modalPopupCard}>
+                <View style={styles.popupTitleContainer}>
+                  <View style={[styles.popupDot, { backgroundColor: activePopupCategory.color }]} />
+                  <Text numberOfLines={1} style={styles.popupTitle}>
+                    {activePopupCategory.title} Transactions
+                  </Text>
+                </View>
+                <Text style={styles.popupInstruction}>
+                  Drag finger up/down while holding to scroll
+                </Text>
+                <ScrollView
+                  ref={popupScrollRef}
+                  style={[
+                    styles.popupScroll,
+                    {
+                      height:
+                        popupTransactions.length === 0
+                          ? 60
+                          : popupTransactions.length <= 6
+                          ? popupTransactions.length * 40
+                          : 6 * 40,
+                    },
+                  ]}
+                  showsVerticalScrollIndicator={true}
+                >
+                  {popupTransactions.length > 0 ? (
+                    popupTransactions.map((t) => (
+                      <View key={t.id} style={styles.transactionRow}>
+                        <Text numberOfLines={1} style={styles.transactionTitle}>
+                          {t.title}
+                        </Text>
+                        <Text numberOfLines={1} style={styles.transactionAmount}>
+                          {formatTransactionAmount(t.amountValue, t.category, t.type)}
+                        </Text>
+                      </View>
+                    ))
+                  ) : (
+                    <Text style={styles.popupEmptyText}>No transactions in this category</Text>
+                  )}
+                </ScrollView>
+              </View>
+            </View>
+          )}
         </View>
-      )}
+      </Modal>
     </View>
   );
 });
@@ -764,11 +834,12 @@ export default BudgetOverview;
 
 const styles = StyleSheet.create({
   container: {
+    marginHorizontal: -24,
     gap: spacing.sm,
   },
   pageContainer: {
     gap: spacing.sm,
-    paddingHorizontal: 12,
+    paddingHorizontal: 24,
   },
   dotsContainer: {
     flexDirection: 'row',
@@ -828,21 +899,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.lg,
-    ...shadows.card,
     alignSelf: 'stretch',
     marginBottom: spacing.xs,
   },
   categoriesBoxInner: {
     borderRadius: radii.lg,
-    padding: spacing.md,
+    padding: 0,
     overflow: 'hidden',
     width: '100%',
   },
   categoryRow: {
     gap: spacing.xs,
     paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
   },
   categoryRowBorder: {
     borderBottomWidth: 1,
@@ -859,10 +928,11 @@ const styles = StyleSheet.create({
   },
   customScrollbarTrack: {
     width: 6,
-    height: 290,
+    height: 370,
     backgroundColor: '#E8F5E9',
     borderRadius: 3,
     marginLeft: 8,
+    marginRight: 8,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -1012,28 +1082,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.navy,
   },
-  overlayContainer: {
-    position: 'absolute',
-    top: -500,
-    bottom: -800,
-    left: -24,
-    right: -24,
-    backgroundColor: 'rgba(10, 31, 51, 0.85)',
-    zIndex: 9999,
-    alignItems: 'center',
-  },
-  popupCard: {
-    position: 'absolute',
-    top: 620,
-    width: '90%',
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
-    elevation: 5,
-  },
+
   popupTitleContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1316,5 +1365,119 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     fontSize: 11,
     fontWeight: '800',
+  },
+  headerContainer: {
+    marginBottom: spacing.md,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  headerTitle: {
+    color: colors.navy,
+    fontSize: 19,
+    fontWeight: '800',
+  },
+  dropdownBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radii.sm,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    gap: 4,
+  },
+  dropdownBtnText: {
+    color: colors.primaryDark,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  dropdownBtnArrow: {
+    color: colors.primaryDark,
+    fontSize: 8,
+    lineHeight: 12,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(11, 31, 51, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.xl,
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  modalCard: {
+    width: '95%',
+    maxWidth: 400,
+    maxHeight: '80%',
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
+    overflow: 'hidden',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  modalTitle: {
+    color: colors.navy,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  modalCloseButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modalCloseButtonText: {
+    color: colors.navy,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  modalScroll: {
+    width: '100%',
+  },
+  modalScrollContent: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xxl,
+  },
+  modalChartPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalOverlayContainer: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(10, 31, 51, 0.85)',
+    zIndex: 9999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalPopupCard: {
+    width: '90%',
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
+    elevation: 5,
   },
 });
