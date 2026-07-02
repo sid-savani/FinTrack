@@ -48,3 +48,5 @@
 - [x] Fixed category box shadow clipping by splitting container card into outer shadow and inner clipped components
 - [x] Removed layout divider grey lines and calibrated category visible height to 290px to fit exactly 3 items cleanly
 - [x] Aligned the bulk-deletion selection bar on the Manage Accounts screen with the Transactions tab styling (full-width header design) and moved it out of the scroll layout to remain fixed below the App Header
+- [x] Added switchable base currency preference (USD / INR) under settings, updating formatting across cards, lists, limits, and chart breakdowns
+- [x] Created custom conversion rate input modal dialog sheet to scale existing transactions, budgets, income, account starting balances, targets, and recurring payments, with skip safety fallbacks

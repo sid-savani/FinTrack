@@ -20,6 +20,7 @@ import {
   getVisibleSavedAmount,
   getCurrentCycleStart,
   getScheduledDueDatesBetween,
+  setGlobalCurrency,
 } from './src/data/dashboardData';
 import { loadBudgetState, saveBudgetState } from './src/data/budgetStorage';
 import DashboardScreen from './src/screens/DashboardScreen';
@@ -431,6 +432,82 @@ export default function App() {
       };
       setTimeout(() => checkClockValidity(nextState), 0);
       return nextState;
+    });
+  };
+
+  const handleChangeCurrency = (newCurrency, rawRate) => {
+    const rate = Number(rawRate);
+    const isValidRate = rawRate !== undefined && rawRate !== null && rawRate !== '' && Number.isFinite(rate) && rate > 0;
+
+    setBudgetState((currentState) => {
+      // 1. Sync global formatting variable
+      setGlobalCurrency(newCurrency);
+
+      // 2. Loop over and scale numeric fields if rate is valid
+      let nextIncome = currentState.monthlyIncome;
+      let nextCategories = currentState.categories || [];
+      let nextAccounts = currentState.accounts || [];
+      let nextRecurringExpenses = currentState.recurringExpenses || [];
+      let nextGoals = currentState.goals || [];
+      let nextTransactions = currentState.transactions || [];
+
+      if (isValidRate) {
+        // scale income
+        nextIncome = Math.round(nextIncome * rate);
+
+        // scale categories
+        nextCategories = nextCategories.map(cat => ({
+          ...cat,
+          budget: Math.round((cat.budget || 0) * rate),
+        }));
+
+        // scale accounts starting balance
+        nextAccounts = nextAccounts.map(acc => ({
+          ...acc,
+          startingBalance: Math.round((acc.startingBalance || 0) * rate),
+        }));
+
+        // scale recurring expenses
+        nextRecurringExpenses = nextRecurringExpenses.map(rec => ({
+          ...rec,
+          amountValue: Math.round((rec.amountValue || 0) * rate),
+        }));
+
+        // scale goals target and saved amounts
+        nextGoals = nextGoals.map(goal => ({
+          ...goal,
+          targetAmount: Math.round((goal.targetAmount || 0) * rate),
+          savedAmount: Math.round((goal.savedAmount || 0) * rate),
+        }));
+
+        // scale transactions numeric amount values
+        nextTransactions = nextTransactions.map(t => {
+          const nextVal = Math.round((t.amountValue || 0) * rate * 100) / 100;
+          return {
+            ...t,
+            amountValue: nextVal,
+            amount: formatTransactionAmount(nextVal, t.category, t.type),
+          };
+        });
+      } else {
+        // Only format transaction amount label with the new currency formatting, leave values unchanged
+        nextTransactions = nextTransactions.map(t => ({
+          ...t,
+          amount: formatTransactionAmount(t.amountValue, t.category, t.type),
+        }));
+      }
+
+      return {
+        ...currentState,
+        currency: newCurrency,
+        monthlyIncome: nextIncome,
+        categories: nextCategories,
+        accounts: nextAccounts,
+        recurringExpenses: nextRecurringExpenses,
+        goals: nextGoals,
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
+      };
     });
   };
 
@@ -1363,6 +1440,8 @@ export default function App() {
                 onOpenSettings={() => setActiveScreen('settings')}
                 allowTimeTravel={budgetState.allowTimeTravel}
                 onToggleTimeTravel={handleToggleTimeTravel}
+                currency={budgetState.currency || 'USD'}
+                onChangeCurrency={handleChangeCurrency}
               />
             ) : (
               <ActiveScreen

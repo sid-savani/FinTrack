@@ -1,6 +1,7 @@
 export const initialBudgetState = {
   monthlyIncome: 1500,
   allowTimeTravel: false,
+  currency: 'USD',
   lastProcessedPayday: '', // YYYY-MM-DD
   lastProcessedAutopayDate: '', // YYYY-MM-DD
   incomeSchedule: {
@@ -77,12 +78,27 @@ export const initialBudgetState = {
   recurringExpenses: [],
 };
 
+let currentCurrencyCode = 'USD';
+
+export const setGlobalCurrency = (currencyCode) => {
+  currentCurrencyCode = currencyCode || 'USD';
+};
+
+export const getGlobalCurrency = () => {
+  return currentCurrencyCode;
+};
+
+export const getCurrencySymbol = () => {
+  return currentCurrencyCode === 'INR' ? '₹' : '$';
+};
+
 const formatCurrency = (amount) => {
   const numericVal = Number(amount) || 0;
   const rounded = Math.round(numericVal);
-  return new Intl.NumberFormat('en-US', {
+  const locale = currentCurrencyCode === 'INR' ? 'en-IN' : 'en-US';
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
-    currency: 'USD',
+    currency: currentCurrencyCode,
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(rounded);

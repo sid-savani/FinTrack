@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
+import { formatTransactionAmount } from '../data/dashboardData';
 
 const getAmountInputValue = (transaction) => {
   if (!transaction) {
@@ -323,7 +324,9 @@ export default function TransactionDetailsModal({
               <Text style={styles.previewTitle}>{transaction.title}</Text>
               <Text style={styles.previewMeta}>{transaction.date}</Text>
             </View>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.previewAmount}>{transaction.amount}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.previewAmount}>
+              {formatTransactionAmount(transaction.amountValue, transaction.category, transaction.type)}
+            </Text>
           </View>
 
           <ScrollView

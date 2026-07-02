@@ -21,7 +21,7 @@ import RecentTransactions from '../components/RecentTransactions';
 import TipCard from '../components/TipCard';
 import GoalModal from '../components/GoalModal';
 import { colors, radii, shadows, spacing } from '../theme/theme';
-import { formatMoney } from '../data/dashboardData';
+import { formatMoney, getCurrencySymbol } from '../data/dashboardData';
 
 function CustomSlider({ value, min, max, onChange }) {
   const [sliderWidth, setSliderWidth] = useState(0);
@@ -168,7 +168,7 @@ export default function DashboardScreen({
     if (!quickSaveGoal) return;
     const addVal = Number(quickSaveAmount);
     if (isNaN(addVal) || addVal <= 0) {
-      setQuickSaveError('Please enter a valid amount greater than $0');
+      setQuickSaveError(`Please enter a valid amount greater than ${getCurrencySymbol()}0`);
       return;
     }
     const currentSaved = Number(quickSaveGoal.savedAmount || 0);
@@ -436,7 +436,7 @@ export default function DashboardScreen({
                   setQuickSaveAmount(val);
                   setQuickSaveError('');
                 }}
-                placeholder="+$0.00"
+                placeholder={`+${getCurrencySymbol()}0.00`}
                 placeholderTextColor={colors.textMuted}
                 keyboardType="decimal-pad"
                 style={styles.modalInput}

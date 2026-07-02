@@ -45,6 +45,7 @@ Goals:
 - Persist data locally [x]
 - Restore data on app launch [x]
 - Handle empty state [x]
+- Base currency preference (USD / INR) settings switcher [x]
 
 Phase 4 - Shopping List
 Status: Not Started

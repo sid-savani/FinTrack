@@ -7,7 +7,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
   const daysUntilNextIncome = summary.daysUntilNextIncome ?? 1;
 
   let thirdCardTitle = 'Safe Daily Spend';
-  let thirdCardValue = '$0/day';
+  let thirdCardValue = `${formatMoney(0)}/day`;
   let thirdCardColor = null; // null defaults to colors.navy style
   let thirdCardSubtext = '';
 
@@ -38,7 +38,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
   } else {
     thirdCardTitle = 'Safe Daily Spend';
     if (income === 0) {
-      thirdCardValue = '$0/day';
+      thirdCardValue = `${formatMoney(0)}/day`;
       thirdCardColor = null;
     } else {
       const dailySpend = discretionarySafeSpend / divisor;

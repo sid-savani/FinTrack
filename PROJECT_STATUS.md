@@ -71,6 +71,8 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Fixed categories card shadow clipping by splitting the list container into an outer shadow container (`categoriesBoxOuter` with visible overflow) and an inner clipped wrapper (`categoriesBoxInner` with rounded corners and hidden overflow)
 - Removed top and bottom grey line dividers from the categories ScrollView to ensure a clean, professional aesthetic
 - Calibrated the category list visible height bounds to `290px` to comfortably fit exactly 3 items cleanly on launch without clipping the third item
+- Switchable base currency preference (USD / INR) in settings with dynamic rendering updates across all screens
+- Optional manual exchange rate conversion rate dialog prompting on currency switch, enabling users to multiply and migrate existing transactions, budgets, income, account opening balances, goals, and recurring expenses to the new base currency, with skip/fallback triggers to prevent errors
 
 
 ## In Progress
@@ -92,6 +94,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Monthly income now lives in the same persisted budget snapshot as transactions, and the Budget Center modals update it through the root React state owner.
 - The Transactions screen opens a modal for editing and uses a confirmation alert before deletion.
 - Unified currency formatting is done globally in `formatCurrency` by rounding to the nearest integer and stripping decimal places, ensuring zero discrepancy across different statistics and breakdown charts.
+- Added base currency preference (USD / INR) stored in budgetState and initialized in a global formatting variable in `dashboardData.js` on app startup. All components use `formatCurrency` or `formatTransactionAmount` to output correct formatting dynamically.
 - Days remaining for daily spending limits are calculated using the device calendar days remaining in the current month: `daysRemaining = totalDaysInMonth - currentDayOfMonth + 1`. This includes the current day as spendable.
 - Automatic payday rollover logs salary transactions when paydays are crossed. When schedule configurations are modified, rollover tracking initializes to today's date string to prevent retro or duplicate paycheck generation. Timezone offset shifting is avoided by using local date parsing and formatting helper functions.
 
