@@ -331,7 +331,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                 <Text numberOfLines={1} adjustsFontSizeToFit style={styles.chartAmount}>
                   {budgetSummary.formattedPeriodTotalSpent ?? budgetSummary.formattedTotalExpenses ?? '$0'}
                 </Text>
-                <Text style={styles.chartText}>Period Spent</Text>
+                <Text style={styles.chartText}>Spent</Text>
               </View>
             </View>
 
@@ -484,7 +484,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                                       Spent: <Text style={styles.boldText}>{category.formattedSpent}</Text>
                                     </Text>
                                     <Text numberOfLines={1} adjustsFontSizeToFit style={styles.detailsTextLimit}>
-                                      Budget: <Text style={styles.boldTextNavy}>{category.formattedLimit}</Text> ({displayPercent})
+                                      Limit: <Text style={styles.boldTextNavy}>{category.formattedLimit}</Text> ({displayPercent})
                                     </Text>
                                   </View>
                                 </View>
