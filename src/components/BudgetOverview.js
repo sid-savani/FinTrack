@@ -29,6 +29,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
   incomeSchedule = {},
   onPressGoalCard,
   onPressQuickSave,
+  onScrollActiveChange,
 }, ref) {
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [carouselWidth, setCarouselWidth] = useState(320); // Fallback layout width
@@ -150,7 +151,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
 
   // Categories scrolling states
   const [categoriesScrollY, setCategoriesScrollY] = useState(0);
-  const [categoriesVisibleHeight, setCategoriesVisibleHeight] = useState(270);
+  const [categoriesVisibleHeight, setCategoriesVisibleHeight] = useState(290);
   const [categoriesContentHeight, setCategoriesContentHeight] = useState(1);
 
   const exceededCount = categorySummaries.reduce((count, cat) => {
@@ -380,26 +381,28 @@ const BudgetOverview = forwardRef(function BudgetOverview({
             )}
 
             {categorySummaries.length > 0 && (
-              <View style={styles.categoriesBox}>
-                {(() => {
-                  const hasScroll = categorySummaries.length > 3;
-                  const kbHeight = hasScroll
-                    ? Math.max(30, (categoriesVisibleHeight / categoriesContentHeight) * categoriesVisibleHeight)
-                    : 0;
-                  const kbOffset = hasScroll
-                    ? (categoriesScrollY / Math.max(1, categoriesContentHeight - categoriesVisibleHeight)) * (categoriesVisibleHeight - kbHeight)
-                    : 0;
+              <View style={styles.categoriesBoxOuter}>
+                <View style={styles.categoriesBoxInner}>
+                  {(() => {
+                    const hasScroll = categorySummaries.length > 3;
+                    const kbHeight = hasScroll
+                      ? Math.max(30, (categoriesVisibleHeight / categoriesContentHeight) * categoriesVisibleHeight)
+                      : 0;
+                    const kbOffset = hasScroll
+                      ? (categoriesScrollY / Math.max(1, categoriesContentHeight - categoriesVisibleHeight)) * (categoriesVisibleHeight - kbHeight)
+                      : 0;
 
-                  return (
-                    <>
-                      {hasScroll && <View style={styles.scrollBorderLine} />}
+                    return (
                       <View style={{ flexDirection: 'row', width: '100%', alignItems: 'center' }}>
                         <ScrollView
-                          style={hasScroll ? { flex: 1, maxHeight: 270 } : null}
+                          style={hasScroll ? { flex: 1, maxHeight: 290 } : null}
                           showsVerticalScrollIndicator={false}
                           scrollEventThrottle={16}
                           nestedScrollEnabled={true}
                           scrollEnabled={hasScroll}
+                          onTouchStart={hasScroll ? () => onScrollActiveChange && onScrollActiveChange(false) : null}
+                          onTouchEnd={hasScroll ? () => onScrollActiveChange && onScrollActiveChange(true) : null}
+                          onTouchCancel={hasScroll ? () => onScrollActiveChange && onScrollActiveChange(true) : null}
                           onScroll={hasScroll ? (e) => setCategoriesScrollY(e.nativeEvent.contentOffset.y) : null}
                           onContentSizeChange={hasScroll ? (w, h) => setCategoriesContentHeight(h) : null}
                           onLayout={hasScroll ? (e) => setCategoriesVisibleHeight(e.nativeEvent.layout.height) : null}
@@ -502,10 +505,9 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                           </View>
                         )}
                       </View>
-                      {hasScroll && <View style={styles.scrollBorderLine} />}
-                    </>
-                  );
-                })()}
+                    );
+                  })()}
+                </View>
               </View>
             )}
           </View>
@@ -822,15 +824,20 @@ const styles = StyleSheet.create({
   categories: {
     gap: spacing.sm,
   },
-  categoriesBox: {
+  categoriesBoxOuter: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.lg,
-    padding: spacing.md,
     ...shadows.card,
     alignSelf: 'stretch',
+    marginBottom: spacing.xs,
+  },
+  categoriesBoxInner: {
+    borderRadius: radii.lg,
+    padding: spacing.md,
     overflow: 'hidden',
+    width: '100%',
   },
   categoryRow: {
     gap: spacing.xs,
@@ -851,14 +858,9 @@ const styles = StyleSheet.create({
   rowOverspent: {
     backgroundColor: '#FEF2F2',
   },
-  scrollBorderLine: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: spacing.xs,
-  },
   customScrollbarTrack: {
     width: 6,
-    height: 270,
+    height: 290,
     backgroundColor: '#E8F5E9',
     borderRadius: 3,
     marginLeft: 8,

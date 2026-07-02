@@ -129,6 +129,7 @@ export default function DashboardScreen({
   const [quickSaveError, setQuickSaveError] = useState('');
 
   // Balances modal scrolling states
+  const [dashboardScrollEnabled, setDashboardScrollEnabled] = useState(true);
   const [balancesScrollY, setBalancesScrollY] = useState(0);
   const [balancesVisibleHeight, setBalancesVisibleHeight] = useState(180);
   const [balancesContentHeight, setBalancesContentHeight] = useState(1);
@@ -201,7 +202,11 @@ export default function DashboardScreen({
         onOpenProfile={onOpenProfile}
         onOpenSettings={onOpenSettings}
       />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        contentContainerStyle={styles.content} 
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={dashboardScrollEnabled}
+      >
         <BalanceCard summary={budgetSummary} onPress={() => setAccountsModalVisible(true)} />
         <BudgetSummary
           summary={budgetSummary}
@@ -217,6 +222,7 @@ export default function DashboardScreen({
           incomeSchedule={incomeSchedule}
           onPressGoalCard={handlePressGoalTimelineCard}
           onPressQuickSave={setQuickSaveGoal}
+          onScrollActiveChange={setDashboardScrollEnabled}
         />
         <TipCard />
         <RecentTransactions
