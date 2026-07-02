@@ -25,6 +25,12 @@
 - Created a 3-page horizontal pager on the Dashboard, adding Savings Allocation and Goal Progress list views next to the Budget Overview chart
 - Upgraded the category vertical pager capsule to a morphing control transitioning smoothly from a 30px glassy circle with dynamic padding alignments on terminal pages to a 72px pill on middle pages, utilizing scroll-based opacity fade out animations on scroll
 - Normalized card list layouts by rendering transparent placeholder items to preserve box dimensions and keep pager alignment locked vertically across all pages
+- Implemented Multiple Accounts support (Bank, Cash, E-Wallet) and mapped all transactions to specific account keys
+- Created an interactive asset breakdown overlay modal triggered by pressing the "Money Remaining" card on the Dashboard
+- Designed a proportional segmented asset distribution bar and list of account balances inside the overlay modal
+- Integrated horizontal selector chip rows for accounts inside both the transaction creation form (FAB) and details editor modals
+- Enabled automatic payday rollover deposits and settings starting income creations to credit the default Bank account
+
 
 ## Next Goal
 Implement Phase 2 - Shopping List workflow.

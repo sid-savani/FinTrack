@@ -116,6 +116,7 @@ export default function DashboardScreen({
   onDeleteTransaction,
 }) {
   const [goalModalVisible, setGoalModalVisible] = useState(false);
+  const [accountsModalVisible, setAccountsModalVisible] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
 
   const [quickSaveGoal, setQuickSaveGoal] = useState(null);
@@ -186,7 +187,7 @@ export default function DashboardScreen({
         onOpenSettings={onOpenSettings}
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <BalanceCard summary={budgetSummary} />
+        <BalanceCard summary={budgetSummary} onPress={() => setAccountsModalVisible(true)} />
         <BudgetSummary
           summary={budgetSummary}
           goals={goals}
@@ -218,6 +219,103 @@ export default function DashboardScreen({
         onUpdateGoal={onUpdateGoal}
         onDeleteGoal={onDeleteGoal}
       />
+
+      {/* Accounts Balance Modal */}
+      <Modal
+        transparent
+        visible={accountsModalVisible}
+        onRequestClose={() => setAccountsModalVisible(false)}
+        animationType="fade"
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable 
+            style={styles.modalBackdrop} 
+            onPress={() => setAccountsModalVisible(false)} 
+          />
+          <View style={styles.accountsModalCard}>
+            <Text style={styles.modalTitle}>Account Balances</Text>
+            <Text style={styles.modalSubtitle}>Your money distribution across active assets</Text>
+
+            {/* Allocation Bar */}
+            {(() => {
+              const accounts = budgetSummary.accounts || [];
+              const balances = budgetSummary.accountBalances || {};
+              const positiveBalancesSum = accounts.reduce((sum, acc) => sum + Math.max(0, balances[acc.id] ?? 0), 0);
+
+              return (
+                <>
+                  <View style={styles.allocationBarContainer}>
+                    {accounts.map((acc, index) => {
+                      const balance = Math.max(0, balances[acc.id] ?? 0);
+                      const percent = positiveBalancesSum > 0 ? (balance / positiveBalancesSum) * 100 : 0;
+                      if (percent === 0) return null;
+
+                      const isFirst = index === 0 || accounts.slice(0, index).every(a => (balances[a.id] ?? 0) <= 0);
+                      const isLast = index === accounts.length - 1 || accounts.slice(index + 1).every(a => (balances[a.id] ?? 0) <= 0);
+
+                      return (
+                        <View
+                          key={acc.id}
+                          style={{
+                            width: `${percent}%`,
+                            backgroundColor: acc.color,
+                            height: 12,
+                            borderTopLeftRadius: isFirst ? 6 : 0,
+                            borderBottomLeftRadius: isFirst ? 6 : 0,
+                            borderTopRightRadius: isLast ? 6 : 0,
+                            borderBottomRightRadius: isLast ? 6 : 0,
+                          }}
+                        />
+                      );
+                    })}
+                    {positiveBalancesSum <= 0 && (
+                      <View style={{ width: '100%', height: 12, backgroundColor: colors.border, borderRadius: 6 }} />
+                    )}
+                  </View>
+
+                  {/* Accounts List */}
+                  <View style={styles.accountsList}>
+                    {accounts.map((acc) => {
+                      const balance = balances[acc.id] ?? 0;
+                      const percent = positiveBalancesSum > 0 ? Math.round((Math.max(0, balance) / positiveBalancesSum) * 100) : 0;
+                      return (
+                        <View key={acc.id} style={styles.accountItem}>
+                          <View style={styles.accountLeft}>
+                            <View style={[styles.accountDot, { backgroundColor: acc.color }]} />
+                            <Text style={styles.accountTitle}>{acc.title}</Text>
+                          </View>
+                          <View style={styles.accountRight}>
+                            <Text style={styles.accountBalance}>{formatMoney(balance)}</Text>
+                            {positiveBalancesSum > 0 && balance > 0 && (
+                              <Text style={styles.accountPercent}>{percent}%</Text>
+                            )}
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </>
+              );
+            })()}
+
+            <View style={styles.modalTotalDivider} />
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Total Balance</Text>
+              <Text style={styles.totalValue}>{formatMoney(budgetSummary.remainingBalance || 0)}</Text>
+            </View>
+
+            <Pressable 
+              onPress={() => setAccountsModalVisible(false)}
+              style={({ pressed }) => [
+                styles.accountsCloseBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.accountsCloseBtnText}>Close</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       <Modal
         transparent
@@ -467,6 +565,96 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   modalSaveBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  accountsModalCard: {
+    width: '90%',
+    backgroundColor: 'rgba(255, 255, 255, 0.98)',
+    borderRadius: 24,
+    padding: spacing.xl,
+    borderWidth: 1,
+    borderColor: '#CBEADF',
+    ...shadows.card,
+    gap: spacing.md,
+  },
+  allocationBarContainer: {
+    flexDirection: 'row',
+    height: 12,
+    backgroundColor: colors.border,
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  accountsList: {
+    gap: spacing.md,
+    marginVertical: spacing.sm,
+  },
+  accountItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  accountLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  accountDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+  },
+  accountTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  accountRight: {
+    alignItems: 'flex-end',
+  },
+  accountBalance: {
+    color: colors.primaryDark,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  accountPercent: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  modalTotalDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.sm,
+  },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  totalLabel: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  totalValue: {
+    color: colors.primaryDark,
+    fontSize: 20,
+    fontWeight: '900',
+  },
+  accountsCloseBtn: {
+    backgroundColor: colors.primary,
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+  },
+  accountsCloseBtnText: {
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '800',

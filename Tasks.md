@@ -29,3 +29,9 @@
 - [x] Upgraded the category vertical pager capsule to a morphing control transitioning smoothly from a 30px glassy circle with dynamic padding alignments on terminal pages to a 72px pill on middle pages, utilizing scroll-based opacity fade out animations on scroll
 - [x] Normalized card list layouts by rendering transparent placeholder items to preserve box dimensions and keep pager alignment locked vertically across all pages
 - [x] Added Recurring Expenses navigation tab after the Budgets tab using `reccuringexpenses.png` asset and custom screen component
+- [x] Implemented Multiple Accounts (Bank, Cash, E-Wallet) and mapped all transactions to specific account keys
+- [x] Created an interactive asset breakdown overlay modal triggered by pressing the "Money Remaining" card on the Dashboard
+- [x] Designed a proportional segmented asset distribution bar and list of account balances inside the overlay modal
+- [x] Integrated horizontal selector chip rows for accounts inside both the transaction creation form (FAB) and details editor modals
+- [x] Enabled automatic payday rollover deposits and settings starting income creations to credit the default Bank account
+

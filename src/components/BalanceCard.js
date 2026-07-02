@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { formatMoney } from '../data/dashboardData';
@@ -47,7 +47,7 @@ const getColorScheme = (income, remaining) => {
   };
 };
 
-export default function BalanceCard({ summary }) {
+export default function BalanceCard({ summary, onPress }) {
   const {
     income = 0,
     totalExpenses = 0,
@@ -85,7 +85,13 @@ export default function BalanceCard({ summary }) {
   }
 
   return (
-    <View style={styles.card}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        pressed && styles.pressedCard,
+      ]}
+    >
       <View style={styles.header}>
         <View style={styles.titleContainer}>
           <Text style={styles.label}>Money Remaining</Text>
@@ -116,7 +122,7 @@ export default function BalanceCard({ summary }) {
         </View>
         <Text style={styles.supportingText}>{supportingText}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -129,6 +135,10 @@ const styles = StyleSheet.create({
     borderColor: '#CBEADF',
     ...shadows.card,
     gap: spacing.md,
+  },
+  pressedCard: {
+    opacity: 0.92,
+    transform: [{ scale: 0.985 }],
   },
   header: {
     flexDirection: 'row',

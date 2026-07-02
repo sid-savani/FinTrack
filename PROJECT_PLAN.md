@@ -77,10 +77,11 @@ App icon
 Splash screen
 
 Future Features
-
-Export budget data
-Import budget data
-Monthly history
-Recurring expenses
-Savings goals
-Data backup
+ 
+- Export budget data
+- Import budget data
+- Monthly history
+- Recurring expenses [x]
+- Savings goals [x]
+- Multiple accounts [x]
+- Data backup

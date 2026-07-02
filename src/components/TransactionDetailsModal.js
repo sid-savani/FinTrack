@@ -25,14 +25,22 @@ export default function TransactionDetailsModal({
   transaction,
   visible,
   categoryOptions = [],
+  accounts = [],
   onClose,
   onSaveTransaction,
   onDeleteTransaction,
 }) {
+  const activeAccounts = accounts.length > 0 ? accounts : [
+    { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
+    { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
+    { id: 'ewallet', title: 'E-Wallet', color: '#8B5CF6', icon: 'wallet' },
+  ];
+
   const [form, setForm] = useState(() => ({
     title: '',
     amount: '',
     category: 'income',
+    accountId: activeAccounts[0].id,
     date: '',
   }));
 
@@ -263,6 +271,7 @@ export default function TransactionDetailsModal({
       title: transaction.title ?? '',
       amount: getAmountInputValue(transaction),
       category: transaction.category ?? defaultCat,
+      accountId: transaction.accountId ?? activeAccounts[0].id,
       date: transaction.date ?? '',
     });
   }, [transaction, categoryOptions, isTransactionIncome]);
@@ -359,6 +368,29 @@ export default function TransactionDetailsModal({
                   resizeMode="contain"
                 />
               </Pressable>
+            </View>
+
+            <Text style={styles.label}>Asset / Account</Text>
+            <View style={styles.categories}>
+              {activeAccounts.map((account) => {
+                const isSelected = form.accountId === account.id;
+
+                return (
+                  <Pressable
+                    key={account.id}
+                    onPress={() => setForm((current) => ({ ...current, accountId: account.id }))}
+                    style={({ pressed }) => [
+                      styles.categoryChip,
+                      isSelected && styles.categoryChipSelected,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
+                      {account.title}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             <Text style={styles.label}>Category</Text>

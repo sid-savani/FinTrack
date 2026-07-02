@@ -74,3 +74,13 @@ This document tracks all completed features, UI/UX enhancements, optimizations, 
 42. **Glassy Morphing Pagination Capsule**: Upgraded the category pager to a morphing control. It renders as a 30px glassy circle with vertical padding controls for centering a single active arrow on terminal pages (Page 1 or the Last Page) and morphs smoothly to a 72px pill when multi-directional pagination is available.
 43. **Height-Normalized Card Container**: Preserved list dimensions on slides with fewer than 3 category entries by rendering transparent placeholder nodes, guaranteeing a flat box height and locked vertical alignment at all times.
 44. **Scroll-Based Opacity Fade**: Bound capsule rendering to horizontal `scrollX` interpolation to fade out pager controls cleanly when swiping between slide pages.
+
+---
+
+## 🏦 Multiple Accounts & Balance Breakdown
+45. **Dynamic Accounts System**: Integrated multiple financial accounts support (Bank, Cash, E-Wallet) and mapped all transactions to specific account keys.
+46. **Interactive Asset Breakdown Modal**: Wrapped the main dashboard remaining balance card in a Pressable to trigger a glassy bottom modal card displaying fund distribution.
+47. **Segmented Allocation Progress Bar**: Designed a proportional multi-colored segmented horizontal progress bar representing cash asset percentage allocations visually inside the overlay modal.
+48. **Form & Editor Selectors**: Added horizontal selector chip rows inside both the FAB overlay transaction logger and transaction details editor modals to facilitate clean fund allocation.
+49. **Payday Rollover Auto-Depositing**: Integrated payday rollover paycheck and settings starting income creation logic to automatically credit the Bank account by default.
+

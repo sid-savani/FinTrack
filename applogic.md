@@ -106,3 +106,18 @@ You don't need to manually log your regular paycheck transaction every time you 
 Dates can be tricky on phones because timezones can shift a date forward or backward by a day. 
 * To prevent your budgets from rolling over early or late, FinTrack ignores global internet times. 
 * Instead, it reads the calendar year, month, and day directly from your phone's clock. Midnight on your phone is always midnight for your budget, no matter where you travel.
+
+---
+
+## 7. Multiple Accounts Tracking (Where Your Money Resides)
+
+FinTrack allows you to track your money across three active asset categories: **Bank**, **Cash in Hand**, and **E-Wallet**.
+
+* **Transaction Assignment**: Every transaction you log (both income and expense) is assigned to one of these accounts. 
+  * Expenses subtract from the selected account's balance.
+  * Incomes add to the selected account's balance.
+* **Dynamic Rebuilding**: The individual balances are derived dynamically from transaction history. This ensures that editing or deleting a transaction automatically keeps all account balances in sync:
+  $$\text{Account Balance} = \sum (\text{Incomes to Account}) - \sum (\text{Expenses from Account})$$
+* **Payday Auto-Depositing**: Regular payday rollover checks and initial income setups deposit funds into the default **Bank** account.
+* **Allocation Modal & Segmented Bar**: Pressing the main "Money Remaining" card on the Dashboard opens an overlay dialog showing your distribution. It calculates the percentage of positive balances and renders a proportional colored progress bar reflecting your financial allocation.
+

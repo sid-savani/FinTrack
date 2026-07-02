@@ -34,6 +34,7 @@ const normalizeTransaction = (transaction, index) => {
     title: String(transaction?.title ?? ''),
     category: normalizedCategory,
     type,
+    accountId: transaction?.accountId ? String(transaction.accountId) : 'bank',
     isBaseIncome: Boolean(transaction?.isBaseIncome),
     isScheduledIncome: Boolean(transaction?.isScheduledIncome),
     paydayDate: transaction?.paydayDate ? String(transaction.paydayDate) : null,
@@ -91,6 +92,15 @@ const normalizeBudgetState = (storedState) => {
     ];
   }
 
+  let accounts = storedState?.accounts;
+  if (!Array.isArray(accounts)) {
+    accounts = [
+      { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
+      { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
+      { id: 'ewallet', title: 'E-Wallet', color: '#8B5CF6', icon: 'wallet' },
+    ];
+  }
+
   const hasStoredTransactions = storedTransactions !== null;
 
   const normalizedTransactions = hasStoredTransactions
@@ -123,6 +133,7 @@ const normalizeBudgetState = (storedState) => {
     lastProcessedPayday,
     lastProcessedAutopayDate,
     categories,
+    accounts,
     expensesByCategory,
     transactions: normalizedTransactions,
     goals: normalizedGoals,

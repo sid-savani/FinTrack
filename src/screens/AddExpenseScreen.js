@@ -7,6 +7,7 @@ import { colors, spacing } from '../theme/theme';
 export default function AddExpenseScreen({
   title,
   categories = [],
+  accounts = [],
   onSaveExpense,
   onAddCategory,
   onOpenProfile,
@@ -27,6 +28,7 @@ export default function AddExpenseScreen({
       >
         <AddExpenseForm
           categories={categories}
+          accounts={accounts}
           onSaveExpense={onSaveExpense}
           onAddCategory={onAddCategory}
           autoFocus={false}

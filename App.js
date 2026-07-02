@@ -55,7 +55,7 @@ const parseDateString = (dateStr, fallbackTime = Date.now()) => {
   return Number.isFinite(parsed) ? parsed : fallbackTime;
 };
 
-const createTransactionRecord = ({ title, amount, category, type = 'expense', date, isScheduledIncome = false, paydayDate = null }) => {
+const createTransactionRecord = ({ title, amount, category, type = 'expense', date, isScheduledIncome = false, paydayDate = null, accountId = 'bank' }) => {
   const numericAmount = Math.abs(Number(amount) || 0);
   const dateLabel = date ? date.trim() : getCurrentDateLabel();
   const parsedCreatedAt = parseDateString(dateLabel, Date.now());
@@ -65,6 +65,7 @@ const createTransactionRecord = ({ title, amount, category, type = 'expense', da
     title: title.trim(),
     category,
     type,
+    accountId,
     isScheduledIncome,
     paydayDate,
     date: dateLabel,
@@ -144,6 +145,7 @@ const processMissedPaydays = (currentState) => {
       title: schedule.frequency === 'Monthly' ? 'Monthly Salary' : 'Scheduled Income',
       category: 'income',
       type: 'income',
+      accountId: 'bank',
       isScheduledIncome: true,
       paydayDate: payday,
       date: dateLabel,
@@ -578,6 +580,7 @@ export default function App() {
           title: 'Monthly Income',
           category: 'income',
           type: 'income',
+          accountId: 'bank',
           isBaseIncome: true,
           date: getCurrentDateLabel(),
           createdAt: Date.now(),
@@ -746,6 +749,7 @@ export default function App() {
         ...currentTransaction,
         title: updates.title.trim(),
         category: updates.category,
+        accountId: updates.accountId || currentTransaction.accountId || 'bank',
         amountValue: Math.abs(amount),
         amount: formatTransactionAmount(Math.abs(amount), updates.category, nextType),
         date: updates.date.trim(),
@@ -1191,6 +1195,7 @@ export default function App() {
               <AddExpenseScreen
                 title={screens[activeScreen].label}
                 categories={budgetState.categories}
+                accounts={budgetState.accounts}
                 onSaveExpense={handleSaveTransaction}
                 onAddCategory={handleAddCategory}
                 onOpenProfile={() => setActiveScreen('profile')}
@@ -1201,6 +1206,7 @@ export default function App() {
                 title={screens[activeScreen].label}
                 transactions={dashboardData.recentTransactions}
                 categories={budgetState.categories}
+                accounts={budgetState.accounts}
                 onUpdateTransaction={handleUpdateTransaction}
                 onDeleteTransaction={handleDeleteTransaction}
                 onOpenProfile={() => setActiveScreen('profile')}
@@ -1236,6 +1242,7 @@ export default function App() {
               visible={modalVisible}
               onClose={() => setModalVisible(false)}
               categories={budgetState.categories}
+              accounts={budgetState.accounts}
               onSaveExpense={handleSaveExpenseInModal}
               onAddCategory={handleAddCategory}
             />

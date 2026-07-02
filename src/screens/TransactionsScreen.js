@@ -22,6 +22,7 @@ export default function TransactionsScreen({
   title,
   transactions,
   categories = [],
+  accounts = [],
   onUpdateTransaction,
   onDeleteTransaction,
   onOpenProfile,
@@ -872,6 +873,7 @@ export default function TransactionsScreen({
         visible={Boolean(selectedTransaction)}
         transaction={selectedTransaction}
         categoryOptions={editCategoryOptions}
+        accounts={accounts}
         onClose={() => setSelectedTransactionId(null)}
         onSaveTransaction={onUpdateTransaction}
         onDeleteTransaction={onDeleteTransaction}

@@ -15,6 +15,11 @@ export const initialBudgetState = {
     { id: 'groceries', title: 'Groceries', color: '#FBBF24', budget: 300 },
     { id: 'transport', title: 'Transport', color: '#10B981', budget: 150 },
   ],
+  accounts: [
+    { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
+    { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
+    { id: 'ewallet', title: 'E-Wallet', color: '#8B5CF6', icon: 'wallet' },
+  ],
   expensesByCategory: {
     rent: 500,
     bills: 375,
@@ -27,6 +32,7 @@ export const initialBudgetState = {
       title: 'Groceries',
       category: 'groceries',
       type: 'expense',
+      accountId: 'bank',
       date: 'May 24, 9:30 AM',
       createdAt: new Date(2026, 4, 24, 9, 30).getTime(),
       amountValue: 45.6,
@@ -37,6 +43,7 @@ export const initialBudgetState = {
       title: 'Electricity Bill',
       category: 'bills',
       type: 'expense',
+      accountId: 'bank',
       date: 'May 23, 6:15 PM',
       createdAt: new Date(2026, 4, 23, 18, 15).getTime(),
       amountValue: 75,
@@ -47,6 +54,7 @@ export const initialBudgetState = {
       title: 'Rent',
       category: 'rent',
       type: 'expense',
+      accountId: 'bank',
       date: 'May 01, 10:00 AM',
       createdAt: new Date(2026, 4, 1, 10, 0).getTime(),
       amountValue: 500,
@@ -57,6 +65,7 @@ export const initialBudgetState = {
       title: 'Monthly Income',
       category: 'income',
       type: 'income',
+      accountId: 'bank',
       isBaseIncome: true,
       date: 'May 01, 8:00 AM',
       createdAt: new Date(2026, 4, 1, 8, 0).getTime(),
@@ -520,6 +529,39 @@ export const buildDashboardData = (budgetState) => {
 
   const discretionarySafeSpend = currentCycleIncome - committedExpenses - totalGoalSavingsCycle;
 
+  // Compute dynamic account balances
+  const accountsList = Array.isArray(budgetState.accounts) ? budgetState.accounts : [
+    { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
+    { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
+    { id: 'ewallet', title: 'E-Wallet', color: '#8B5CF6', icon: 'wallet' },
+  ];
+
+  const accountBalances = {};
+  accountsList.forEach((acc) => {
+    accountBalances[acc.id] = 0;
+  });
+
+  let processedBaseIncome = false;
+  activeTransactions.forEach((t) => {
+    const accId = t.accountId || 'bank';
+    const isIncome = t.type === 'income' || t.category === 'income';
+    const amountVal = t.amountValue || 0;
+
+    if (t.isBaseIncome) {
+      processedBaseIncome = true;
+    }
+
+    if (isIncome) {
+      accountBalances[accId] = (accountBalances[accId] ?? 0) + amountVal;
+    } else {
+      accountBalances[accId] = (accountBalances[accId] ?? 0) - amountVal;
+    }
+  });
+
+  if (!processedBaseIncome && budgetState.monthlyIncome > 0) {
+    accountBalances['bank'] = (accountBalances['bank'] ?? 0) + budgetState.monthlyIncome;
+  }
+
   const budgetSummary = {
     income: currentCycleIncome,
     totalExpenses: currentCycleExpensesSum,
@@ -536,6 +578,8 @@ export const buildDashboardData = (budgetState) => {
     committedExpenses,
     totalGoalSavingsCycle,
     currentCycleRemaining,
+    accountBalances,
+    accounts: accountsList,
   };
 
   return {

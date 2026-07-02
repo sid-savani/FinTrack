@@ -53,6 +53,10 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Upgraded the category vertical pager capsule to a morphing control transitioning smoothly from a 30px glassy circle with dynamic padding alignments on terminal pages to a 72px pill on middle pages, utilizing scroll-based opacity fade out animations on scroll
 - Normalized card list layouts by rendering transparent placeholder items to preserve box dimensions and keep pager alignment locked vertically across all pages
 - Added the Recurring Expenses tab shell after the Budgets tab, using the `reccuringexpenses.png` asset and displaying the text "this is recurringexpenses page"
+- Implemented Multiple Accounts support (Bank, Cash, E-Wallet) mapping transaction flow allocations dynamically with transaction `accountId` properties
+- Created an interactive Asset Allocation overlay modal triggered by pressing the "Money Remaining" card on the Dashboard, rendering dynamic colored dots, account percentages, and a proportional horizontal segmented asset distribution bar
+- Integrated horizontal selector chip rows for accounts inside the transaction creation form (FAB) and transaction details editor modals to facilitate clean fund allocation and edits
+
 
 ## In Progress
 
