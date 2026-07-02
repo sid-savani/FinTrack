@@ -74,3 +74,27 @@ This document tracks all completed features, UI/UX enhancements, optimizations, 
 42. **Glassy Morphing Pagination Capsule**: Upgraded the category pager to a morphing control. It renders as a 30px glassy circle with vertical padding controls for centering a single active arrow on terminal pages (Page 1 or the Last Page) and morphs smoothly to a 72px pill when multi-directional pagination is available.
 43. **Height-Normalized Card Container**: Preserved list dimensions on slides with fewer than 3 category entries by rendering transparent placeholder nodes, guaranteeing a flat box height and locked vertical alignment at all times.
 44. **Scroll-Based Opacity Fade**: Bound capsule rendering to horizontal `scrollX` interpolation to fade out pager controls cleanly when swiping between slide pages.
+
+---
+
+## 🏦 Multiple Accounts & Balance Breakdown
+45. **Dynamic Accounts System**: Integrated multiple financial accounts support (Bank, Cash, E-Wallet) and mapped all transactions to specific account keys.
+46. **Interactive Asset Breakdown Modal**: Wrapped the main dashboard remaining balance card in a Pressable to trigger a glassy bottom modal card displaying fund distribution.
+47. **Segmented Allocation Progress Bar**: Designed a proportional multi-colored segmented horizontal progress bar representing cash asset percentage allocations visually inside the overlay modal.
+48. **Form & Editor Selectors**: Added horizontal selector chip rows inside both the FAB overlay transaction logger and transaction details editor modals to facilitate clean fund allocation.
+49. **Payday Rollover Auto-Depositing**: Integrated payday rollover paycheck and settings starting income creation logic to automatically credit the Bank account by default.
+50. **Inline Account Creation**: Created an inline account creation form supporting title entry and curated color picked selections.
+51. **Bottom Sheet Account Editor**: Developed a clean bottom sheet modal for editing account details (names, theme colors) without interface clutter.
+52. **Selection Mode Bulk Account Deletion**: Enabled bulk accounts deletion by long-pressing items to select them. Includes validation blocking last remaining account deletion and transaction re-routing to fallback accounts. Aligned the layout position and styling of the bulk accounts selection bar to match the Transactions tab selection bar, placing it directly under the App Header (outside the ScrollView) with a full-width design, hiding the summary card, and adjusting padding, gaps, and typography sizes.
+53. **Styled Deduction Badges**: Rendered color-coded tint badges on transaction rows under the title, tracking deductions on category or date lines to avoid title/amount clutter.
+54. **Dedicated Full-Screen Accounts Manager Page**: Migrated account lists, inline creators, check selection delete tools, and editor sheet modals onto a dedicated full-screen screen (`ManageAccountsScreen`), resolving cluttered overlay issues.
+55. **Centered Navigation Balances Action**: Configured centered buttons layout inside the balances modal, pointing the primary trigger to redirect seamlessly to the manage accounts screen.
+56. **Account Configuration Starting Balance**: Included numeric starting balance inputs inside account creation and editing layouts, allowing custom opening asset values that align with cycle cash flows.
+57. **Modal Sheet Scroll Height Optimizations**: Embedded ScrollView container wrappers inside transaction details and budget category modals, locking action button footers statically at the bottom for accessibility across all mobile device heights.
+58. **Recurring Bills Account Association**: Integrated account selection chips in the recurring bill builder modal. Logs transactions mapping automatically to the specified account. Renders colored uppercase deduction badges on bill cards.
+59. **Nested Scrollable Category Limits Container**: Replaced separate floating category cards in the Budget Overview with clean row views inside a unified card container (`categoriesBox`). Wraps list rows dynamically in a ScrollView (`maxHeight: 290`) and renders a custom vertical green indicator scrollbar on the right if there are more than 3 categories, keeping card heights flat.
+60. **Account Balances Scrollable Selection**: Configured vertical ScrollView wrapping for account balance lists when there are more than 4 accounts in the Balance Modal. Centres accounts when there are fewer than 4 items, and renders a custom green indicator scrollbar on the right.
+61. **Category Limits Touch Gesture Scroll Lock**: Bound pointer down and lift lifecycle events (`onTouchStart`, `onTouchEnd`, `onTouchCancel`) on the category limits ScrollView to dynamically disable the parent Dashboard's layout ScrollView, preventing vertical scroll chaining/bubbling.
+62. **Categories Card Shadow and Divider Layout Polish**: Split the container card into an outer shadow container (`categoriesBoxOuter` with visible overflow and bottom margin spacer) and an inner wrapper (`categoriesBoxInner` with overflow hidden). Removed top and bottom grey line separators and calibrated the visible heights to 290px to fit exactly 3 category rows cleanly.
+
+

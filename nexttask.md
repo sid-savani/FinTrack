@@ -25,6 +25,24 @@
 - Created a 3-page horizontal pager on the Dashboard, adding Savings Allocation and Goal Progress list views next to the Budget Overview chart
 - Upgraded the category vertical pager capsule to a morphing control transitioning smoothly from a 30px glassy circle with dynamic padding alignments on terminal pages to a 72px pill on middle pages, utilizing scroll-based opacity fade out animations on scroll
 - Normalized card list layouts by rendering transparent placeholder items to preserve box dimensions and keep pager alignment locked vertically across all pages
+- Implemented Multiple Accounts support (Bank, Cash, E-Wallet) and mapped all transactions to specific account keys
+- Created an interactive asset breakdown overlay modal triggered by pressing the "Money Remaining" card on the Dashboard
+- Designed a proportional segmented asset distribution bar and list of account balances inside the overlay modal
+- Integrated horizontal selector chip rows for accounts inside both the transaction creation form (FAB) and details editor modals
+- Enabled automatic payday rollover deposits and settings starting income creations to credit the default Bank account
+- Implemented inline Account Creation inside the account management panel
+- Designed a custom slide-up bottom modal sheet for editing account settings
+- Programmed selection-based bulk account deletion with transaction fallback reassigning
+- Rendered non-cluttering color-coded deduction badges on transaction lists
+- Created a dedicated ManageAccountsScreen page view and centered balances modal links
+- Integrated account starting balances inside creation/editing forms
+- Added ScrollView layout wrappers to transaction details and budget category modals to prevent height overflow issues
+- Configured account deduction mappings and deduction tags inside recurring bills list cards and modal creation layouts
+- Upgraded Budget Overview categories list by removing vertical paging capsules and implementing nested ScrollView inside a unified card box container
+- Upgraded Account Balances Modal with dynamic nested ScrollView, centered layouts for under 4 items, and custom vertical green indicator scrollbar
+- Fixed parent-child scroll gesture chaining by binding touch start/end events to toggle parent dashboard scrolling dynamically
+- Fixed category box shadow clipping by splitting container card into outer shadow and inner clipped components
+- Removed layout divider grey lines and calibrated category visible height to 290px to fit exactly 3 items cleanly
 
 ## Next Goal
 Implement Phase 2 - Shopping List workflow.

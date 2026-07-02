@@ -23,6 +23,7 @@ import {
 } from './src/data/dashboardData';
 import { loadBudgetState, saveBudgetState } from './src/data/budgetStorage';
 import DashboardScreen from './src/screens/DashboardScreen';
+import ManageAccountsScreen from './src/screens/ManageAccountsScreen';
 import BudgetCenterScreen from './src/screens/BudgetCenterScreen';
 import AddExpenseScreen from './src/screens/AddExpenseScreen';
 import TransactionsScreen from './src/screens/TransactionsScreen';
@@ -55,7 +56,7 @@ const parseDateString = (dateStr, fallbackTime = Date.now()) => {
   return Number.isFinite(parsed) ? parsed : fallbackTime;
 };
 
-const createTransactionRecord = ({ title, amount, category, type = 'expense', date, isScheduledIncome = false, paydayDate = null }) => {
+const createTransactionRecord = ({ title, amount, category, type = 'expense', date, isScheduledIncome = false, paydayDate = null, accountId = 'bank' }) => {
   const numericAmount = Math.abs(Number(amount) || 0);
   const dateLabel = date ? date.trim() : getCurrentDateLabel();
   const parsedCreatedAt = parseDateString(dateLabel, Date.now());
@@ -65,6 +66,7 @@ const createTransactionRecord = ({ title, amount, category, type = 'expense', da
     title: title.trim(),
     category,
     type,
+    accountId,
     isScheduledIncome,
     paydayDate,
     date: dateLabel,
@@ -144,6 +146,7 @@ const processMissedPaydays = (currentState) => {
       title: schedule.frequency === 'Monthly' ? 'Monthly Salary' : 'Scheduled Income',
       category: 'income',
       type: 'income',
+      accountId: 'bank',
       isScheduledIncome: true,
       paydayDate: payday,
       date: dateLabel,
@@ -331,6 +334,12 @@ const screens = {
     label: 'Settings',
     icon: require('./assets/settings.png'),
     component: SettingsScreen,
+    hiddenFromTabs: true,
+  },
+  manageAccounts: {
+    label: 'Manage Accounts',
+    icon: require('./assets/applogo.png'),
+    component: ManageAccountsScreen,
     hiddenFromTabs: true,
   },
 };
@@ -578,6 +587,7 @@ export default function App() {
           title: 'Monthly Income',
           category: 'income',
           type: 'income',
+          accountId: 'bank',
           isBaseIncome: true,
           date: getCurrentDateLabel(),
           createdAt: Date.now(),
@@ -695,6 +705,126 @@ export default function App() {
     return true;
   };
 
+  const handleAddAccount = (newAccount) => {
+    const title = newAccount.title.trim();
+    const color = newAccount.color;
+    const icon = newAccount.icon || 'bank';
+    const startingBalance = Number(newAccount.startingBalance) || 0;
+
+    if (!title || title.length > 20 || !color || !Number.isFinite(startingBalance)) {
+      return false;
+    }
+
+    const isDuplicate = budgetState.accounts.some(
+      (acc) => acc.title.trim().toLowerCase() === title.toLowerCase()
+    );
+    if (isDuplicate) {
+      return false;
+    }
+
+    const accountId = title.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now();
+    setBudgetState((currentState) => {
+      const nextAccounts = [
+        ...currentState.accounts,
+        { id: accountId, title, color, icon, startingBalance },
+      ];
+      return {
+        ...currentState,
+        accounts: nextAccounts,
+      };
+    });
+
+    setToast({
+      visible: true,
+      message: `Account "${title}" added`,
+    });
+
+    return accountId;
+  };
+
+  const handleUpdateAccount = (accountId, updates) => {
+    const title = updates.title.trim();
+    const color = updates.color;
+    const icon = updates.icon || 'bank';
+    const startingBalance = Number(updates.startingBalance) || 0;
+
+    if (!title || title.length > 20 || !color || !Number.isFinite(startingBalance)) {
+      return false;
+    }
+
+    const isDuplicate = budgetState.accounts.some(
+      (acc) => acc.title.trim().toLowerCase() === title.toLowerCase() && acc.id !== accountId
+    );
+    if (isDuplicate) {
+      return false;
+    }
+
+    setBudgetState((currentState) => {
+      const nextAccounts = currentState.accounts.map((acc) =>
+        acc.id === accountId ? { ...acc, title, color, icon, startingBalance } : acc
+      );
+      return {
+        ...currentState,
+        accounts: nextAccounts,
+      };
+    });
+
+    setToast({
+      visible: true,
+      message: `Account "${title}" updated`,
+    });
+
+    return true;
+  };
+
+  const handleDeleteAccounts = (accountIdOrIds) => {
+    const idsToDelete = Array.isArray(accountIdOrIds)
+      ? accountIdOrIds
+      : [accountIdOrIds];
+
+    if (idsToDelete.length === 0) return false;
+
+    let failed = false;
+    setBudgetState((currentState) => {
+      const remainingAccounts = currentState.accounts.filter(
+        (acc) => !idsToDelete.includes(acc.id)
+      );
+
+      if (remainingAccounts.length === 0) {
+        failed = true;
+        return currentState;
+      }
+
+      const fallbackId = remainingAccounts[0].id;
+      const nextTransactions = currentState.transactions.map((t) => {
+        if (idsToDelete.includes(t.accountId)) {
+          return { ...t, accountId: fallbackId };
+        }
+        return t;
+      });
+
+      return {
+        ...currentState,
+        accounts: remainingAccounts,
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
+      };
+    });
+
+    if (failed) {
+      Alert.alert('Cannot delete', 'You must keep at least one active account.');
+      return false;
+    }
+
+    const message = idsToDelete.length === 1 ? 'Account deleted' : `${idsToDelete.length} accounts deleted`;
+    setToast({
+      visible: true,
+      message,
+    });
+
+    return true;
+  };
+
   const handleUpdateTransaction = (transactionId, updates) => {
     const amount = Number(updates.amount);
 
@@ -746,6 +876,7 @@ export default function App() {
         ...currentTransaction,
         title: updates.title.trim(),
         category: updates.category,
+        accountId: updates.accountId || currentTransaction.accountId || 'bank',
         amountValue: Math.abs(amount),
         amount: formatTransactionAmount(Math.abs(amount), updates.category, nextType),
         date: updates.date.trim(),
@@ -988,6 +1119,7 @@ export default function App() {
       frequency: expenseData.frequency || 'Monthly',
       dueDay: Number(expenseData.dueDay) || 1,
       category: expenseData.category || 'bills',
+      accountId: expenseData.accountId || 'bank',
       startDate: getLocalDateString(new Date()),
       lastPaidCycleStart: null,
       lastTransactionId: null,
@@ -1024,6 +1156,7 @@ export default function App() {
             frequency: updates.frequency || item.frequency,
             dueDay: Number(updates.dueDay) || item.dueDay,
             category: updates.category || item.category,
+            accountId: updates.accountId || item.accountId || 'bank',
           };
         }
         return item;
@@ -1091,6 +1224,7 @@ export default function App() {
           title: `Paid ${targetExpense.name}`,
           amount: targetExpense.amountValue,
           category: targetExpense.category,
+          accountId: targetExpense.accountId || 'bank',
           type: 'expense',
           date: getCurrentDateLabel(),
         };
@@ -1157,10 +1291,14 @@ export default function App() {
                 onSaveGoal={handleSaveGoal}
                 onUpdateGoal={handleUpdateGoal}
                 onDeleteGoal={handleDeleteGoal}
+                onAddAccount={handleAddAccount}
+                onUpdateAccount={handleUpdateAccount}
+                onDeleteAccounts={handleDeleteAccounts}
                 onOpenProfile={() => setActiveScreen('profile')}
                 onOpenSettings={() => setActiveScreen('settings')}
                 onViewAllTransactions={() => setActiveScreen('transactions')}
                 onDeleteTransaction={handleDeleteTransaction}
+                onManageAccounts={() => setActiveScreen('manageAccounts')}
               />
             ) : activeScreen === 'budgets' ? (
               <BudgetCenterScreen
@@ -1178,6 +1316,7 @@ export default function App() {
               <RecurringExpensesScreen
                 recurringExpenses={budgetState.recurringExpenses || []}
                 categories={budgetState.categories}
+                accounts={budgetState.accounts}
                 currentCycleStart={getCurrentCycleStart(budgetState.incomeSchedule)}
                 remainingBalance={dashboardData.budgetSummary.remainingBalance}
                 onSaveRecurringExpense={handleSaveRecurringExpense}
@@ -1187,10 +1326,21 @@ export default function App() {
                 onOpenProfile={() => setActiveScreen('profile')}
                 onOpenSettings={() => setActiveScreen('settings')}
               />
+            ) : activeScreen === 'manageAccounts' ? (
+              <ManageAccountsScreen
+                budgetSummary={dashboardData.budgetSummary}
+                onAddAccount={handleAddAccount}
+                onUpdateAccount={handleUpdateAccount}
+                onDeleteAccounts={handleDeleteAccounts}
+                onBack={() => setActiveScreen('dashboard')}
+                onOpenProfile={() => setActiveScreen('profile')}
+                onOpenSettings={() => setActiveScreen('settings')}
+              />
             ) : activeScreen === 'add' ? (
               <AddExpenseScreen
                 title={screens[activeScreen].label}
                 categories={budgetState.categories}
+                accounts={budgetState.accounts}
                 onSaveExpense={handleSaveTransaction}
                 onAddCategory={handleAddCategory}
                 onOpenProfile={() => setActiveScreen('profile')}
@@ -1201,6 +1351,7 @@ export default function App() {
                 title={screens[activeScreen].label}
                 transactions={dashboardData.recentTransactions}
                 categories={budgetState.categories}
+                accounts={budgetState.accounts}
                 onUpdateTransaction={handleUpdateTransaction}
                 onDeleteTransaction={handleDeleteTransaction}
                 onOpenProfile={() => setActiveScreen('profile')}
@@ -1236,6 +1387,7 @@ export default function App() {
               visible={modalVisible}
               onClose={() => setModalVisible(false)}
               categories={budgetState.categories}
+              accounts={budgetState.accounts}
               onSaveExpense={handleSaveExpenseInModal}
               onAddCategory={handleAddCategory}
             />

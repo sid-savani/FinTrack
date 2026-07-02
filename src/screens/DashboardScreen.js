@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -110,17 +111,33 @@ export default function DashboardScreen({
   onSaveGoal,
   onUpdateGoal,
   onDeleteGoal,
-  onOpenProfile,
-  onOpenSettings,
+  onAddAccount,
+  onUpdateAccount,
+  onDeleteAccounts,
   onViewAllTransactions,
   onDeleteTransaction,
+  onManageAccounts,
+  onOpenProfile,
+  onOpenSettings,
 }) {
   const [goalModalVisible, setGoalModalVisible] = useState(false);
+  const [accountsModalVisible, setAccountsModalVisible] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
 
   const [quickSaveGoal, setQuickSaveGoal] = useState(null);
   const [quickSaveAmount, setQuickSaveAmount] = useState('0');
   const [quickSaveError, setQuickSaveError] = useState('');
+
+  // Balances modal scrolling states
+  const [dashboardScrollEnabled, setDashboardScrollEnabled] = useState(true);
+  const [balancesScrollY, setBalancesScrollY] = useState(0);
+  const [balancesVisibleHeight, setBalancesVisibleHeight] = useState(180);
+  const [balancesContentHeight, setBalancesContentHeight] = useState(1);
+
+  const closeAccountsModal = () => {
+    setAccountsModalVisible(false);
+    setBalancesScrollY(0);
+  };
 
   const overviewRef = useRef(null);
 
@@ -185,8 +202,12 @@ export default function DashboardScreen({
         onOpenProfile={onOpenProfile}
         onOpenSettings={onOpenSettings}
       />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <BalanceCard summary={budgetSummary} />
+      <ScrollView 
+        contentContainerStyle={styles.content} 
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={dashboardScrollEnabled}
+      >
+        <BalanceCard summary={budgetSummary} onPress={() => setAccountsModalVisible(true)} />
         <BudgetSummary
           summary={budgetSummary}
           goals={goals}
@@ -201,10 +222,12 @@ export default function DashboardScreen({
           incomeSchedule={incomeSchedule}
           onPressGoalCard={handlePressGoalTimelineCard}
           onPressQuickSave={setQuickSaveGoal}
+          onScrollActiveChange={setDashboardScrollEnabled}
         />
         <TipCard />
         <RecentTransactions
           recentTransactions={recentTransactions}
+          accounts={budgetSummary.accounts}
           onViewAll={onViewAllTransactions}
           onDeleteTransaction={onDeleteTransaction}
         />
@@ -218,6 +241,154 @@ export default function DashboardScreen({
         onUpdateGoal={onUpdateGoal}
         onDeleteGoal={onDeleteGoal}
       />
+
+      {/* Accounts Balance Modal */}
+      <Modal
+        transparent
+        visible={accountsModalVisible}
+        onRequestClose={closeAccountsModal}
+        animationType="fade"
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable 
+            style={styles.modalBackdrop} 
+            onPress={closeAccountsModal} 
+          />
+          <View style={styles.accountsModalCard}>
+            <Text style={styles.modalTitle}>Account Balances</Text>
+            <Text style={styles.modalSubtitle}>Your money distribution across active assets</Text>
+
+            {/* Allocation Bar */}
+            {(() => {
+              const accounts = budgetSummary.accounts || [];
+              const balances = budgetSummary.accountBalances || {};
+              const positiveBalancesSum = accounts.reduce((sum, acc) => sum + Math.max(0, balances[acc.id] ?? 0), 0);
+
+              return (
+                <>
+                  <View style={styles.allocationBarContainer}>
+                    {accounts.map((acc, index) => {
+                      const balance = Math.max(0, balances[acc.id] ?? 0);
+                      const percent = positiveBalancesSum > 0 ? (balance / positiveBalancesSum) * 100 : 0;
+                      if (percent === 0) return null;
+
+                      const isFirst = index === 0 || accounts.slice(0, index).every(a => (balances[a.id] ?? 0) <= 0);
+                      const isLast = index === accounts.length - 1 || accounts.slice(index + 1).every(a => (balances[a.id] ?? 0) <= 0);
+
+                      return (
+                        <View
+                          key={acc.id}
+                          style={{
+                            width: `${percent}%`,
+                            backgroundColor: acc.color,
+                            height: 12,
+                            borderTopLeftRadius: isFirst ? 6 : 0,
+                            borderBottomLeftRadius: isFirst ? 6 : 0,
+                            borderTopRightRadius: isLast ? 6 : 0,
+                            borderBottomRightRadius: isLast ? 6 : 0,
+                          }}
+                        />
+                      );
+                    })}
+                    {positiveBalancesSum <= 0 && (
+                      <View style={{ width: '100%', height: 12, backgroundColor: colors.border, borderRadius: 6 }} />
+                    )}
+                  </View>
+
+                  {/* Accounts List */}
+                  {(() => {
+                    const hasScroll = accounts.length > 4;
+                    const kbHeight = hasScroll 
+                      ? Math.max(25, (balancesVisibleHeight / balancesContentHeight) * balancesVisibleHeight) 
+                      : 0;
+                    const kbOffset = hasScroll 
+                      ? (balancesScrollY / Math.max(1, balancesContentHeight - balancesVisibleHeight)) * (balancesVisibleHeight - kbHeight) 
+                      : 0;
+
+                    return (
+                      <>
+                        {hasScroll && <View style={styles.scrollBorderLine} />}
+                        <View style={{ flexDirection: 'row', width: '100%', alignItems: 'center' }}>
+                          <ScrollView
+                            style={hasScroll ? { flex: 1, maxHeight: 180 } : null}
+                            showsVerticalScrollIndicator={false}
+                            scrollEventThrottle={16}
+                            onScroll={hasScroll ? (e) => setBalancesScrollY(e.nativeEvent.contentOffset.y) : null}
+                            onContentSizeChange={hasScroll ? (w, h) => setBalancesContentHeight(h) : null}
+                            onLayout={hasScroll ? (e) => setBalancesVisibleHeight(e.nativeEvent.layout.height) : null}
+                          >
+                            <View style={styles.accountsList}>
+                              {accounts.map((acc) => {
+                                const balance = balances[acc.id] ?? 0;
+                                const percent = positiveBalancesSum > 0 ? Math.round((Math.max(0, balance) / positiveBalancesSum) * 100) : 0;
+                                return (
+                                  <View key={acc.id} style={styles.accountItem}>
+                                    <View style={styles.accountLeft}>
+                                      <View style={[styles.accountDot, { backgroundColor: acc.color }]} />
+                                      <Text style={styles.accountTitle}>{acc.title}</Text>
+                                    </View>
+                                    <View style={styles.accountRight}>
+                                      <Text style={styles.accountBalance}>{formatMoney(balance)}</Text>
+                                      {positiveBalancesSum > 0 && balance > 0 && (
+                                        <Text style={styles.accountPercent}>{percent}%</Text>
+                                      )}
+                                    </View>
+                                  </View>
+                                );
+                              })}
+                            </View>
+                          </ScrollView>
+                          {hasScroll && (
+                            <View style={styles.customScrollbarTrack}>
+                              <View style={[
+                                styles.customScrollbarKnob,
+                                {
+                                  height: kbHeight,
+                                  transform: [{ translateY: kbOffset }],
+                                }
+                              ]} />
+                            </View>
+                          )}
+                        </View>
+                      </>
+                    );
+                  })()}
+                </>
+              );
+            })()}
+
+            <View style={styles.modalTotalDivider} />
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Total Balance</Text>
+              <Text style={styles.totalValue}>{formatMoney(budgetSummary.remainingBalance || 0)}</Text>
+            </View>
+
+            <View style={styles.actionButtonsContainer}>
+              <Pressable 
+                onPress={() => {
+                  closeAccountsModal();
+                  onManageAccounts();
+                }}
+                style={({ pressed }) => [
+                  styles.accountsManageBtnCentered,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.accountsManageBtnText}>Manage Accounts</Text>
+              </Pressable>
+              <Pressable 
+                onPress={closeAccountsModal}
+                style={({ pressed }) => [
+                  styles.accountsCloseBtnTextLink,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.accountsCloseBtnLinkText}>Close</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <Modal
         transparent
@@ -470,5 +641,368 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '800',
+  },
+  accountsModalCard: {
+    width: '90%',
+    backgroundColor: 'rgba(255, 255, 255, 0.98)',
+    borderRadius: 24,
+    padding: spacing.xl,
+    borderWidth: 1,
+    borderColor: '#CBEADF',
+    ...shadows.card,
+    gap: spacing.md,
+  },
+  allocationBarContainer: {
+    flexDirection: 'row',
+    height: 12,
+    backgroundColor: colors.border,
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  accountsList: {
+    gap: spacing.md,
+    marginVertical: spacing.sm,
+  },
+  accountItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  accountLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  accountDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+  },
+  accountTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  accountRight: {
+    alignItems: 'flex-end',
+  },
+  accountBalance: {
+    color: colors.primaryDark,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  accountPercent: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  modalTotalDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.sm,
+  },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  totalLabel: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  totalValue: {
+    color: colors.primaryDark,
+    fontSize: 20,
+    fontWeight: '900',
+  },
+  accountsCloseBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  actionButtonsContainer: {
+    marginTop: spacing.md,
+    gap: spacing.md,
+    alignItems: 'center',
+    width: '100%',
+  },
+  accountsManageBtnCentered: {
+    width: '100%',
+    backgroundColor: colors.successSoft,
+    borderWidth: 1,
+    borderColor: '#BFEAD8',
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountsManageBtnText: {
+    color: colors.primaryDark,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  accountsCloseBtnTextLink: {
+    paddingVertical: spacing.xs,
+  },
+  accountsCloseBtnLinkText: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  selectionBarInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  selectionTitleInline: {
+    color: colors.navy,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  selectionActionsInline: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  selectionCancelBtnInline: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radii.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  selectionCancelTextInline: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  selectionDeleteBtnInline: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radii.sm,
+    backgroundColor: '#FFE7EB',
+    borderWidth: 1,
+    borderColor: '#FDBCC5',
+  },
+  selectionDeleteTextInline: {
+    color: '#D62F4C',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  managerList: {
+    maxHeight: 250,
+    marginVertical: spacing.sm,
+  },
+  managerItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.sm,
+    backgroundColor: colors.surface,
+  },
+  managerItemSelected: {
+    borderColor: colors.primary,
+    backgroundColor: `${colors.primary}05`,
+  },
+  arrowIcon: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  protectedText: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: 'normal',
+    fontStyle: 'italic',
+  },
+  addAccountBtnInline: {
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderStyle: 'dashed',
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  addAccountBtnTextInline: {
+    color: colors.primaryDark,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  backBtnInline: {
+    backgroundColor: colors.primary,
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backBtnTextInline: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  creationForm: {
+    gap: spacing.sm,
+    marginVertical: spacing.sm,
+  },
+  formLabel: {
+    color: colors.navy,
+    fontSize: 13,
+    fontWeight: '800',
+    marginTop: spacing.xs,
+  },
+  formInput: {
+    height: 48,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    fontSize: 14,
+    color: colors.text,
+    backgroundColor: '#FFFFFF',
+  },
+  errorText: {
+    color: '#D62F4C',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  colorPaletteGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginVertical: spacing.xs,
+  },
+  colorCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.1)',
+  },
+  colorCircleSelected: {
+    borderWidth: 3,
+    borderColor: colors.navy,
+    transform: [{ scale: 1.1 }],
+  },
+  formActionsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  formSaveBtn: {
+    flex: 1,
+    backgroundColor: colors.primary,
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  formSaveBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  formCancelBtn: {
+    flex: 1,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  formCancelBtnText: {
+    color: colors.textMuted,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  editAccountSheet: {
+    position: 'absolute',
+    bottom: 0,
+    width: '100%',
+    backgroundColor: 'rgba(255, 255, 255, 0.98)',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: spacing.xl,
+    paddingBottom: Platform.OS === 'ios' ? spacing.xxl + 10 : spacing.xl,
+    ...shadows.card,
+    gap: spacing.md,
+  },
+  modalHandle: {
+    width: 40,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginBottom: spacing.xs,
+  },
+  checkboxContainerInline: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  checkboxSelectedInline: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  checkboxDisabledInline: {
+    backgroundColor: colors.border,
+    borderColor: colors.border,
+    opacity: 0.5,
+  },
+  checkboxInnerInline: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
+  },
+  disabledButton: {
+    opacity: 0.5,
+  },
+  editForm: {
+    gap: spacing.sm,
+    marginVertical: spacing.sm,
+  },
+  scrollBorderLine: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.xs,
+  },
+  customScrollbarTrack: {
+    width: 6,
+    height: 180,
+    backgroundColor: '#E8F5E9',
+    borderRadius: 3,
+    marginLeft: 8,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  customScrollbarKnob: {
+    width: 6,
+    backgroundColor: colors.primary,
+    borderRadius: 3,
+    position: 'absolute',
+    top: 0,
+    left: 0,
   },
 });

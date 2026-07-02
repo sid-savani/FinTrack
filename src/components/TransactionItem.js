@@ -5,6 +5,8 @@ import { colors, radii, spacing } from '../theme/theme';
 export default function TransactionItem({
   transaction,
   categoryLabel,
+  accountLabel,
+  accountColor,
   showCategory = false,
   onPress,
   onLongPress,
@@ -26,7 +28,21 @@ export default function TransactionItem({
       </View>
       <View style={styles.copy}>
         <Text style={styles.title}>{transaction.title}</Text>
-        {showCategory ? <Text style={styles.category}>{categoryLabel}</Text> : null}
+        <View style={styles.metaRow}>
+          {showCategory && categoryLabel ? (
+            <Text numberOfLines={1} style={styles.category}>{categoryLabel}</Text>
+          ) : null}
+          {showCategory && categoryLabel && accountLabel ? (
+            <Text style={styles.separator}>•</Text>
+          ) : null}
+          {accountLabel ? (
+            <View style={[styles.accountBadge, { backgroundColor: `${accountColor || '#3B82F6'}15` }]}>
+              <Text numberOfLines={1} style={[styles.accountBadgeText, { color: accountColor || '#3B82F6' }]}>
+                {accountLabel}
+              </Text>
+            </View>
+          ) : null}
+        </View>
         <Text style={styles.date}>{transaction.date}</Text>
       </View>
       <View style={styles.rightContainer}>
@@ -155,5 +171,30 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: '#FFFFFF',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+    flexWrap: 'wrap',
+  },
+  separator: {
+    color: colors.textMuted,
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  accountBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: 90,
+  },
+  accountBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    textTransform: 'uppercase',
   },
 });

@@ -23,6 +23,7 @@ export default function RecurringExpenseModal({
   onClose,
   expense,
   categories = [],
+  accounts = [],
   onSaveExpense,
   onUpdateExpense,
 }) {
@@ -31,6 +32,7 @@ export default function RecurringExpenseModal({
   const [frequency, setFrequency] = useState('Monthly');
   const [dueDay, setDueDay] = useState('1');
   const [category, setCategory] = useState('');
+  const [accountId, setAccountId] = useState('bank');
   const [error, setError] = useState('');
 
   const [shouldRender, setShouldRender] = useState(visible);
@@ -45,12 +47,14 @@ export default function RecurringExpenseModal({
         setFrequency(expense.frequency || 'Monthly');
         setDueDay(expense.dueDay ? String(expense.dueDay) : '1');
         setCategory(expense.category || (categories[0]?.id || ''));
+        setAccountId(expense.accountId || 'bank');
       } else {
         setName('');
         setAmount('');
         setFrequency('Monthly');
         setDueDay('1');
         setCategory(categories[0]?.id || 'bills');
+        setAccountId(accounts[0]?.id || 'bank');
       }
       setError('');
       setShouldRender(true);
@@ -115,6 +119,7 @@ export default function RecurringExpenseModal({
       frequency,
       dueDay: numericDueDay,
       category,
+      accountId,
     };
 
     let success = false;
@@ -295,6 +300,42 @@ export default function RecurringExpenseModal({
                     </Text>
                   </View>
                 )}
+
+                {/* Input: Asset / Account */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Pay From Account</Text>
+                  <View style={styles.categoryGrid}>
+                    {(accounts || []).map((acc) => {
+                      const isSelected = accountId === acc.id;
+                      return (
+                        <TouchableOpacity
+                          key={acc.id}
+                          onPress={() => { setAccountId(acc.id); setError(''); }}
+                          style={[
+                            styles.categoryChip,
+                            { borderColor: acc.color },
+                            isSelected && { backgroundColor: acc.color },
+                          ]}
+                        >
+                          <View
+                            style={[
+                              styles.categoryDot,
+                              { backgroundColor: isSelected ? '#FFFFFF' : acc.color },
+                            ]}
+                          />
+                          <Text
+                            style={[
+                              styles.categoryChipText,
+                              isSelected ? { color: '#FFFFFF', fontWeight: '800' } : { color: colors.text },
+                            ]}
+                          >
+                            {acc.title}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
 
                 {/* Input: Category */}
                 <View style={styles.inputGroup}>

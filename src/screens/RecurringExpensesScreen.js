@@ -17,6 +17,7 @@ import { formatMoney, getDueDateStatus } from '../data/dashboardData';
 export default function RecurringExpensesScreen({
   recurringExpenses = [],
   categories = [],
+  accounts = [],
   currentCycleStart,
   remainingBalance = 0,
   onSaveRecurringExpense,
@@ -75,6 +76,7 @@ export default function RecurringExpensesScreen({
   const renderExpenseItem = ({ item }) => {
     const isPaid = item.lastPaidCycleStart === currentCycleStart;
     const catInfo = getCategoryInfo(item.category);
+    const accountInfo = accounts.find((a) => a.id === (item.accountId || 'bank'));
     
     // Calculate status and next pay due dates
     const dueStatus = getDueDateStatus(item, currentCycleStart);
@@ -121,6 +123,16 @@ export default function RecurringExpensesScreen({
             <View style={styles.metaRow}>
               <View style={[styles.categoryDot, { backgroundColor: catInfo.color }]} />
               <Text style={styles.categoryName}>{catInfo.title}</Text>
+              {accountInfo && (
+                <>
+                  <Text style={styles.bullet}>•</Text>
+                  <View style={[styles.accountBadge, { backgroundColor: `${accountInfo.color}22` }]}>
+                    <Text style={[styles.accountBadgeText, { color: accountInfo.color }]}>
+                      {accountInfo.title}
+                    </Text>
+                  </View>
+                </>
+              )}
               <Text style={styles.bullet}>•</Text>
               <Text style={styles.metaText}>{dueStatus.subLabel}</Text>
             </View>
@@ -250,6 +262,7 @@ export default function RecurringExpensesScreen({
         onClose={() => setModalVisible(false)}
         expense={editingExpense}
         categories={categories}
+        accounts={accounts}
         onSaveExpense={onSaveRecurringExpense}
         onUpdateExpense={onUpdateRecurringExpense}
       />
@@ -501,5 +514,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
     lineHeight: 16,
+  },
+  accountBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: 90,
+  },
+  accountBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    textTransform: 'uppercase',
   },
 });

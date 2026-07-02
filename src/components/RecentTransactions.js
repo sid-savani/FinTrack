@@ -5,9 +5,12 @@ import TransactionItem from './TransactionItem';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import SectionHeader from './SectionHeader';
 
-export default function RecentTransactions({ recentTransactions, onViewAll, onDeleteTransaction }) {
+export default function RecentTransactions({ recentTransactions, accounts = [], onViewAll, onDeleteTransaction }) {
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState(new Set());
+
+  const accountLabels = accounts.reduce((acc, a) => ({ ...acc, [a.id]: a.title }), {});
+  const accountColors = accounts.reduce((acc, a) => ({ ...acc, [a.id]: a.color }), {});
 
   const displayedTransactions = recentTransactions.slice(0, 5);
 
@@ -87,10 +90,13 @@ export default function RecentTransactions({ recentTransactions, onViewAll, onDe
       <View style={styles.list}>
         {displayedTransactions.length > 0 ? (
           displayedTransactions.map((transaction) => {
+            const accId = transaction.accountId || 'bank';
             return (
               <TransactionItem
                 key={transaction.id}
                 transaction={transaction}
+                accountLabel={accountLabels[accId] ?? 'Bank'}
+                accountColor={accountColors[accId] ?? '#3B82F6'}
                 onPress={isSelectionMode ? () => handlePress(transaction) : undefined}
                 onLongPress={handleLongPress}
                 isSelectionMode={isSelectionMode}
