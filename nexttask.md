@@ -38,7 +38,7 @@
 - Integrated account starting balances inside creation/editing forms
 - Added ScrollView layout wrappers to transaction details and budget category modals to prevent height overflow issues
 - Configured account deduction mappings and deduction tags inside recurring bills list cards and modal creation layouts
-
+- Upgraded Budget Overview categories list by removing vertical paging capsules and implementing nested ScrollView inside a unified card box container
 
 ## Next Goal
 Implement Phase 2 - Shopping List workflow.

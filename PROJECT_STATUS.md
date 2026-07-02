@@ -65,6 +65,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Added ScrollView wrapper layers inside both transaction details and category limit modals, fixing height constraints by making the form inputs scrollable while keeping action button footers static at the bottom of the card sheets
 - Integrated "Pay From Account" selector chips inside the recurring bills creator modal, assigning account identifiers to recurring expenses
 - Rendered colored deduction account badges on recurring expense list cards next to the category tags, and mapped transactions of paid bills to deduct dynamically from their associated accounts
+- Upgraded the category limits list in the Budget Overview by replacing separate floating cards and vertical pager capsules with a ScrollView nested within a single unified card box, incorporating a custom green scroll knob indicator when listing more than 3 category limits
 
 
 ## In Progress

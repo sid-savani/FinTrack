@@ -92,5 +92,6 @@ This document tracks all completed features, UI/UX enhancements, optimizations, 
 56. **Account Configuration Starting Balance**: Included numeric starting balance inputs inside account creation and editing layouts, allowing custom opening asset values that align with cycle cash flows.
 57. **Modal Sheet Scroll Height Optimizations**: Embedded ScrollView container wrappers inside transaction details and budget category modals, locking action button footers statically at the bottom for accessibility across all mobile device heights.
 58. **Recurring Bills Account Association**: Integrated account selection chips in the recurring bill builder modal. Logs transactions mapping automatically to the specified account. Renders colored uppercase deduction badges on bill cards.
+59. **Nested Scrollable Category Limits Container**: Replaced separate floating category cards in the Budget Overview with clean row views inside a unified card container (`categoriesBox`). Wraps list rows dynamically in a ScrollView (`maxHeight: 270`) and renders a custom vertical green indicator scrollbar on the right if there are more than 3 categories, keeping card heights flat and scroll gestures intuitive.
 
 
