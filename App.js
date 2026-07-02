@@ -18,6 +18,8 @@ import {
   parseLocalDate,
   getLocalDateString,
   getVisibleSavedAmount,
+  getCurrentCycleStart,
+  getScheduledDueDatesBetween,
 } from './src/data/dashboardData';
 import { loadBudgetState, saveBudgetState } from './src/data/budgetStorage';
 import DashboardScreen from './src/screens/DashboardScreen';
@@ -173,6 +175,117 @@ const processMissedPaydays = (currentState) => {
     ...currentState,
     lastProcessedPayday: latestPayday,
     incomeSchedule: nextIncomeSchedule,
+    transactions: nextTransactions,
+    expensesByCategory: rebuildExpensesByCategory(nextTransactions),
+  };
+};
+
+const processMissedAutopays = (currentState) => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  const todayStr = `${year}-${month}-${day}`;
+
+  let lastProcessed = currentState.lastProcessedAutopayDate;
+
+  // Clock Rollback Detection
+  if (lastProcessed && todayStr < lastProcessed) {
+    console.log('[FinTrack] processMissedAutopays:rollback-detected', {
+      lastProcessed,
+      todayStr,
+    });
+    lastProcessed = todayStr;
+  }
+
+  if (!lastProcessed) {
+    return {
+      ...currentState,
+      lastProcessedAutopayDate: todayStr,
+    };
+  }
+
+  let updatedRecurringExpenses = [...(currentState.recurringExpenses || [])];
+  let newTransactions = [];
+  let stateModified = false;
+
+  updatedRecurringExpenses = updatedRecurringExpenses.map((expense) => {
+    const dueDates = getScheduledDueDatesBetween(expense, lastProcessed, todayStr);
+    if (dueDates.length === 0) return expense;
+
+    stateModified = true;
+    let latestPaidCycleStart = expense.lastPaidCycleStart;
+    let latestTransactionId = expense.lastTransactionId;
+
+    dueDates.forEach((dueDate) => {
+      const exists = currentState.transactions.some(
+        (t) => t.category === expense.category && t.title === `Paid ${expense.name}` && t.paydayDate === dueDate
+      );
+      if (exists) return;
+
+      const d = parseLocalDate(dueDate);
+      const dateLabel = new Intl.DateTimeFormat('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }).format(d);
+
+      const parts = dueDate.split('-');
+      const localCreatedAt = new Date(
+        parseInt(parts[0], 10),
+        parseInt(parts[1], 10) - 1,
+        parseInt(parts[2], 10),
+        10, 0, 0, 0
+      ).getTime();
+
+      const tx = {
+        id: `autopay-${expense.id}-${dueDate}-${Date.now()}-${Math.random()}`,
+        title: `Paid ${expense.name}`,
+        category: expense.category,
+        type: 'expense',
+        isAutopay: true,
+        paydayDate: dueDate,
+        date: dateLabel,
+        createdAt: localCreatedAt,
+        amountValue: expense.amountValue,
+        amount: formatTransactionAmount(expense.amountValue, expense.category, 'expense'),
+      };
+      newTransactions.push(tx);
+
+      const cycleStart = getCurrentCycleStart(currentState.incomeSchedule, d);
+      latestPaidCycleStart = cycleStart;
+      latestTransactionId = tx.id;
+    });
+
+    return {
+      ...expense,
+      lastPaidCycleStart: latestPaidCycleStart,
+      lastTransactionId: latestTransactionId,
+    };
+  });
+
+  if (!stateModified && newTransactions.length === 0) {
+    if (currentState.lastProcessedAutopayDate === todayStr) {
+      return currentState;
+    }
+    return {
+      ...currentState,
+      lastProcessedAutopayDate: todayStr,
+    };
+  }
+
+  const nextTransactions = [...newTransactions, ...currentState.transactions];
+  nextTransactions.sort((a, b) => b.createdAt - a.createdAt);
+
+  console.log('[FinTrack] processMissedAutopays:applied', {
+    autopayCount: newTransactions.length,
+    lastProcessedAutopayDate: todayStr,
+  });
+
+  return {
+    ...currentState,
+    lastProcessedAutopayDate: todayStr,
+    recurringExpenses: updatedRecurringExpenses,
     transactions: nextTransactions,
     expensesByCategory: rebuildExpensesByCategory(nextTransactions),
   };
@@ -341,8 +454,8 @@ export default function App() {
         return;
       }
 
-      // Automatically check and process any missed paydays on startup
-      const processedState = processMissedPaydays(savedBudgetState);
+      // Automatically check and process any missed paydays and autopays on startup
+      const processedState = processMissedAutopays(processMissedPaydays(savedBudgetState));
       setBudgetState(processedState);
       setIsHydrated(true);
       checkClockValidity(processedState);
@@ -381,7 +494,7 @@ export default function App() {
       } else if (nextAppState === 'active') {
         console.log('[FinTrack] appState:active-check-paydays');
         setBudgetState((currentState) => {
-          const nextState = processMissedPaydays(currentState);
+          const nextState = processMissedAutopays(processMissedPaydays(currentState));
           setTimeout(() => checkClockValidity(nextState), 0);
           return nextState;
         });
@@ -862,6 +975,163 @@ export default function App() {
     return true;
   };
 
+  const handleSaveRecurringExpense = (expenseData) => {
+    const amount = Number(expenseData.amountValue);
+    if (!expenseData.name.trim() || !Number.isFinite(amount) || amount <= 0) {
+      return false;
+    }
+
+    const newExpense = {
+      id: 'recurring-' + Date.now(),
+      name: expenseData.name.trim(),
+      amountValue: amount,
+      frequency: expenseData.frequency || 'Monthly',
+      dueDay: Number(expenseData.dueDay) || 1,
+      category: expenseData.category || 'bills',
+      startDate: getLocalDateString(new Date()),
+      lastPaidCycleStart: null,
+      lastTransactionId: null,
+    };
+
+    setBudgetState((currentState) => {
+      return {
+        ...currentState,
+        recurringExpenses: [...(currentState.recurringExpenses || []), newExpense],
+      };
+    });
+
+    setToast({
+      visible: true,
+      message: `Recurring expense "${newExpense.name}" created`,
+    });
+
+    return true;
+  };
+
+  const handleUpdateRecurringExpense = (expenseId, updates) => {
+    const amount = Number(updates.amountValue);
+    if (!updates.name.trim() || !Number.isFinite(amount) || amount <= 0) {
+      return false;
+    }
+
+    setBudgetState((currentState) => {
+      const nextExpenses = (currentState.recurringExpenses || []).map((item) => {
+        if (item.id === expenseId) {
+          return {
+            ...item,
+            name: updates.name.trim(),
+            amountValue: amount,
+            frequency: updates.frequency || item.frequency,
+            dueDay: Number(updates.dueDay) || item.dueDay,
+            category: updates.category || item.category,
+          };
+        }
+        return item;
+      });
+
+      return {
+        ...currentState,
+        recurringExpenses: nextExpenses,
+      };
+    });
+
+    setToast({
+      visible: true,
+      message: 'Recurring expense updated',
+    });
+
+    return true;
+  };
+
+  const handleDeleteRecurringExpense = (expenseId) => {
+    setBudgetState((currentState) => {
+      const targetExpense = (currentState.recurringExpenses || []).find((item) => item.id === expenseId);
+      let nextTransactions = currentState.transactions;
+
+      if (targetExpense?.lastTransactionId) {
+        nextTransactions = currentState.transactions.filter(
+          (t) => t.id !== targetExpense.lastTransactionId
+        );
+      }
+
+      const nextExpenses = (currentState.recurringExpenses || []).filter((item) => item.id !== expenseId);
+      return {
+        ...currentState,
+        recurringExpenses: nextExpenses,
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
+      };
+    });
+
+    setToast({
+      visible: true,
+      message: 'Recurring expense deleted',
+    });
+
+    return true;
+  };
+
+  const handleToggleRecurringPaid = (expenseId) => {
+    const today = new Date();
+    const currentCycleStart = getCurrentCycleStart(latestBudgetStateRef.current.incomeSchedule, today);
+
+    setBudgetState((currentState) => {
+      const targetIndex = (currentState.recurringExpenses || []).findIndex((item) => item.id === expenseId);
+      if (targetIndex === -1) return currentState;
+
+      const targetExpense = currentState.recurringExpenses[targetIndex];
+      const isPaid = targetExpense.lastPaidCycleStart === currentCycleStart;
+
+      let nextTransactions = currentState.transactions;
+      let nextLastTransactionId = targetExpense.lastTransactionId;
+      let nextLastPaidCycleStart = targetExpense.lastPaidCycleStart;
+
+      if (!isPaid) {
+        const txData = {
+          title: `Paid ${targetExpense.name}`,
+          amount: targetExpense.amountValue,
+          category: targetExpense.category,
+          type: 'expense',
+          date: getCurrentDateLabel(),
+        };
+        const nextTx = createTransactionRecord(txData);
+        nextLastTransactionId = nextTx.id;
+        nextLastPaidCycleStart = currentCycleStart;
+
+        nextTransactions = [nextTx, ...currentState.transactions];
+        nextTransactions.sort((a, b) => b.createdAt - a.createdAt);
+      } else {
+        if (targetExpense.lastTransactionId) {
+          nextTransactions = currentState.transactions.filter(
+            (t) => t.id !== targetExpense.lastTransactionId
+          );
+        }
+        nextLastTransactionId = null;
+        nextLastPaidCycleStart = null;
+      }
+
+      const nextExpenses = (currentState.recurringExpenses || []).map((item) => {
+        if (item.id === expenseId) {
+          return {
+            ...item,
+            lastPaidCycleStart: nextLastPaidCycleStart,
+            lastTransactionId: nextLastTransactionId,
+          };
+        }
+        return item;
+      });
+
+      return {
+        ...currentState,
+        recurringExpenses: nextExpenses,
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
+      };
+    });
+
+    return true;
+  };
+
   if (!isHydrated) {
     return null;
   }
@@ -906,6 +1176,14 @@ export default function App() {
               />
             ) : activeScreen === 'recurringExpenses' ? (
               <RecurringExpensesScreen
+                recurringExpenses={budgetState.recurringExpenses || []}
+                categories={budgetState.categories}
+                currentCycleStart={getCurrentCycleStart(budgetState.incomeSchedule)}
+                remainingBalance={dashboardData.budgetSummary.remainingBalance}
+                onSaveRecurringExpense={handleSaveRecurringExpense}
+                onUpdateRecurringExpense={handleUpdateRecurringExpense}
+                onDeleteRecurringExpense={handleDeleteRecurringExpense}
+                onToggleRecurringPaid={handleToggleRecurringPaid}
                 onOpenProfile={() => setActiveScreen('profile')}
                 onOpenSettings={() => setActiveScreen('settings')}
               />

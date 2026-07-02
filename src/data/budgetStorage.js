@@ -61,10 +61,24 @@ const normalizeGoal = (goal, index) => {
   };
 };
 
+const normalizeRecurringExpense = (item, index) => {
+  return {
+    id: String(item?.id ?? `recurring-${Date.now()}-${index}`),
+    name: String(item?.name ?? ''),
+    amountValue: Number.isFinite(item?.amountValue) ? Math.abs(item.amountValue) : 0,
+    frequency: ['Monthly', 'Weekly', 'Bi-Weekly', 'Daily'].includes(item?.frequency) ? item.frequency : 'Monthly',
+    dueDay: Number.isFinite(item?.dueDay) ? item.dueDay : 1,
+    category: String(item?.category ?? 'bills'),
+    lastPaidCycleStart: item?.lastPaidCycleStart ? Number(item.lastPaidCycleStart) : null,
+    lastTransactionId: item?.lastTransactionId ? String(item.lastTransactionId) : null,
+  };
+};
+
 const normalizeBudgetState = (storedState) => {
   const storedTransactions = Array.isArray(storedState?.transactions) ? storedState.transactions : null;
   const incomeSchedule = storedState?.incomeSchedule ?? initialBudgetState.incomeSchedule;
   const lastProcessedPayday = storedState?.lastProcessedPayday ?? getTodayDateString();
+  const lastProcessedAutopayDate = storedState?.lastProcessedAutopayDate ?? getTodayDateString();
 
   let categories = storedState?.categories;
   if (!Array.isArray(categories)) {
@@ -96,6 +110,9 @@ const normalizeBudgetState = (storedState) => {
   const storedGoals = Array.isArray(storedState?.goals) ? storedState.goals : [];
   const normalizedGoals = storedGoals.map((g, idx) => normalizeGoal(g, idx));
 
+  const storedRecurringExpenses = Array.isArray(storedState?.recurringExpenses) ? storedState.recurringExpenses : [];
+  const normalizedRecurringExpenses = storedRecurringExpenses.map((re, idx) => normalizeRecurringExpense(re, idx));
+
   return {
     ...initialBudgetState,
     monthlyIncome: Number.isFinite(storedState?.monthlyIncome)
@@ -104,10 +121,12 @@ const normalizeBudgetState = (storedState) => {
     allowTimeTravel: storedState?.allowTimeTravel !== undefined ? Boolean(storedState.allowTimeTravel) : false,
     incomeSchedule,
     lastProcessedPayday,
+    lastProcessedAutopayDate,
     categories,
     expensesByCategory,
     transactions: normalizedTransactions,
     goals: normalizedGoals,
+    recurringExpenses: normalizedRecurringExpenses,
   };
 };
 

@@ -2,6 +2,7 @@ export const initialBudgetState = {
   monthlyIncome: 1500,
   allowTimeTravel: false,
   lastProcessedPayday: '', // YYYY-MM-DD
+  lastProcessedAutopayDate: '', // YYYY-MM-DD
   incomeSchedule: {
     frequency: 'Monthly', // 'Monthly', 'Bi-Weekly', 'Weekly', 'Daily', 'Custom'
     incomeDay: 1, // 1-31
@@ -64,6 +65,7 @@ export const initialBudgetState = {
     },
   ],
   goals: [],
+  recurringExpenses: [],
 };
 
 const formatCurrency = (amount) => {
@@ -663,4 +665,144 @@ export const calculateGoalStatus = (goal) => {
     return { label: 'Behind Schedule', color: '#EF7185' };
   }
 };
+
+export const getNextDueDate = (expense, fromDate) => {
+  const base = parseLocalDate(fromDate);
+  const dueDay = expense.dueDay || 1;
+  const frequency = expense.frequency || 'Monthly';
+
+  if (frequency === 'Daily') {
+    const next = new Date(base);
+    next.setDate(base.getDate() + 1);
+    return next;
+  }
+
+  if (frequency === 'Weekly') {
+    const targetDayIndex = dueDay === 7 ? 0 : dueDay;
+    const currentDayIndex = base.getDay();
+    let diff = targetDayIndex - currentDayIndex;
+    if (diff <= 0) {
+      diff += 7;
+    }
+    const next = new Date(base);
+    next.setDate(base.getDate() + diff);
+    return next;
+  }
+
+  if (frequency === 'Bi-Weekly') {
+    let anchor = parseLocalDate(expense.startDate || getLocalDateString(base));
+    const msPerDay = 24 * 60 * 60 * 1000;
+    if (anchor.getTime() > base.getTime()) {
+      return anchor;
+    }
+    const diffMs = base.getTime() - anchor.getTime();
+    const periods = Math.floor(diffMs / (14 * msPerDay)) + 1;
+    return new Date(anchor.getTime() + periods * 14 * msPerDay);
+  }
+
+  if (frequency === 'Monthly') {
+    let year = base.getFullYear();
+    let month = base.getMonth();
+
+    const maxDaysThisMonth = new Date(year, month + 1, 0).getDate();
+    let candidate = new Date(year, month, Math.min(dueDay, maxDaysThisMonth), 0, 0, 0, 0);
+
+    if (candidate.getTime() > base.getTime()) {
+      return candidate;
+    }
+
+    let nextMonth = month + 1;
+    let nextYear = year;
+    if (nextMonth > 11) {
+      nextMonth = 0;
+      nextYear += 1;
+    }
+    const maxDaysNextMonth = new Date(nextYear, nextMonth + 1, 0).getDate();
+    let candidateNext = new Date(nextYear, nextMonth, Math.min(dueDay, maxDaysNextMonth), 0, 0, 0, 0);
+    return candidateNext;
+  }
+
+  const next = new Date(base);
+  next.setDate(base.getDate() + 1);
+  return next;
+};
+
+export const getScheduledDueDatesBetween = (expense, startDateStr, endDateStr) => {
+  const dates = [];
+  if (!startDateStr || !endDateStr) {
+    return dates;
+  }
+
+  let current = parseLocalDate(startDateStr);
+  const end = parseLocalDate(endDateStr);
+
+  if (current.getTime() >= end.getTime()) {
+    return dates;
+  }
+
+  let iterations = 0;
+  const maxIterations = 500;
+
+  while (current.getTime() < end.getTime() && iterations < maxIterations) {
+    iterations++;
+    let nextDue = getNextDueDate(expense, current);
+    if (nextDue.getTime() <= current.getTime()) {
+      break;
+    }
+    if (nextDue.getTime() <= end.getTime()) {
+      dates.push(getLocalDateString(nextDue));
+      current = nextDue;
+    } else {
+      break;
+    }
+  }
+
+  return dates;
+};
+
+export const getDueDateStatus = (expense, currentCycleStart, today = new Date()) => {
+  const todayObj = parseLocalDate(today);
+  const isPaid = expense.lastPaidCycleStart === currentCycleStart;
+
+  const nextDue = getNextDueDate(expense, todayObj);
+  const msPerDay = 24 * 60 * 60 * 1000;
+
+  if (isPaid) {
+    const diff = nextDue.getTime() - todayObj.getTime();
+    const days = Math.max(1, Math.ceil(diff / msPerDay));
+    return {
+      status: 'paid',
+      label: 'Paid',
+      subLabel: `Next due in ${days} day${days === 1 ? '' : 's'}`,
+    };
+  }
+
+  const cycleStartDate = new Date(currentCycleStart);
+  cycleStartDate.setDate(cycleStartDate.getDate() - 1);
+  const cycleDueDate = getNextDueDate(expense, cycleStartDate);
+
+  const diff = cycleDueDate.getTime() - todayObj.getTime();
+  const days = Math.ceil(diff / msPerDay);
+
+  if (days < 0) {
+    return {
+      status: 'overdue',
+      label: 'Overdue',
+      subLabel: `Overdue by ${Math.abs(days)} day${Math.abs(days) === 1 ? '' : 's'}`,
+    };
+  } else if (days === 0) {
+    return {
+      status: 'due_today',
+      label: 'Due Today',
+      subLabel: 'Payment due today',
+    };
+  } else {
+    return {
+      status: 'due_soon',
+      label: 'Due Soon',
+      subLabel: `Due in ${days} day${days === 1 ? '' : 's'}`,
+    };
+  }
+};
+
 
