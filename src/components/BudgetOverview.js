@@ -369,7 +369,8 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                 )}
               </View>
             )}
-          </View>          <View style={styles.categories}>
+          </View>
+          <View style={styles.categories}>
             {exceededCount > 0 && (
               <View style={styles.warningBanner}>
                 <Text style={styles.warningBannerText}>
