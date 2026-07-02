@@ -30,6 +30,10 @@
 - Designed a proportional segmented asset distribution bar and list of account balances inside the overlay modal
 - Integrated horizontal selector chip rows for accounts inside both the transaction creation form (FAB) and details editor modals
 - Enabled automatic payday rollover deposits and settings starting income creations to credit the default Bank account
+- Implemented inline Account Creation inside the account management panel
+- Designed a custom slide-up bottom modal sheet for editing account settings
+- Programmed selection-based bulk account deletion with transaction fallback reassigning
+- Rendered non-cluttering color-coded deduction badges on transaction lists
 
 
 ## Next Goal

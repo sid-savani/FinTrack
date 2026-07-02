@@ -698,6 +698,126 @@ export default function App() {
     return true;
   };
 
+  const handleAddAccount = (newAccount) => {
+    const title = newAccount.title.trim();
+    const color = newAccount.color;
+    const icon = newAccount.icon || 'bank';
+    const startingBalance = Number(newAccount.startingBalance) || 0;
+
+    if (!title || title.length > 20 || !color || !Number.isFinite(startingBalance)) {
+      return false;
+    }
+
+    const isDuplicate = budgetState.accounts.some(
+      (acc) => acc.title.trim().toLowerCase() === title.toLowerCase()
+    );
+    if (isDuplicate) {
+      return false;
+    }
+
+    const accountId = title.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now();
+    setBudgetState((currentState) => {
+      const nextAccounts = [
+        ...currentState.accounts,
+        { id: accountId, title, color, icon, startingBalance },
+      ];
+      return {
+        ...currentState,
+        accounts: nextAccounts,
+      };
+    });
+
+    setToast({
+      visible: true,
+      message: `Account "${title}" added`,
+    });
+
+    return accountId;
+  };
+
+  const handleUpdateAccount = (accountId, updates) => {
+    const title = updates.title.trim();
+    const color = updates.color;
+    const icon = updates.icon || 'bank';
+    const startingBalance = Number(updates.startingBalance) || 0;
+
+    if (!title || title.length > 20 || !color || !Number.isFinite(startingBalance)) {
+      return false;
+    }
+
+    const isDuplicate = budgetState.accounts.some(
+      (acc) => acc.title.trim().toLowerCase() === title.toLowerCase() && acc.id !== accountId
+    );
+    if (isDuplicate) {
+      return false;
+    }
+
+    setBudgetState((currentState) => {
+      const nextAccounts = currentState.accounts.map((acc) =>
+        acc.id === accountId ? { ...acc, title, color, icon, startingBalance } : acc
+      );
+      return {
+        ...currentState,
+        accounts: nextAccounts,
+      };
+    });
+
+    setToast({
+      visible: true,
+      message: `Account "${title}" updated`,
+    });
+
+    return true;
+  };
+
+  const handleDeleteAccounts = (accountIdOrIds) => {
+    const idsToDelete = Array.isArray(accountIdOrIds)
+      ? accountIdOrIds
+      : [accountIdOrIds];
+
+    if (idsToDelete.length === 0) return false;
+
+    let failed = false;
+    setBudgetState((currentState) => {
+      const remainingAccounts = currentState.accounts.filter(
+        (acc) => !idsToDelete.includes(acc.id)
+      );
+
+      if (remainingAccounts.length === 0) {
+        failed = true;
+        return currentState;
+      }
+
+      const fallbackId = remainingAccounts[0].id;
+      const nextTransactions = currentState.transactions.map((t) => {
+        if (idsToDelete.includes(t.accountId)) {
+          return { ...t, accountId: fallbackId };
+        }
+        return t;
+      });
+
+      return {
+        ...currentState,
+        accounts: remainingAccounts,
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
+      };
+    });
+
+    if (failed) {
+      Alert.alert('Cannot delete', 'You must keep at least one active account.');
+      return false;
+    }
+
+    const message = idsToDelete.length === 1 ? 'Account deleted' : `${idsToDelete.length} accounts deleted`;
+    setToast({
+      visible: true,
+      message,
+    });
+
+    return true;
+  };
+
   const handleUpdateTransaction = (transactionId, updates) => {
     const amount = Number(updates.amount);
 
@@ -1161,6 +1281,9 @@ export default function App() {
                 onSaveGoal={handleSaveGoal}
                 onUpdateGoal={handleUpdateGoal}
                 onDeleteGoal={handleDeleteGoal}
+                onAddAccount={handleAddAccount}
+                onUpdateAccount={handleUpdateAccount}
+                onDeleteAccounts={handleDeleteAccounts}
                 onOpenProfile={() => setActiveScreen('profile')}
                 onOpenSettings={() => setActiveScreen('settings')}
                 onViewAllTransactions={() => setActiveScreen('transactions')}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
 
@@ -326,89 +326,65 @@ export default function TransactionDetailsModal({
             <Text numberOfLines={1} adjustsFontSizeToFit style={styles.previewAmount}>{transaction.amount}</Text>
           </View>
 
-          <View style={styles.form}>
-            <Text style={styles.label}>Title</Text>
-            <TextInput
-              value={form.title}
-              onChangeText={(value) => setForm((current) => ({ ...current, title: value }))}
-              placeholder="Transaction title"
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-            />
-
-            <Text style={styles.label}>Amount</Text>
-            <TextInput
-              value={form.amount}
-              onChangeText={(value) => setForm((current) => ({ ...current, amount: value }))}
-              placeholder="0.00"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="decimal-pad"
-              style={styles.input}
-            />
-
-            <Text style={styles.label}>Date</Text>
-            <View style={styles.dateInputWrapper}>
+          <ScrollView
+            style={styles.formScroll}
+            contentContainerStyle={styles.formScrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.form}>
+              <Text style={styles.label}>Title</Text>
               <TextInput
-                value={form.date}
-                onChangeText={(value) => setForm((current) => ({ ...current, date: value }))}
-                placeholder="e.g. May 24, 9:30 AM"
+                value={form.title}
+                onChangeText={(value) => setForm((current) => ({ ...current, title: value }))}
+                placeholder="Transaction title"
                 placeholderTextColor={colors.textMuted}
-                style={[styles.input, styles.dateInput]}
+                style={styles.input}
               />
-              <Pressable
-                onPress={openCalendar}
-                style={({ pressed }) => [
-                  styles.calendarBtn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Image
-                  source={require('../../assets/calendarlogo.png')}
-                  style={styles.calendarIcon}
-                  resizeMode="contain"
+
+              <Text style={styles.label}>Amount</Text>
+              <TextInput
+                value={form.amount}
+                onChangeText={(value) => setForm((current) => ({ ...current, amount: value }))}
+                placeholder="0.00"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="decimal-pad"
+                style={styles.input}
+              />
+
+              <Text style={styles.label}>Date</Text>
+              <View style={styles.dateInputWrapper}>
+                <TextInput
+                  value={form.date}
+                  onChangeText={(value) => setForm((current) => ({ ...current, date: value }))}
+                  placeholder="e.g. May 24, 9:30 AM"
+                  placeholderTextColor={colors.textMuted}
+                  style={[styles.input, styles.dateInput]}
                 />
-              </Pressable>
-            </View>
-
-            <Text style={styles.label}>Asset / Account</Text>
-            <View style={styles.categories}>
-              {activeAccounts.map((account) => {
-                const isSelected = form.accountId === account.id;
-
-                return (
-                  <Pressable
-                    key={account.id}
-                    onPress={() => setForm((current) => ({ ...current, accountId: account.id }))}
-                    style={({ pressed }) => [
-                      styles.categoryChip,
-                      isSelected && styles.categoryChipSelected,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
-                      {account.title}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <Text style={styles.label}>Category</Text>
-            {transaction.isBaseIncome ? (
-              <View style={styles.baseIncomeNote}>
-                <Text style={styles.baseIncomeNoteText}>
-                  Base Monthly Income category is locked to Income.
-                </Text>
+                <Pressable
+                  onPress={openCalendar}
+                  style={({ pressed }) => [
+                    styles.calendarBtn,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Image
+                    source={require('../../assets/calendarlogo.png')}
+                    style={styles.calendarIcon}
+                    resizeMode="contain"
+                  />
+                </Pressable>
               </View>
-            ) : (
+
+              <Text style={styles.label}>Asset / Account</Text>
               <View style={styles.categories}>
-                {activeCategoriesList.map((category) => {
-                  const isSelected = form.category === category.id;
+                {activeAccounts.map((account) => {
+                  const isSelected = form.accountId === account.id;
 
                   return (
                     <Pressable
-                      key={category.id}
-                      onPress={() => setForm((current) => ({ ...current, category: category.id }))}
+                      key={account.id}
+                      onPress={() => setForm((current) => ({ ...current, accountId: account.id }))}
                       style={({ pressed }) => [
                         styles.categoryChip,
                         isSelected && styles.categoryChipSelected,
@@ -416,22 +392,53 @@ export default function TransactionDetailsModal({
                       ]}
                     >
                       <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
-                        {category.title}
+                        {account.title}
                       </Text>
                     </Pressable>
                   );
                 })}
               </View>
-            )}
 
-            <View style={styles.footer}>
-              <Pressable onPress={handleDelete} style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
-                <Text style={styles.deleteButtonText}>Delete</Text>
-              </Pressable>
-              <Pressable onPress={handleSave} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
-                <Text style={styles.saveButtonText}>Save Details</Text>
-              </Pressable>
+              <Text style={styles.label}>Category</Text>
+              {transaction.isBaseIncome ? (
+                <View style={styles.baseIncomeNote}>
+                  <Text style={styles.baseIncomeNoteText}>
+                    Base Monthly Income category is locked to Income.
+                  </Text>
+                </View>
+              ) : (
+                <View style={styles.categories}>
+                  {activeCategoriesList.map((category) => {
+                    const isSelected = form.category === category.id;
+
+                    return (
+                      <Pressable
+                        key={category.id}
+                        onPress={() => setForm((current) => ({ ...current, category: category.id }))}
+                        style={({ pressed }) => [
+                          styles.categoryChip,
+                          isSelected && styles.categoryChipSelected,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
+                          {category.title}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
             </View>
+          </ScrollView>
+
+          <View style={styles.footer}>
+            <Pressable onPress={handleDelete} style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
+              <Text style={styles.deleteButtonText}>Delete</Text>
+            </Pressable>
+            <Pressable onPress={handleSave} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
+              <Text style={styles.saveButtonText}>Save Details</Text>
+            </Pressable>
           </View>
         </View>
       </View>
@@ -605,7 +612,14 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.md,
+  },
+  formScroll: {
+    flexShrink: 1,
+    width: '100%',
+  },
+  formScrollContent: {
     paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.md,
   },
   label: {
     color: colors.navy,
@@ -664,7 +678,9 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: 'row',
     gap: spacing.md,
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.lg,
   },
   saveButton: {
     flex: 1.5,

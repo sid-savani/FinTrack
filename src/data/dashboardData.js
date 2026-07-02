@@ -418,8 +418,12 @@ export const buildDashboardData = (budgetState) => {
     .filter(t => (t.type === 'income' || t.category === 'income') && !t.isBaseIncome)
     .reduce((sum, t) => sum + t.amountValue, 0);
 
+  const totalStartingBalance = (budgetState.accounts || []).reduce(
+    (sum, acc) => sum + (Number(acc.startingBalance) || 0),
+    0
+  );
   const totalIncome = budgetState.monthlyIncome + totalAdditionalIncome;
-  const remainingBalance = totalIncome - totalExpenses;
+  const remainingBalance = totalStartingBalance + totalIncome - totalExpenses;
 
   // Calculate current cycle statistics
   const currentCycleStart = getCurrentCycleStart(budgetState.incomeSchedule);
@@ -538,7 +542,7 @@ export const buildDashboardData = (budgetState) => {
 
   const accountBalances = {};
   accountsList.forEach((acc) => {
-    accountBalances[acc.id] = 0;
+    accountBalances[acc.id] = Number(acc.startingBalance) || 0;
   });
 
   let processedBaseIncome = false;

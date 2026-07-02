@@ -56,6 +56,10 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Implemented Multiple Accounts support (Bank, Cash, E-Wallet) mapping transaction flow allocations dynamically with transaction `accountId` properties
 - Created an interactive Asset Allocation overlay modal triggered by pressing the "Money Remaining" card on the Dashboard, rendering dynamic colored dots, account percentages, and a proportional horizontal segmented asset distribution bar
 - Integrated horizontal selector chip rows for accounts inside the transaction creation form (FAB) and transaction details editor modals to facilitate clean fund allocation and edits
+- Added custom Account Creation inline form inside the account manager view
+- Designed a custom slide-up Bottom Sheet Modal for editing account details (title, color choice picker)
+- Developed press-and-hold Selection Mode to select multiple accounts for bulk deletion, including transaction re-routing safeguards that migrate histories to remaining active accounts
+- Rendered stylized color-coded uppercase badges (`BANK`, `CASH`, `E-WALLET`) on transaction lists next to category or date labels to track deductions without list clutter
 
 
 ## In Progress

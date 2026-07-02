@@ -343,6 +343,20 @@ export default function TransactionsScreen({
     );
   }, [categories]);
 
+  const accountLabels = useMemo(() => {
+    return accounts.reduce(
+      (labels, account) => ({ ...labels, [account.id]: account.title }),
+      {}
+    );
+  }, [accounts]);
+
+  const accountColors = useMemo(() => {
+    return accounts.reduce(
+      (colorsMap, account) => ({ ...colorsMap, [account.id]: account.color }),
+      {}
+    );
+  }, [accounts]);
+
   const editCategoryOptions = useMemo(
     () => [{ id: 'income', title: 'Income' }, ...categories],
     [categories]
@@ -496,18 +510,23 @@ export default function TransactionsScreen({
       <FlatList
         data={filteredTransactions}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <TransactionItem
-            transaction={item}
-            categoryLabel={categoryLabels[item.category] ?? item.category ?? 'Uncategorized'}
-            showCategory
-            onPress={() => handleTransactionPress(item)}
-            onLongPress={handleTransactionLongPress}
-            onMenuPress={isSelectionMode ? undefined : handleTransactionAction}
-            isSelectionMode={isSelectionMode}
-            isSelected={selectedIds.has(item.id)}
-          />
-        )}
+        renderItem={({ item }) => {
+          const accId = item.accountId || 'bank';
+          return (
+            <TransactionItem
+              transaction={item}
+              categoryLabel={categoryLabels[item.category] ?? item.category ?? 'Uncategorized'}
+              accountLabel={accountLabels[accId] ?? 'Bank'}
+              accountColor={accountColors[accId] ?? '#3B82F6'}
+              showCategory
+              onPress={() => handleTransactionPress(item)}
+              onLongPress={handleTransactionLongPress}
+              onMenuPress={isSelectionMode ? undefined : handleTransactionAction}
+              isSelectionMode={isSelectionMode}
+              isSelected={selectedIds.has(item.id)}
+            />
+          );
+        }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         ListHeaderComponent={

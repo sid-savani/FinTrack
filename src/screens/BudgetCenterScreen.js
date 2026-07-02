@@ -566,7 +566,12 @@ export default function BudgetCenterScreen({
               Configure the label, color, and budget limits for this category.
             </Text>
 
-            <ScrollView contentContainerStyle={styles.formScroll} showsVerticalScrollIndicator={false}>
+            <ScrollView
+              style={styles.formScroll}
+              contentContainerStyle={styles.formScrollContent}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
               <View style={styles.form}>
                 <Text style={styles.label}>Category Name</Text>
                 <TextInput
@@ -659,23 +664,23 @@ export default function BudgetCenterScreen({
                 </View>
 
                 {categoryErrorMessage ? <Text style={styles.errorText}>{categoryErrorMessage}</Text> : null}
-
-                <View style={styles.footer}>
-                  {editingCategoryId ? (
-                    <Pressable onPress={handleDeleteCategoryPress} style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
-                      <Text style={styles.deleteButtonText}>Delete</Text>
-                    </Pressable>
-                  ) : (
-                    <Pressable onPress={() => setIsCategoryModalVisible(false)} style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}>
-                      <Text style={styles.cancelButtonText}>Cancel</Text>
-                    </Pressable>
-                  )}
-                  <Pressable onPress={handleSaveCategory} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
-                    <Text style={styles.saveButtonText}>Save</Text>
-                  </Pressable>
-                </View>
               </View>
             </ScrollView>
+
+            <View style={styles.footer}>
+              {editingCategoryId ? (
+                <Pressable onPress={handleDeleteCategoryPress} style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
+                  <Text style={styles.deleteButtonText}>Delete</Text>
+                </Pressable>
+              ) : (
+                <Pressable onPress={() => setIsCategoryModalVisible(false)} style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}>
+                  <Text style={styles.cancelButtonText}>Cancel</Text>
+                </Pressable>
+              )}
+              <Pressable onPress={handleSaveCategory} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
+                <Text style={styles.saveButtonText}>Save</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </Modal>
@@ -912,7 +917,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   formScroll: {
+    flexShrink: 1,
+    width: '100%',
+  },
+  formScrollContent: {
     paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.md,
   },
   form: {
     gap: spacing.md,
@@ -1047,7 +1057,9 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: 'row',
     gap: spacing.md,
-    marginTop: spacing.lg,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.lg,
   },
   saveButton: {
     flex: 1.5,

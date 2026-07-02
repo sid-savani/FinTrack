@@ -83,4 +83,9 @@ This document tracks all completed features, UI/UX enhancements, optimizations, 
 47. **Segmented Allocation Progress Bar**: Designed a proportional multi-colored segmented horizontal progress bar representing cash asset percentage allocations visually inside the overlay modal.
 48. **Form & Editor Selectors**: Added horizontal selector chip rows inside both the FAB overlay transaction logger and transaction details editor modals to facilitate clean fund allocation.
 49. **Payday Rollover Auto-Depositing**: Integrated payday rollover paycheck and settings starting income creation logic to automatically credit the Bank account by default.
+50. **Inline Account Creation**: Created an inline account creation form inside the manager modal sheet supporting title entry and curated color picked selections.
+51. **Bottom Sheet Account Editor**: Developed a clean bottom sheet modal for editing account details (names, theme colors) without interface clutter.
+52. **Selection Mode Bulk Account Deletion**: Enabled bulk accounts deletion by long-pressing items to select them. Includes validation blocking last remaining account deletion and transaction re-routing to fallback accounts.
+53. **Styled Deduction Badges**: Rendered color-coded tint badges on transaction rows under the title, tracking deductions on category or date lines to avoid title/amount clutter.
+
 
