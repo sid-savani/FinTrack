@@ -157,6 +157,7 @@ Features:
 - Dynamic expense categories
 - Remaining spendable amount
 - Summary cards and details modal
+- Switchable base currency preference (USD / INR) with optional manual exchange rate conversion
 
 Phase 2 - Shopping List (Not Started)
 Features:

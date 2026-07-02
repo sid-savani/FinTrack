@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getCurrencySymbol } from '../data/dashboardData';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -89,7 +90,7 @@ export default function RecurringExpenseModal({
 
     const numericAmount = Number(amount);
     if (isNaN(numericAmount) || numericAmount <= 0) {
-      setError('Please enter a valid amount greater than $0');
+      setError(`Please enter a valid amount greater than ${getCurrencySymbol()}0`);
       return;
     }
 
@@ -202,7 +203,7 @@ export default function RecurringExpenseModal({
 
                 {/* Input: Amount */}
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Amount ($)</Text>
+                  <Text style={styles.label}>Amount ({getCurrencySymbol()})</Text>
                   <TextInput
                     value={amount}
                     onChangeText={(t) => { setAmount(t); setError(''); }}

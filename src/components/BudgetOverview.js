@@ -19,6 +19,8 @@ import {
   formatMoney,
   parseLocalDate,
   getLocalDateString,
+  formatTransactionAmount,
+  getCurrencySymbol,
 } from '../data/dashboardData';
 
 const BudgetOverview = forwardRef(function BudgetOverview({
@@ -429,10 +431,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
 
                               if (isOverspent) {
                                 const overAmount = spentRound - limitRound;
-                                const formattedOverAmount = new Intl.NumberFormat('en-US', {
-                                  style: 'currency',
-                                  currency: 'USD',
-                                }).format(overAmount);
+                                const formattedOverAmount = formatMoney(overAmount);
                                 remainingText = `Over by ${formattedOverAmount}`;
                                 remainingTextColor = '#C2415A';
                                 progressBarColor = colors.red;
@@ -695,7 +694,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                             activeOpacity={0.7}
                             style={styles.inlineAddBtn}
                           >
-                            <Text style={styles.inlineAddBtnText}>+$</Text>
+                            <Text style={styles.inlineAddBtnText}>+{getCurrencySymbol()}</Text>
                           </TouchableOpacity>
                         )}
                       </View>
@@ -746,7 +745,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                       {t.title}
                     </Text>
                     <Text numberOfLines={1} style={styles.transactionAmount}>
-                      {t.amount}
+                      {formatTransactionAmount(t.amountValue, t.category, t.type)}
                     </Text>
                   </View>
                 ))

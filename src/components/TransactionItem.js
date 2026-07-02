@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing } from '../theme/theme';
+import { formatTransactionAmount } from '../data/dashboardData';
 
 export default function TransactionItem({
   transaction,
@@ -14,7 +15,8 @@ export default function TransactionItem({
   isSelectionMode = false,
   isSelected = false,
 }) {
-  const isIncome = transaction.amount.startsWith('+');
+  const isIncome = transaction.type === 'income' || transaction.category === 'income';
+  const displayAmount = formatTransactionAmount(transaction.amountValue, transaction.category, transaction.type);
 
   const content = (
     <>
@@ -46,7 +48,7 @@ export default function TransactionItem({
         <Text style={styles.date}>{transaction.date}</Text>
       </View>
       <View style={styles.rightContainer}>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, isIncome && styles.incomeAmount]}>{transaction.amount}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, isIncome && styles.incomeAmount]}>{displayAmount}</Text>
         {onMenuPress && !isSelectionMode ? (
           <Pressable
             onPress={(e) => {

@@ -5,6 +5,7 @@ import {
   getCurrentDateLabel,
   initialBudgetState,
   parseTransactionAmount,
+  setGlobalCurrency,
 } from './dashboardData';
 
 const STORAGE_KEY = 'fintrack-budget-state-v1';
@@ -80,6 +81,7 @@ const normalizeBudgetState = (storedState) => {
   const incomeSchedule = storedState?.incomeSchedule ?? initialBudgetState.incomeSchedule;
   const lastProcessedPayday = storedState?.lastProcessedPayday ?? getTodayDateString();
   const lastProcessedAutopayDate = storedState?.lastProcessedAutopayDate ?? getTodayDateString();
+  const currency = storedState?.currency ?? initialBudgetState.currency;
 
   let categories = storedState?.categories;
   if (!Array.isArray(categories)) {
@@ -138,6 +140,7 @@ const normalizeBudgetState = (storedState) => {
     transactions: normalizedTransactions,
     goals: normalizedGoals,
     recurringExpenses: normalizedRecurringExpenses,
+    currency,
   };
 };
 
@@ -149,15 +152,19 @@ export const loadBudgetState = async () => {
 
   if (!storedValue) {
     console.log('[FinTrack] loadBudgetState:fallback-default');
+    setGlobalCurrency(initialBudgetState.currency);
     return initialBudgetState;
   }
 
   try {
     const parsedValue = JSON.parse(storedValue);
     console.log('[FinTrack] loadBudgetState:parsed', parsedValue);
-    return normalizeBudgetState(parsedValue);
+    const normalized = normalizeBudgetState(parsedValue);
+    setGlobalCurrency(normalized.currency);
+    return normalized;
   } catch {
     console.log('[FinTrack] loadBudgetState:parse-error-fallback-default');
+    setGlobalCurrency(initialBudgetState.currency);
     return initialBudgetState;
   }
 };

@@ -22,12 +22,13 @@ Income Management
 Remaining Balance Calculation
 Modern Mobile UI
 Bottom Navigation
-
-🚧 In Development
-
 Category Budgets
 Budget Progress Bars
 Spending Alerts
+Base Currency Preference (USD / INR)
+
+🚧 In Development
+
 Monthly Reports
 Analytics Dashboard
 Charts & Insights
@@ -94,7 +95,7 @@ npx expo start
 [x] Expense Tracking
 [x] Local Persistence
 [x] Income Management
-[ ] Category Budgets
+[x] Category Budgets
 [ ] Analytics
 [ ] Notifications
 [ ] Reports

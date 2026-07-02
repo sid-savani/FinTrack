@@ -122,3 +122,15 @@ FinTrack allows you to track your money across custom active financial assets (d
 * **Payday Auto-Depositing**: Regular payday rollover checks and initial income setups deposit funds into the default **Bank** account.
 * **Allocation Modal & Segmented Bar**: Pressing the main "Money Remaining" card on the Dashboard opens an overlay dialog showing your distribution. It calculates the percentage of positive balances and renders a proportional colored progress bar reflecting your financial allocation. If there are more than 4 accounts, it enables a constrained scroll view with a custom green scroll bar.
 
+---
+
+## 8. Base Currency & Exchange Rate Conversions
+
+FinTrack allows you to switch your base currency settings (from **USD** to **INR** or vice-versa) inside preferences.
+
+* **Formatting Utility**: A global formatter utility (`formatCurrency`) automatically detects the current preference and formats values using locale standards (e.g. `en-US` with `$` or `en-IN` with `₹` for lakh/crore grouping).
+* **Optional Balances Update**: Switching base currency prompts the user to enter an optional conversion rate (multiplier). If added, the app multiplies all dynamic values:
+  $$\text{Value}_{\text{new}} = \text{Value}_{\text{old}} \times \text{Rate}$$
+  This scales transaction values, category budgets, monthly income, recurring expenses, account starting balances, and savings targets cleanly.
+* **Skip Option**: Leaving the input blank changes only the currency symbol, leaving all numerical values exactly as they were.
+

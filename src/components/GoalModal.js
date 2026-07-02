@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
-import { getLocalDateString, parseLocalDate } from '../data/dashboardData';
+import { getLocalDateString, parseLocalDate, getCurrencySymbol } from '../data/dashboardData';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -333,7 +333,7 @@ export default function GoalModal({
     }
 
     if (isNaN(target) || target <= 0) {
-      setError('Please enter a valid target amount greater than $0');
+      setError(`Please enter a valid target amount greater than ${getCurrencySymbol()}0`);
       return;
     }
 
@@ -521,7 +521,7 @@ export default function GoalModal({
                         setTargetAmount(val);
                         setError('');
                       }}
-                      placeholder="$0.00"
+                      placeholder={`${getCurrencySymbol()}0.00`}
                       placeholderTextColor={colors.textMuted}
                       keyboardType="decimal-pad"
                       style={styles.input}
@@ -535,7 +535,7 @@ export default function GoalModal({
                         setSavedAmount(val);
                         setError('');
                       }}
-                      placeholder="$0.00"
+                      placeholder={`${getCurrencySymbol()}0.00`}
                       placeholderTextColor={colors.textMuted}
                       keyboardType="decimal-pad"
                       style={styles.input}
@@ -553,7 +553,7 @@ export default function GoalModal({
                           setQuickAddAmount(val);
                           setError('');
                         }}
-                        placeholder="+$0.00"
+                        placeholder={`+${getCurrencySymbol()}0.00`}
                         placeholderTextColor={colors.textMuted}
                         keyboardType="decimal-pad"
                         style={[styles.input, styles.quickSaveInput]}
@@ -617,7 +617,7 @@ export default function GoalModal({
                 <TextInput
                   value={notes}
                   onChangeText={setNotes}
-                  placeholder="e.g. Best price on Amazon is $950"
+                  placeholder={`e.g. Best price on Amazon is ${getCurrencySymbol()}950`}
                   placeholderTextColor={colors.textMuted}
                   multiline
                   numberOfLines={2}
