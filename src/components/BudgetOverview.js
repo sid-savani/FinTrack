@@ -43,11 +43,37 @@ const BudgetOverview = forwardRef(function BudgetOverview({
   const [carouselWidth, setCarouselWidth] = useState(320); // Fallback layout width
   const scrollX = useRef(new Animated.Value(0)).current;
 
+  // Track dynamic heights for carousel pages to adjust height smoothly on swipe
+  const [pageHeights, setPageHeights] = useState([350, 300, 350]); // initial fallback heights
+  const animatedHeight = useRef(new Animated.Value(350)).current;
+
+  const handlePageLayout = (index, height) => {
+    if (height > 0 && height !== pageHeights[index]) {
+      setPageHeights((prev) => {
+        const next = [...prev];
+        next[index] = height;
+        return next;
+      });
+    }
+  };
+
+  useEffect(() => {
+    const currentHeight = pageHeights[activePageIndex];
+    if (currentHeight > 0) {
+      Animated.timing(animatedHeight, {
+        toValue: currentHeight,
+        duration: 220,
+        useNativeDriver: false,
+      }).start();
+    }
+  }, [activePageIndex, pageHeights]);
+
   const scrollViewRef = useRef(null);
   const momentumRef = useRef(false);
 
   useImperativeHandle(ref, () => ({
     scrollToPage(pageIndex) {
+      setActivePageIndex(pageIndex);
       scrollViewRef.current?.scrollTo({ x: pageIndex * carouselWidth, animated: true });
     }
   }));
@@ -224,20 +250,19 @@ const BudgetOverview = forwardRef(function BudgetOverview({
     });
   }
 
-  // Handle Scroll to update active dots
+  // Handle Scroll to update active dots (driven entirely by Animated)
   const handleScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-    {
-      useNativeDriver: false,
-      listener: (event) => {
-        const offset = event.nativeEvent.contentOffset.x;
-        const index = Math.round(offset / carouselWidth);
-        if (index !== activePageIndex && index >= 0 && index < 3) {
-          setActivePageIndex(index);
-        }
-      },
-    }
+    { useNativeDriver: false }
   );
+
+  const handleScrollEnd = (event) => {
+    const offset = event.nativeEvent.contentOffset.x;
+    const index = Math.round(offset / carouselWidth);
+    if (index !== activePageIndex && index >= 0 && index < 3) {
+      setActivePageIndex(index);
+    }
+  };
 
   const onContainerLayout = (event) => {
     const { width } = event.nativeEvent.layout;
@@ -297,15 +322,21 @@ const BudgetOverview = forwardRef(function BudgetOverview({
       <Animated.ScrollView
         ref={scrollViewRef}
         horizontal
-        pagingEnabled
+        pagingEnabled={true}
+        disableIntervalMomentum={true}
         showsHorizontalScrollIndicator={false}
         onScroll={handleScroll}
         scrollEventThrottle={16}
-        snapToInterval={carouselWidth}
-        decelerationRate="fast"
+        onMomentumScrollEnd={handleScrollEnd}
+        onScrollEndDrag={handleScrollEnd}
+        style={{ height: animatedHeight }}
+        contentContainerStyle={{ alignItems: 'flex-start' }}
       >
         {/* PAGE 1: Budget Overview */}
-        <View style={[styles.pageContainer, { width: carouselWidth }]}>
+        <View 
+          onLayout={(e) => handlePageLayout(0, e.nativeEvent.layout.height)}
+          style={[styles.pageContainer, { width: carouselWidth }]}
+        >
           <View style={styles.headerContainer}>
             <View style={styles.headerTitleRow}>
               <Text style={styles.headerTitle}>Budget Overview</Text>
@@ -472,7 +503,10 @@ const BudgetOverview = forwardRef(function BudgetOverview({
         </View>
 
         {/* PAGE 2: Savings Allocation */}
-        <View style={[styles.pageContainer, { width: carouselWidth }]}>
+        <View 
+          onLayout={(e) => handlePageLayout(1, e.nativeEvent.layout.height)}
+          style={[styles.pageContainer, { width: carouselWidth }]}
+        >
           <SectionHeader title="Savings Allocation" />
           <View style={styles.chartPlaceholder}>
             <View style={styles.chartContainer}>
@@ -569,7 +603,10 @@ const BudgetOverview = forwardRef(function BudgetOverview({
         </View>
 
         {/* PAGE 3: Goal Timeline */}
-        <View style={[styles.pageContainer, { width: carouselWidth }]}>
+        <View 
+          onLayout={(e) => handlePageLayout(2, e.nativeEvent.layout.height)}
+          style={[styles.pageContainer, { width: carouselWidth }]}
+        >
           <SectionHeader
             title="Goal Timeline"
             actionLabel="+ Add Goal"
@@ -1372,7 +1409,7 @@ const styles = StyleSheet.create({
   headerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'space-between',
   },
   headerTitle: {
     color: colors.navy,
@@ -1387,8 +1424,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radii.sm,
     paddingVertical: 4,
-    paddingHorizontal: 8,
-    gap: 4,
+    paddingHorizontal: 14,
+    gap: 6,
+    marginRight: 10,
   },
   dropdownBtnText: {
     color: colors.primaryDark,

@@ -16,10 +16,19 @@ export default function AddExpenseModal({
 }) {
   const [shouldRender, setShouldRender] = useState(visible);
   const anim = useRef(new Animated.Value(0)).current;
+  const formRef = useRef(null);
+  const [formState, setFormState] = useState({ isSaveDisabled: true, transactionType: 'expense' });
+
+  const handleFormStateChange = (state) => {
+    if (state.isSaveDisabled !== formState.isSaveDisabled || state.transactionType !== formState.transactionType) {
+      setFormState(state);
+    }
+  };
 
   useEffect(() => {
     if (visible) {
       setShouldRender(true);
+      setFormState({ isSaveDisabled: true, transactionType: 'expense' });
     } else if (shouldRender) {
       Animated.timing(anim, {
         toValue: 0,
@@ -111,13 +120,33 @@ export default function AddExpenseModal({
               showsVerticalScrollIndicator={false}
             >
               <AddExpenseForm
+                ref={formRef}
                 categories={categories}
                 accounts={accounts}
                 onSaveExpense={onSaveExpense}
                 onAddCategory={onAddCategory}
                 autoFocus={true}
+                hideSubmitButton={true}
+                onStateChange={handleFormStateChange}
               />
             </ScrollView>
+
+            <View style={styles.footer}>
+              <Pressable
+                onPress={() => formRef.current?.submit()}
+                disabled={formState.isSaveDisabled}
+                style={({ pressed }) => [
+                  styles.saveButton,
+                  formState.transactionType === 'income' && styles.saveButtonIncome,
+                  formState.isSaveDisabled && styles.saveButtonDisabled,
+                  pressed && !formState.isSaveDisabled && styles.pressed,
+                ]}
+              >
+                <Text style={styles.saveButtonText}>
+                  {formState.transactionType === 'expense' ? 'Save Expense' : 'Save Income'}
+                </Text>
+              </Pressable>
+            </View>
           </Animated.View>
         </KeyboardAvoidingView>
       </View>
@@ -146,7 +175,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radii.lg,
     borderTopRightRadius: radii.lg,
     maxHeight: SCREEN_HEIGHT * 0.9,
-    paddingBottom: spacing.xxl,
   },
   handle: {
     width: 44,
@@ -214,5 +242,32 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.72,
+  },
+  footer: {
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: Platform.OS === 'ios' ? spacing.xl : spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  saveButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+    borderRadius: radii.md,
+    backgroundColor: colors.red,
+  },
+  saveButtonIncome: {
+    backgroundColor: colors.primary,
+  },
+  saveButtonDisabled: {
+    backgroundColor: colors.border,
+    opacity: 0.65,
+  },
+  saveButtonText: {
+    color: colors.surface,
+    fontSize: 15,
+    fontWeight: '900',
   },
 });
