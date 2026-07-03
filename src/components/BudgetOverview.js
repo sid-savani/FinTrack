@@ -43,11 +43,67 @@ const BudgetOverview = forwardRef(function BudgetOverview({
   const [carouselWidth, setCarouselWidth] = useState(320); // Fallback layout width
   const scrollX = useRef(new Animated.Value(0)).current;
 
+  // Track dynamic heights for carousel pages to adjust height smoothly on swipe
+  const [pageHeights, setPageHeights] = useState([350, 300, 350]); // initial fallback heights
+  const animatedHeight = useRef(new Animated.Value(350)).current;
+
+  const handlePageLayout = (index, height) => {
+    if (height > 0 && height !== pageHeights[index]) {
+      setPageHeights((prev) => {
+        const next = [...prev];
+        next[index] = height;
+        return next;
+      });
+    }
+  };
+
+  useEffect(() => {
+    const currentHeight = pageHeights[activePageIndex];
+    if (currentHeight > 0) {
+      Animated.timing(animatedHeight, {
+        toValue: currentHeight,
+        duration: 220,
+        useNativeDriver: false,
+      }).start();
+    }
+  }, [activePageIndex, pageHeights]);
+
   const scrollViewRef = useRef(null);
   const momentumRef = useRef(false);
 
+  const scrollbarOpacity = useRef(new Animated.Value(0)).current;
+  const fadeOutTimeout = useRef(null);
+
+  const showScrollbar = () => {
+    if (fadeOutTimeout.current) {
+      clearTimeout(fadeOutTimeout.current);
+    }
+    Animated.timing(scrollbarOpacity, {
+      toValue: 1,
+      duration: 150,
+      useNativeDriver: true,
+    }).start();
+
+    fadeOutTimeout.current = setTimeout(() => {
+      Animated.timing(scrollbarOpacity, {
+        toValue: 0,
+        duration: 400,
+        useNativeDriver: true,
+      }).start();
+    }, 800);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (fadeOutTimeout.current) {
+        clearTimeout(fadeOutTimeout.current);
+      }
+    };
+  }, []);
+
   useImperativeHandle(ref, () => ({
     scrollToPage(pageIndex) {
+      setActivePageIndex(pageIndex);
       scrollViewRef.current?.scrollTo({ x: pageIndex * carouselWidth, animated: true });
     }
   }));
@@ -224,20 +280,19 @@ const BudgetOverview = forwardRef(function BudgetOverview({
     });
   }
 
-  // Handle Scroll to update active dots
+  // Handle Scroll to update active dots (driven entirely by Animated)
   const handleScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-    {
-      useNativeDriver: false,
-      listener: (event) => {
-        const offset = event.nativeEvent.contentOffset.x;
-        const index = Math.round(offset / carouselWidth);
-        if (index !== activePageIndex && index >= 0 && index < 3) {
-          setActivePageIndex(index);
-        }
-      },
-    }
+    { useNativeDriver: false }
   );
+
+  const handleScrollEnd = (event) => {
+    const offset = event.nativeEvent.contentOffset.x;
+    const index = Math.round(offset / carouselWidth);
+    if (index !== activePageIndex && index >= 0 && index < 3) {
+      setActivePageIndex(index);
+    }
+  };
 
   const onContainerLayout = (event) => {
     const { width } = event.nativeEvent.layout;
@@ -297,15 +352,21 @@ const BudgetOverview = forwardRef(function BudgetOverview({
       <Animated.ScrollView
         ref={scrollViewRef}
         horizontal
-        pagingEnabled
+        pagingEnabled={true}
+        disableIntervalMomentum={true}
         showsHorizontalScrollIndicator={false}
         onScroll={handleScroll}
         scrollEventThrottle={16}
-        snapToInterval={carouselWidth}
-        decelerationRate="fast"
+        onMomentumScrollEnd={handleScrollEnd}
+        onScrollEndDrag={handleScrollEnd}
+        style={{ height: animatedHeight }}
+        contentContainerStyle={{ alignItems: 'flex-start' }}
       >
         {/* PAGE 1: Budget Overview */}
-        <View style={[styles.pageContainer, { width: carouselWidth }]}>
+        <View 
+          onLayout={(e) => handlePageLayout(0, e.nativeEvent.layout.height)}
+          style={[styles.pageContainer, { width: carouselWidth }]}
+        >
           <View style={styles.headerContainer}>
             <View style={styles.headerTitleRow}>
               <Text style={styles.headerTitle}>Budget Overview</Text>
@@ -333,17 +394,18 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                 <View style={styles.categoriesBoxInner}>
                   {(() => {
                     const hasScroll = categorySummaries.length > 4;
+                    const scrollbarHeight = Math.max(0, categoriesVisibleHeight - 32);
                     const kbHeight = hasScroll
-                      ? Math.max(30, (categoriesVisibleHeight / categoriesContentHeight) * categoriesVisibleHeight)
+                      ? Math.max(30, (scrollbarHeight / categoriesContentHeight) * scrollbarHeight)
                       : 0;
                     const kbOffset = hasScroll
-                      ? (categoriesScrollY / Math.max(1, categoriesContentHeight - categoriesVisibleHeight)) * (categoriesVisibleHeight - kbHeight)
+                      ? (categoriesScrollY / Math.max(1, categoriesContentHeight - categoriesVisibleHeight)) * (scrollbarHeight - kbHeight)
                       : 0;
 
                     return (
-                      <View style={{ flexDirection: 'row', width: '100%', alignItems: 'center' }}>
+                      <View style={{ position: 'relative', width: '100%' }}>
                         <ScrollView
-                          style={hasScroll ? { flex: 1, maxHeight: 370 } : null}
+                          style={hasScroll ? { maxHeight: 370 } : null}
                           showsVerticalScrollIndicator={false}
                           scrollEventThrottle={16}
                           nestedScrollEnabled={true}
@@ -363,7 +425,10 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                             momentumRef.current = false;
                             onScrollActiveChange && onScrollActiveChange(true);
                           } : null}
-                          onScroll={hasScroll ? (e) => setCategoriesScrollY(e.nativeEvent.contentOffset.y) : null}
+                          onScroll={hasScroll ? (e) => {
+                            setCategoriesScrollY(e.nativeEvent.contentOffset.y);
+                            showScrollbar();
+                          } : null}
                           onContentSizeChange={hasScroll ? (w, h) => setCategoriesContentHeight(h) : null}
                           onLayout={hasScroll ? (e) => setCategoriesVisibleHeight(e.nativeEvent.layout.height) : null}
                         >
@@ -414,7 +479,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                               const isLast = index === categorySummaries.length - 1;
 
                               return (
-                                <View key={category.id} style={[styles.categoryRow, rowStyle, !isLast && styles.categoryRowBorder]}>
+                                <View key={category.id} style={[styles.categoryRow, rowStyle, !isLast && styles.categoryRowBorder, hasScroll && styles.categoryRowWithScroll]}>
                                   <View style={styles.categoryHeader}>
                                     <View style={styles.categoryTitleContainer}>
                                       <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
@@ -451,7 +516,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                           </View>
                         </ScrollView>
                         {hasScroll && (
-                          <View style={styles.customScrollbarTrack}>
+                          <Animated.View style={[styles.customScrollbarTrack, { height: scrollbarHeight, top: 16, opacity: scrollbarOpacity }]}>
                             <View style={[
                               styles.customScrollbarKnob,
                               {
@@ -459,7 +524,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                                 transform: [{ translateY: kbOffset }],
                               }
                             ]} />
-                          </View>
+                          </Animated.View>
                         )}
                       </View>
                     );
@@ -472,7 +537,10 @@ const BudgetOverview = forwardRef(function BudgetOverview({
         </View>
 
         {/* PAGE 2: Savings Allocation */}
-        <View style={[styles.pageContainer, { width: carouselWidth }]}>
+        <View 
+          onLayout={(e) => handlePageLayout(1, e.nativeEvent.layout.height)}
+          style={[styles.pageContainer, { width: carouselWidth }]}
+        >
           <SectionHeader title="Savings Allocation" />
           <View style={styles.chartPlaceholder}>
             <View style={styles.chartContainer}>
@@ -569,7 +637,10 @@ const BudgetOverview = forwardRef(function BudgetOverview({
         </View>
 
         {/* PAGE 3: Goal Timeline */}
-        <View style={[styles.pageContainer, { width: carouselWidth }]}>
+        <View 
+          onLayout={(e) => handlePageLayout(2, e.nativeEvent.layout.height)}
+          style={[styles.pageContainer, { width: carouselWidth }]}
+        >
           <SectionHeader
             title="Goal Timeline"
             actionLabel="+ Add Goal"
@@ -917,6 +988,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
+  categoryRowWithScroll: {
+    paddingRight: 28,
+  },
   rowWarning: {
     backgroundColor: '#FFFBEB',
   },
@@ -927,19 +1001,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF2F2',
   },
   customScrollbarTrack: {
-    width: 6,
-    height: 370,
+    width: 4,
     backgroundColor: '#E8F5E9',
-    borderRadius: 3,
-    marginLeft: 8,
-    marginRight: 8,
-    position: 'relative',
+    borderRadius: 2,
+    position: 'absolute',
+    right: 8,
+    top: 0,
     overflow: 'hidden',
   },
   customScrollbarKnob: {
-    width: 6,
+    width: 4,
     backgroundColor: colors.primary,
-    borderRadius: 3,
+    borderRadius: 2,
     position: 'absolute',
     top: 0,
     left: 0,
@@ -1372,7 +1445,7 @@ const styles = StyleSheet.create({
   headerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'space-between',
   },
   headerTitle: {
     color: colors.navy,
@@ -1387,8 +1460,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radii.sm,
     paddingVertical: 4,
-    paddingHorizontal: 8,
-    gap: 4,
+    paddingHorizontal: 14,
+    gap: 6,
+    marginRight: 10,
   },
   dropdownBtnText: {
     color: colors.primaryDark,

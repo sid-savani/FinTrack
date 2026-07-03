@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
@@ -45,13 +45,15 @@ const extendedColorPalette = [
   '#FFEFD5', '#CCFBF1', '#FDF2F8', '#CFFAFE', '#E0E7FF'
 ];
 
-export default function AddExpenseForm({
+const AddExpenseForm = forwardRef(function AddExpenseForm({
   categories = [],
   accounts = [],
   onSaveExpense,
   autoFocus = false,
   onAddCategory,
-}) {
+  onStateChange,
+  hideSubmitButton = false,
+}, ref) {
   const activeAccounts = accounts.length > 0 ? accounts : [
     { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
     { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
@@ -385,6 +387,19 @@ export default function AddExpenseForm({
 
   const isSaveDisabled = transactionType === 'expense' && categories.length === 0;
 
+  useImperativeHandle(ref, () => ({
+    submit() {
+      handleSubmit();
+    }
+  }));
+
+  useEffect(() => {
+    onStateChange && onStateChange({
+      isSaveDisabled,
+      transactionType,
+    });
+  }, [isSaveDisabled, transactionType, onStateChange]);
+
   return (
     <View style={styles.card}>
       {/* Toggle Type */}
@@ -621,20 +636,22 @@ export default function AddExpenseForm({
         </View>
       )}
 
-      <Pressable
-        onPress={handleSubmit}
-        disabled={isSaveDisabled}
-        style={({ pressed }) => [
-          styles.saveButton,
-          transactionType === 'income' && styles.saveButtonIncome,
-          isSaveDisabled && styles.saveButtonDisabled,
-          pressed && !isSaveDisabled && styles.pressed,
-        ]}
-      >
-        <Text style={styles.saveButtonText}>
-          {transactionType === 'expense' ? 'Save Expense' : 'Save Income'}
-        </Text>
-      </Pressable>
+      {!hideSubmitButton && (
+        <Pressable
+          onPress={handleSubmit}
+          disabled={isSaveDisabled}
+          style={({ pressed }) => [
+            styles.saveButton,
+            transactionType === 'income' && styles.saveButtonIncome,
+            isSaveDisabled && styles.saveButtonDisabled,
+            pressed && !isSaveDisabled && styles.pressed,
+          ]}
+        >
+          <Text style={styles.saveButtonText}>
+            {transactionType === 'expense' ? 'Save Expense' : 'Save Income'}
+          </Text>
+        </Pressable>
+      )}
 
       {/* More Categories Modal */}
       <Modal
@@ -956,7 +973,7 @@ export default function AddExpenseForm({
       </Modal>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {
@@ -1479,3 +1496,5 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
 });
+
+export default AddExpenseForm;

@@ -48,7 +48,7 @@ export default function TransactionItem({
         <Text style={styles.date}>{transaction.date}</Text>
       </View>
       <View style={styles.rightContainer}>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, isIncome && styles.incomeAmount]}>{displayAmount}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.amount, isIncome ? styles.incomeAmount : styles.expenseAmount]}>{displayAmount}</Text>
         {onMenuPress && !isSelectionMode ? (
           <Pressable
             onPress={(e) => {
@@ -137,6 +137,9 @@ const styles = StyleSheet.create({
   },
   incomeAmount: {
     color: colors.primaryDark,
+  },
+  expenseAmount: {
+    color: colors.red,
   },
   rightContainer: {
     flexDirection: 'row',
