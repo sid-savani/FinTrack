@@ -1253,18 +1253,23 @@ export default function App() {
     return true;
   };
 
-  const handleDeleteRecurringExpense = (expenseId) => {
-    setBudgetState((currentState) => {
-      const targetExpense = (currentState.recurringExpenses || []).find((item) => item.id === expenseId);
-      let nextTransactions = currentState.transactions;
+  const handleDeleteRecurringExpense = (expenseIdOrIds) => {
+    const idsToDelete = Array.isArray(expenseIdOrIds) ? expenseIdOrIds : [expenseIdOrIds];
 
-      if (targetExpense?.lastTransactionId) {
+    setBudgetState((currentState) => {
+      const expensesToDelete = (currentState.recurringExpenses || []).filter((item) => idsToDelete.includes(item.id));
+      const transactionIdsToRemove = expensesToDelete
+        .map((exp) => exp.lastTransactionId)
+        .filter(Boolean);
+
+      let nextTransactions = currentState.transactions;
+      if (transactionIdsToRemove.length > 0) {
         nextTransactions = currentState.transactions.filter(
-          (t) => t.id !== targetExpense.lastTransactionId
+          (t) => !transactionIdsToRemove.includes(t.id)
         );
       }
 
-      const nextExpenses = (currentState.recurringExpenses || []).filter((item) => item.id !== expenseId);
+      const nextExpenses = (currentState.recurringExpenses || []).filter((item) => !idsToDelete.includes(item.id));
       return {
         ...currentState,
         recurringExpenses: nextExpenses,
@@ -1273,9 +1278,10 @@ export default function App() {
       };
     });
 
+    const deletedCount = idsToDelete.length;
     setToast({
       visible: true,
-      message: 'Recurring expense deleted',
+      message: deletedCount === 1 ? 'Recurring expense deleted' : `${deletedCount} recurring expenses deleted`,
     });
 
     return true;
