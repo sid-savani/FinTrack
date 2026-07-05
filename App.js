@@ -354,11 +354,22 @@ export default function App() {
   const [modalVisible, setModalVisible] = useState(false);
   const [toast, setToast] = useState({ visible: false, message: '' });
   const [clockError, setClockError] = useState(null);
+  const [recurringModalVisible, setRecurringModalVisible] = useState(false);
+  const [editingRecurringExpense, setEditingRecurringExpense] = useState(null);
   const latestBudgetStateRef = useRef(initialBudgetState);
   const dashboardData = useMemo(() => buildDashboardData(budgetState), [budgetState]);
   const ActiveScreen = screens[activeScreen].component;
 
   latestBudgetStateRef.current = budgetState;
+
+  const handleFabPress = () => {
+    if (activeScreen === 'recurringExpenses') {
+      setEditingRecurringExpense(null);
+      setRecurringModalVisible(true);
+    } else {
+      setModalVisible(true);
+    }
+  };
 
   const checkClockValidity = async (currentState) => {
     if (currentState?.allowTimeTravel) {
@@ -1408,6 +1419,10 @@ export default function App() {
                 onToggleRecurringPaid={handleToggleRecurringPaid}
                 onOpenProfile={() => setActiveScreen('profile')}
                 onOpenSettings={() => setActiveScreen('settings')}
+                modalVisible={recurringModalVisible}
+                setModalVisible={setRecurringModalVisible}
+                editingExpense={editingRecurringExpense}
+                setEditingExpense={setEditingRecurringExpense}
               />
             ) : activeScreen === 'manageAccounts' ? (
               <ManageAccountsScreen
@@ -1465,8 +1480,8 @@ export default function App() {
                 onTabPress={setActiveScreen}
               />
             </View>
-            {['dashboard', 'budgets', 'recurringExpenses', 'transactions'].includes(activeScreen) && !modalVisible && (
-              <FloatingActionButton onPress={() => setModalVisible(true)} />
+            {['dashboard', 'budgets', 'recurringExpenses', 'transactions'].includes(activeScreen) && !modalVisible && !recurringModalVisible && (
+              <FloatingActionButton onPress={handleFabPress} />
             )}
             <AddExpenseModal
               visible={modalVisible}

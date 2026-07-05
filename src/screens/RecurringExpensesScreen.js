@@ -26,9 +26,11 @@ export default function RecurringExpensesScreen({
   onToggleRecurringPaid,
   onOpenProfile,
   onOpenSettings,
+  modalVisible,
+  setModalVisible,
+  editingExpense,
+  setEditingExpense,
 }) {
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editingExpense, setEditingExpense] = useState(null);
 
   // Selection mode states
   const [isSelectionMode, setIsSelectionMode] = useState(false);

@@ -374,25 +374,25 @@ export default function RecurringExpenseModal({
                   </View>
                 </View>
 
-                {/* Save and Cancel Buttons */}
-                <View style={styles.actions}>
-                  <TouchableOpacity
-                    onPress={onClose}
-                    style={[styles.btn, styles.cancelBtn]}
-                  >
-                    <Text style={styles.cancelBtnText}>Cancel</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={handleSave}
-                    style={[styles.btn, styles.saveBtn]}
-                  >
-                    <Text style={styles.saveBtnText}>
-                      {expense ? 'Save Changes' : 'Add Expense'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
               </ScrollView>
+
+              {/* Save and Cancel Buttons */}
+              <View style={styles.actions}>
+                <TouchableOpacity
+                  onPress={onClose}
+                  style={[styles.btn, styles.cancelBtn]}
+                >
+                  <Text style={styles.cancelBtnText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={handleSave}
+                  style={[styles.btn, styles.saveBtn]}
+                >
+                  <Text style={styles.saveBtnText}>
+                    {expense ? 'Save Changes' : 'Add Expense'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </Animated.View>
           </KeyboardAvoidingView>
         </View>
@@ -465,11 +465,12 @@ const styles = StyleSheet.create({
   },
   form: {
     width: '100%',
+    flexShrink: 1,
   },
   formContent: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
+    paddingBottom: spacing.md,
     gap: spacing.lg,
   },
   errorBanner: {
@@ -563,6 +564,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
     marginTop: spacing.md,
+    paddingHorizontal: spacing.xl,
   },
   btn: {
     flex: 1,

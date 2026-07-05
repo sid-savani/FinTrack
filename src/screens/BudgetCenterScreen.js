@@ -440,7 +440,12 @@ export default function BudgetCenterScreen({
             <Text style={styles.modalTitle}>Edit Income & Schedule</Text>
             <Text style={styles.modalSubtitle}>Configure amount and paycheck recurrence frequency.</Text>
 
-            <ScrollView contentContainerStyle={styles.formScroll} showsVerticalScrollIndicator={false}>
+            <ScrollView
+              style={styles.formScroll}
+              contentContainerStyle={styles.formScrollContent}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
               <View style={styles.form}>
                 <Text style={styles.label}>Base Starting Income</Text>
                 <TextInput
@@ -538,17 +543,17 @@ export default function BudgetCenterScreen({
                 )}
 
                 {incomeErrorMessage ? <Text style={styles.errorText}>{incomeErrorMessage}</Text> : null}
-
-                <View style={styles.footer}>
-                  <Pressable onPress={closeIncomeEditor} style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}>
-                    <Text style={styles.cancelButtonText}>Cancel</Text>
-                  </Pressable>
-                  <Pressable onPress={handleSaveIncome} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
-                    <Text style={styles.saveButtonText}>Save</Text>
-                  </Pressable>
-                </View>
               </View>
             </ScrollView>
+
+            <View style={styles.footer}>
+              <Pressable onPress={closeIncomeEditor} style={({ pressed }) => [styles.cancelButton, pressed && styles.pressed]}>
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </Pressable>
+              <Pressable onPress={handleSaveIncome} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed]}>
+                <Text style={styles.saveButtonText}>Save</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </Modal>
