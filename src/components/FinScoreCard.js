@@ -4,11 +4,10 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { getScoreDetails } from '../data/finScoreService';
 
-export default function FinScoreCard({ finScoreData, previousCycleScore, onPress }) {
+export default function FinScoreCard({ finScoreData, previousCycleScore, insights = [], onPress }) {
   const { score, isEmpty, status } = finScoreData || {};
 
   const scoreColor = getScoreDetails(score).color;
-  const scoreBg = getScoreDetails(score).bg;
 
   // Animation for the score
   const scoreAnim = useRef(new Animated.Value(0)).current;
@@ -33,18 +32,45 @@ export default function FinScoreCard({ finScoreData, previousCycleScore, onPress
     }
   }, [score]);
 
-  // Calculate trend text
-  let trendText = null;
-  if (!isEmpty && score !== null && previousCycleScore !== null && previousCycleScore !== undefined) {
-    const diff = score - previousCycleScore;
-    if (diff > 0) {
-      trendText = `↑ +${diff} since last cycle`;
-    } else if (diff < 0) {
-      trendText = `↓ ${diff} since last cycle`;
-    } else {
-      trendText = 'No change since last cycle';
+  // Next Milestone calculations
+  let nextMilestone = 100;
+  if (score >= 90) nextMilestone = 100;
+  else if (score >= 75) nextMilestone = 90;
+  else if (score >= 60) nextMilestone = 75;
+  else if (score >= 40) nextMilestone = 60;
+  else nextMilestone = 40;
+
+  const pointsNeeded = nextMilestone - score;
+
+  // Get top recommendation for coach advice
+  const topInsight = insights && insights.length > 0 ? insights[0] : null;
+
+  const getCoachText = () => {
+    if (isEmpty) return 'Add transaction';
+    if (!topInsight) return "You're doing great! Keep it up.";
+
+    const milestoneStr = pointsNeeded > 0 ? ` to reach ${nextMilestone}` : '';
+
+    if (topInsight.id.startsWith('bill-due')) {
+      return `Pay your recurring bill${milestoneStr}.`;
     }
-  }
+    if (topInsight.id.startsWith('category-overspent')) {
+      return `Reduce spending to recover your budget${milestoneStr}.`;
+    }
+    if (topInsight.id.startsWith('goal-behind')) {
+      return `${topInsight.title}${milestoneStr}.`;
+    }
+    if (topInsight.id === 'safe-spend-negative') {
+      return `Stay within category budgets${milestoneStr}.`;
+    }
+    if (topInsight.id.startsWith('category-warning-80')) {
+      return `Watch your budgets${milestoneStr}.`;
+    }
+    if (topInsight.id === 'safe-spend-daily') {
+      return `Stay within your daily safe spending limit.`;
+    }
+    return topInsight.description;
+  };
 
   return (
     <Pressable
@@ -54,39 +80,48 @@ export default function FinScoreCard({ finScoreData, previousCycleScore, onPress
         pressed && styles.pressedCard,
       ]}
     >
-      <View style={styles.leftContainer}>
+      {/* Row 1: Header */}
+      <View style={styles.row}>
         <View style={styles.healthHeader}>
           <View style={[styles.statusDot, { backgroundColor: isEmpty ? colors.textMuted : scoreColor }]} />
           <Text style={styles.healthLabel}>Financial Health</Text>
         </View>
-        
-        {isEmpty ? (
+        <Text style={[styles.statusText, { color: isEmpty ? colors.textMuted : scoreColor }]}>
+          {isEmpty ? 'New' : status}
+        </Text>
+      </View>
+
+      {/* Row 2: Score & Milestones */}
+      {isEmpty ? (
+        <View style={styles.emptyContainer}>
           <Text style={styles.emptyTitle}>Let's get started!</Text>
-        ) : (
-          <View style={styles.scoreRow}>
+          <Text style={styles.emptySubtitle}>Log your first transaction to unlock coaching.</Text>
+        </View>
+      ) : (
+        <View style={styles.scoreRow}>
+          <View style={styles.scoreContainer}>
             <Text style={styles.scoreTitle}>FinScore</Text>
             <Text style={styles.scoreValue}>
               {displayScore}
               <Text style={styles.scoreMax}> / 100</Text>
             </Text>
           </View>
-        )}
-      </View>
+          {score < 100 && (
+            <View style={styles.milestoneContainer}>
+              <Text style={styles.milestoneLabel}>Next Milestone: {nextMilestone}</Text>
+              <Text style={styles.milestoneNeeded}>Need +{pointsNeeded} pt{pointsNeeded === 1 ? '' : 's'}</Text>
+            </View>
+          )}
+        </View>
+      )}
 
-      <View style={styles.rightContainer}>
-        {isEmpty ? (
-          <>
-            <Text style={[styles.statusText, { color: colors.textMuted }]}>New</Text>
-            <Text style={styles.emptySubtitle}>Add transaction</Text>
-          </>
-        ) : (
-          <>
-            <Text style={[styles.statusText, { color: scoreColor }]}>{status}</Text>
-            {trendText ? (
-              <Text style={styles.trendText} numberOfLines={1}>{trendText}</Text>
-            ) : null}
-          </>
-        )}
+      {/* Row 3: Actionable Helper Advice */}
+      <View style={styles.coachDivider} />
+      <View style={styles.coachContainer}>
+        <Text style={styles.coachIcon}>💡</Text>
+        <Text style={styles.coachText} numberOfLines={2}>
+          {getCoachText()}
+        </Text>
       </View>
     </Pressable>
   );
@@ -101,25 +136,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     ...shadows.card,
-    height: 80,
+    gap: spacing.sm,
+  },
+  pressedCard: {
+    opacity: 0.94,
+    transform: [{ scale: 0.99 }],
+  },
+  row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  pressedCard: {
-    opacity: 0.92,
-    transform: [{ scale: 0.985 }],
-  },
-  leftContainer: {
-    flex: 1.2,
-    justifyContent: 'center',
-    gap: 4,
-  },
-  rightContainer: {
-    flex: 1,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    gap: 2,
   },
   healthHeader: {
     flexDirection: 'row',
@@ -137,7 +163,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 14,
   },
+  statusText: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
   scoreRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  scoreContainer: {
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: spacing.xs,
@@ -149,7 +184,7 @@ const styles = StyleSheet.create({
   },
   scoreValue: {
     color: colors.navy,
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '900',
   },
   scoreMax: {
@@ -157,14 +192,23 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  statusText: {
-    fontSize: 16,
-    fontWeight: '900',
+  milestoneContainer: {
+    alignItems: 'flex-end',
+    gap: 1,
   },
-  trendText: {
+  milestoneLabel: {
+    color: colors.navy,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  milestoneNeeded: {
     color: colors.textMuted,
     fontSize: 10,
     fontWeight: '700',
+  },
+  emptyContainer: {
+    paddingVertical: 4,
+    gap: 2,
   },
   emptyTitle: {
     color: colors.navy,
@@ -173,8 +217,27 @@ const styles = StyleSheet.create({
   },
   emptySubtitle: {
     color: colors.textMuted,
-    fontSize: 10,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  coachDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: 2,
+  },
+  coachContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  coachIcon: {
+    fontSize: 15,
+  },
+  coachText: {
+    flex: 1,
+    color: colors.navy,
+    fontSize: 12,
     fontWeight: '700',
-    textAlign: 'right',
+    lineHeight: 16,
   },
 });

@@ -14,11 +14,20 @@ import {
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { getScoreDetails } from '../data/finScoreService';
+import { formatMoney } from '../data/dashboardData';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
-export default function FinScoreDetailsModal({ visible, onClose, finScoreData }) {
-  const { score, isEmpty, status, breakdown = [], recommendations = [] } = finScoreData || {};
+export default function FinScoreDetailsModal({
+  visible,
+  onClose,
+  finScoreData,
+  insights = [],
+  onToggleRecurringPaid,
+  onNavigateToTab,
+  onPressQuickSave,
+}) {
+  const { score, isEmpty, status, breakdown = [] } = finScoreData || {};
 
   const [shouldRender, setShouldRender] = useState(visible);
   const anim = useRef(new Animated.Value(0)).current;
@@ -63,6 +72,25 @@ export default function FinScoreDetailsModal({ visible, onClose, finScoreData })
   });
 
   const scoreDetails = getScoreDetails(score);
+
+  const handleCtaPress = (insight) => {
+    if (!insight.ctaAction) return;
+    const { type } = insight.ctaAction;
+    
+    // Close modal first
+    onClose();
+
+    // Trigger action after minor delay for transition smoothness
+    setTimeout(() => {
+      if (type === 'QUICK_SAVE' && onPressQuickSave) {
+        onPressQuickSave(insight.ctaAction.goal);
+      } else if (type === 'PAY_BILL' && onToggleRecurringPaid) {
+        onToggleRecurringPaid(insight.ctaAction.billId);
+      } else if (type === 'NAVIGATE' && onNavigateToTab) {
+        onNavigateToTab(insight.ctaAction.target);
+      }
+    }, 150);
+  };
 
   return (
     <Modal
@@ -161,14 +189,64 @@ export default function FinScoreDetailsModal({ visible, onClose, finScoreData })
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>How to Improve</Text>
               <View style={styles.recommendationsList}>
-                {recommendations.map((rec, index) => (
-                  <View key={index} style={styles.recItem}>
-                    <View style={styles.recIconContainer}>
-                      <Text style={styles.recIcon}>💡</Text>
+                {insights.map((insight) => {
+                  let cardStyle = styles.recCardLow;
+                  let badgeStyle = styles.badgeLow;
+                  let badgeText = '💰 LOW';
+
+                  if (insight.priority === 'HIGH') {
+                    cardStyle = styles.recCardHigh;
+                    badgeStyle = styles.badgeHigh;
+                    badgeText = '🔥 HIGH PRIORITY';
+                  } else if (insight.priority === 'MEDIUM') {
+                    cardStyle = styles.recCardMedium;
+                    badgeStyle = styles.badgeMedium;
+                    badgeText = '⚠️ MEDIUM';
+                  } else {
+                    if (insight.icon === '🏁') badgeText = '🏁 LOW';
+                    else if (insight.icon === '📊') badgeText = '📊 LOW';
+                    else if (insight.icon === '📈') badgeText = '📈 LOW';
+                    else if (insight.icon === '🎉') badgeText = '🎉 MOTIVATIONAL';
+                  }
+
+                  return (
+                    <View key={insight.id} style={[styles.recCard, cardStyle]}>
+                      {/* Priority Tag */}
+                      <View style={styles.cardHeaderRow}>
+                        <View style={[styles.priorityBadge, badgeStyle]}>
+                          <Text style={styles.priorityBadgeText}>{badgeText}</Text>
+                        </View>
+                        {insight.estimatedScoreGain > 0 && (
+                          <View style={styles.scoreImpactBadge}>
+                            <Text style={styles.scoreImpactText}>
+                              +{insight.estimatedScoreGain} FinScore
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+
+                      {/* Content Row */}
+                      <View style={styles.cardBody}>
+                        <Text style={styles.cardIcon}>{insight.icon}</Text>
+                        <View style={styles.cardTexts}>
+                          <Text style={styles.cardTitle}>{insight.title}</Text>
+                          <Text style={styles.cardDescription}>{insight.description}</Text>
+                        </View>
+                      </View>
+
+                      {/* CTA Action button */}
+                      {insight.cta && (
+                        <TouchableOpacity
+                          activeOpacity={0.8}
+                          onPress={() => handleCtaPress(insight)}
+                          style={styles.cardCtaButton}
+                        >
+                          <Text style={styles.cardCtaText}>{insight.cta}</Text>
+                        </TouchableOpacity>
+                      )}
                     </View>
-                    <Text style={styles.recText}>{rec}</Text>
-                  </View>
-                ))}
+                  );
+                })}
               </View>
             </View>
           </ScrollView>
@@ -315,35 +393,100 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   recommendationsList: {
-    gap: spacing.sm,
-  },
-  recItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FAFDFB',
-    borderWidth: 1,
-    borderColor: '#CBEADF',
-    borderRadius: radii.md,
-    padding: spacing.md,
     gap: spacing.md,
   },
-  recIconContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: colors.successSoft,
+  recCard: {
+    borderWidth: 1,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    ...shadows.card,
+  },
+  recCardHigh: {
+    borderColor: '#FFD1D8',
+    backgroundColor: '#FFF5F6',
+  },
+  recCardMedium: {
+    borderColor: '#FFE8B6',
+    backgroundColor: '#FFFDF5',
+  },
+  recCardLow: {
+    borderColor: '#CBEADF',
+    backgroundColor: '#FAFDFB',
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  recIcon: {
-    fontSize: 16,
+  priorityBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
   },
-  recText: {
+  badgeHigh: {
+    backgroundColor: '#FEE2E2',
+  },
+  badgeMedium: {
+    backgroundColor: '#FEF3C7',
+  },
+  badgeLow: {
+    backgroundColor: '#D1FAE5',
+  },
+  priorityBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: colors.navy,
+    letterSpacing: 0.3,
+  },
+  scoreImpactBadge: {
+    backgroundColor: '#E6F4F1',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  scoreImpactText: {
+    color: '#0F766E',
+    fontSize: 9,
+    fontWeight: '800',
+  },
+  cardBody: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    alignItems: 'flex-start',
+  },
+  cardIcon: {
+    fontSize: 24,
+    marginTop: 2,
+  },
+  cardTexts: {
     flex: 1,
-    fontSize: 13,
+    gap: 2,
+  },
+  cardTitle: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: colors.navy,
+  },
+  cardDescription: {
+    fontSize: 12,
     fontWeight: '700',
-    color: colors.text,
-    lineHeight: 18,
+    color: colors.textMuted,
+    lineHeight: 16,
+  },
+  cardCtaButton: {
+    alignSelf: 'flex-end',
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.sm,
+    marginTop: 2,
+  },
+  cardCtaText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
   },
   actionBtn: {
     backgroundColor: colors.primary,

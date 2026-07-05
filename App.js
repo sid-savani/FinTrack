@@ -24,6 +24,7 @@ import {
 } from './src/data/dashboardData';
 import { loadBudgetState, saveBudgetState } from './src/data/budgetStorage';
 import { calculateFinScore, calculatePreviousCycleScore } from './src/data/finScoreService';
+import { generateInsights } from './src/data/insightEngine';
 import DashboardScreen from './src/screens/DashboardScreen';
 import ManageAccountsScreen from './src/screens/ManageAccountsScreen';
 import BudgetCenterScreen from './src/screens/BudgetCenterScreen';
@@ -357,10 +358,12 @@ export default function App() {
   const [clockError, setClockError] = useState(null);
   const [recurringModalVisible, setRecurringModalVisible] = useState(false);
   const [editingRecurringExpense, setEditingRecurringExpense] = useState(null);
+  const [lastFocusIndex, setLastFocusIndex] = useState(0);
   const latestBudgetStateRef = useRef(initialBudgetState);
   const dashboardData = useMemo(() => buildDashboardData(budgetState), [budgetState]);
   const finScoreData = useMemo(() => calculateFinScore(budgetState), [budgetState]);
   const previousCycleScore = useMemo(() => calculatePreviousCycleScore(budgetState), [budgetState]);
+  const insights = useMemo(() => generateInsights(budgetState), [budgetState]);
   const ActiveScreen = screens[activeScreen].component;
 
   latestBudgetStateRef.current = budgetState;
@@ -1145,9 +1148,9 @@ export default function App() {
 
       const nextGoals = (currentState.goals || []).map((g) => {
         if (g.id === goalId) {
-          const finalSaved = currentState.allowTimeTravel
+          const finalSaved = Math.round(currentState.allowTimeTravel
             ? Math.max(0, g.savedAmount + savedDiff)
-            : saved;
+            : saved);
           const completed = updates.completed !== undefined ? updates.completed : (finalSaved >= target);
           return {
             ...g,
@@ -1387,6 +1390,11 @@ export default function App() {
                 incomeSchedule={budgetState.incomeSchedule}
                 finScoreData={finScoreData}
                 previousCycleScore={previousCycleScore}
+                insights={insights}
+                onToggleRecurringPaid={handleToggleRecurringPaid}
+                onNavigateToTab={setActiveScreen}
+                lastFocusIndex={lastFocusIndex}
+                onFocusIndexChange={setLastFocusIndex}
                 onSaveGoal={handleSaveGoal}
                 onUpdateGoal={handleUpdateGoal}
                 onDeleteGoal={handleDeleteGoal}

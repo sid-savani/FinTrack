@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -23,7 +23,7 @@ import GoalModal from '../components/GoalModal';
 import FinScoreCard from '../components/FinScoreCard';
 import FinScoreDetailsModal from '../components/FinScoreDetailsModal';
 import { colors, radii, shadows, spacing } from '../theme/theme';
-import { formatMoney, getCurrencySymbol } from '../data/dashboardData';
+import { formatMoney, getCurrencySymbol, calculateGoalSavingsRequired } from '../data/dashboardData';
 
 function CustomSlider({ value, min, max, onChange }) {
   const [sliderWidth, setSliderWidth] = useState(0);
@@ -36,7 +36,8 @@ function CustomSlider({ value, min, max, onChange }) {
     onChange(Math.round(newValue));
   };
 
-  const percentage = max > min ? (value - min) / (max - min) : 0;
+  const clampedValue = Math.max(min, Math.min(max, value));
+  const percentage = max > min ? (clampedValue - min) / (max - min) : 0;
   const knobLeft = percentage * sliderWidth;
 
   return (
@@ -104,6 +105,38 @@ const sliderStyles = StyleSheet.create({
   },
 });
 
+const getQuickAddIncrements = (goal, incomeSchedule, transactions) => {
+  if (!goal) return [1, 5, 10];
+  
+  const target = Number(goal.targetAmount || 0);
+  const saved = Number(goal.savedAmount || 0);
+  const remaining = Math.max(0, target - saved);
+  if (remaining <= 0) return [];
+
+  const req = calculateGoalSavingsRequired(goal, incomeSchedule, transactions);
+  const daily = Math.max(1, Math.round(req.recommendedDailySaving || 0));
+  const cycle = Math.max(1, Math.round(req.cycleSavingsRemaining || 0));
+
+  const candidates = new Set();
+  if (daily > 0 && daily <= remaining) candidates.add(daily);
+  if (cycle > 0 && cycle <= remaining) candidates.add(cycle);
+
+  const standardDefaults = [5, 10, 20, 50, 100];
+  for (const def of standardDefaults) {
+    if (candidates.size >= 3) break;
+    if (def > 0 && def <= remaining) {
+      candidates.add(def);
+    }
+  }
+
+  if (candidates.size < 3 && remaining >= 1) {
+    candidates.add(1);
+  }
+
+  const sorted = Array.from(candidates).sort((a, b) => a - b);
+  return sorted.slice(0, 3);
+};
+
 export default function DashboardScreen({
   budgetSummary,
   categorySummaries,
@@ -112,6 +145,11 @@ export default function DashboardScreen({
   incomeSchedule = {},
   finScoreData,
   previousCycleScore,
+  insights = [],
+  onToggleRecurringPaid,
+  onNavigateToTab,
+  lastFocusIndex = 0,
+  onFocusIndexChange,
   onSaveGoal,
   onUpdateGoal,
   onDeleteGoal,
@@ -132,6 +170,45 @@ export default function DashboardScreen({
   const [quickSaveGoal, setQuickSaveGoal] = useState(null);
   const [quickSaveAmount, setQuickSaveAmount] = useState('0');
   const [quickSaveError, setQuickSaveError] = useState('');
+
+  const [focusCardWidth, setFocusCardWidth] = useState(0);
+  const focusScrollViewRef = useRef(null);
+
+  useEffect(() => {
+    if (focusScrollViewRef.current && lastFocusIndex > 0 && focusCardWidth > 0) {
+      setTimeout(() => {
+        focusScrollViewRef.current?.scrollTo({ x: lastFocusIndex * focusCardWidth, animated: false });
+      }, 50);
+    }
+  }, [focusCardWidth]);
+
+  const handleFocusScroll = (event) => {
+    if (focusCardWidth <= 0) return;
+    const offset = event.nativeEvent.contentOffset.x;
+    const index = Math.max(0, Math.min(insights.length - 1, Math.round(offset / focusCardWidth)));
+    if (index !== lastFocusIndex && onFocusIndexChange) {
+      onFocusIndexChange(index);
+    }
+  };
+
+  const handlePressQuickSave = (goal, defaultAmount = 0) => {
+    if (!goal) return;
+    const latestGoal = (goals || []).find((g) => g.id === goal.id) || goal;
+    setQuickSaveGoal(latestGoal);
+    setQuickSaveAmount(String(defaultAmount));
+  };
+
+  const handleFocusCtaPress = (insight) => {
+    if (!insight.ctaAction) return;
+    const { type } = insight.ctaAction;
+    if (type === 'QUICK_SAVE') {
+      handlePressQuickSave(insight.ctaAction.goal, insight.ctaAction.amount);
+    } else if (type === 'PAY_BILL' && onToggleRecurringPaid) {
+      onToggleRecurringPaid(insight.ctaAction.billId);
+    } else if (type === 'NAVIGATE' && onNavigateToTab) {
+      onNavigateToTab(insight.ctaAction.target);
+    }
+  };
 
   // Balances modal scrolling states
   const [dashboardScrollEnabled, setDashboardScrollEnabled] = useState(true);
@@ -178,7 +255,7 @@ export default function DashboardScreen({
     }
     const currentSaved = Number(quickSaveGoal.savedAmount || 0);
     const target = Number(quickSaveGoal.targetAmount || 0);
-    const nextSaved = currentSaved + addVal;
+    const nextSaved = Math.round(currentSaved + addVal);
     if (nextSaved > target) {
       setQuickSaveError(`Saved amount cannot exceed target of ${formatMoney(target)}`);
       return;
@@ -216,8 +293,109 @@ export default function DashboardScreen({
         <FinScoreCard
           finScoreData={finScoreData}
           previousCycleScore={previousCycleScore}
+          insights={insights}
           onPress={() => setFinScoreModalVisible(true)}
         />
+        {/* Today's Focus Card */}
+        {(() => {
+          if (!insights || insights.length === 0) return null;
+
+          const activeInsight = insights[lastFocusIndex] || insights[0] || {};
+          let badgeStyle = styles.focusBadgeLow;
+          let badgeText = '💰 LOW';
+
+          if (activeInsight.priority === 'HIGH') {
+            badgeStyle = styles.focusBadgeHigh;
+            badgeText = '🔥 HIGH PRIORITY';
+          } else if (activeInsight.priority === 'MEDIUM') {
+            badgeStyle = styles.focusBadgeMedium;
+            badgeText = '⚠️ MEDIUM';
+          } else {
+            if (activeInsight.icon === '🏁') badgeText = '🏁 LOW';
+            else if (activeInsight.icon === '📊') badgeText = '📊 LOW';
+            else if (activeInsight.icon === '📈') badgeText = '📈 LOW';
+            else if (activeInsight.icon === '🎉') badgeText = '🎉 MOTIVATIONAL';
+          }
+
+          return (
+            <View 
+              style={styles.focusSectionCard}
+              onLayout={(e) => setFocusCardWidth(e.nativeEvent.layout.width)}
+            >
+              {/* Card Header: Title + Dynamic Priority Tag */}
+              <View style={styles.focusHeaderRow}>
+                <Text style={styles.focusSectionTitle}>💡 Today's Focus</Text>
+                <View style={[styles.focusPriorityBadge, badgeStyle]}>
+                  <Text style={styles.focusPriorityText}>{badgeText}</Text>
+                </View>
+              </View>
+              
+              {/* Horizontal Scroll Content */}
+              {focusCardWidth > 0 && (
+                <ScrollView
+                  ref={focusScrollViewRef}
+                  horizontal
+                  pagingEnabled
+                  showsHorizontalScrollIndicator={false}
+                  onMomentumScrollEnd={handleFocusScroll}
+                  style={styles.focusScrollView}
+                >
+                  {insights.map((insight) => (
+                    <View key={insight.id} style={{ width: focusCardWidth }}>
+                      <View style={styles.focusPageContent}>
+                        <View style={styles.focusMainRow}>
+                          <Text style={styles.focusIcon}>{insight.icon}</Text>
+                          <View style={styles.focusTexts}>
+                            <Text style={styles.focusTitle}>
+                              {insight.title}
+                            </Text>
+                            <Text style={styles.focusDescription}>
+                              {insight.description}
+                            </Text>
+                            {insight.estimatedScoreGain > 0 && (
+                              <Text style={styles.focusImpactText}>
+                                Estimated impact: +{insight.estimatedScoreGain} FinScore
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+                        {insight.cta && (
+                          <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={() => handleFocusCtaPress(insight)}
+                            style={styles.focusCtaButton}
+                          >
+                            <Text style={styles.focusCtaText}>{insight.cta}</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </View>
+                  ))}
+                </ScrollView>
+              )}
+
+              {/* Pagination Footer */}
+              {insights.length > 1 && (
+                <View style={styles.focusPaginationRow}>
+                  <View style={styles.focusDotsContainer}>
+                    {insights.map((_, i) => (
+                      <View
+                        key={i}
+                        style={[
+                          styles.focusDot,
+                          i === lastFocusIndex ? styles.focusActiveDot : styles.focusInactiveDot,
+                        ]}
+                      />
+                    ))}
+                  </View>
+                  <Text style={styles.focusPaginationText}>
+                    {lastFocusIndex + 1} / {insights.length}
+                  </Text>
+                </View>
+              )}
+            </View>
+          );
+        })()}
         <BudgetSummary
           summary={budgetSummary}
           goals={goals}
@@ -231,7 +409,7 @@ export default function DashboardScreen({
           goals={goals}
           incomeSchedule={incomeSchedule}
           onPressGoalCard={handlePressGoalTimelineCard}
-          onPressQuickSave={setQuickSaveGoal}
+          onPressQuickSave={handlePressQuickSave}
           onScrollActiveChange={setDashboardScrollEnabled}
         />
         <TipCard />
@@ -256,6 +434,10 @@ export default function DashboardScreen({
         visible={finScoreModalVisible}
         onClose={() => setFinScoreModalVisible(false)}
         finScoreData={finScoreData}
+        insights={insights}
+        onToggleRecurringPaid={onToggleRecurringPaid}
+        onNavigateToTab={onNavigateToTab}
+        onPressQuickSave={handlePressQuickSave}
       />
 
       {/* Accounts Balance Modal */}
@@ -471,15 +653,18 @@ export default function DashboardScreen({
               )}
 
               <View style={styles.quickAmountRow}>
-                {[1, 5, 10].map((amt) => (
-                  <TouchableOpacity
-                    key={amt}
-                    onPress={() => handleQuickAddIncrement(amt)}
-                    style={styles.quickAmountBtn}
-                  >
-                    <Text style={styles.quickAmountText}>+${amt}</Text>
-                  </TouchableOpacity>
-                ))}
+                {(() => {
+                  const increments = getQuickAddIncrements(quickSaveGoal, incomeSchedule, recentTransactions);
+                  return increments.map((amt) => (
+                    <TouchableOpacity
+                      key={amt}
+                      onPress={() => handleQuickAddIncrement(amt)}
+                      style={styles.quickAmountBtn}
+                    >
+                      <Text style={styles.quickAmountText}>+{getCurrencySymbol()}{amt}</Text>
+                    </TouchableOpacity>
+                  ));
+                })()}
                 {quickSaveGoal && (
                   <TouchableOpacity
                     onPress={() => {
@@ -1020,5 +1205,128 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
+  },
+  focusSectionCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    paddingVertical: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
+    gap: spacing.sm,
+  },
+  focusHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+    marginBottom: 4,
+  },
+  focusSectionTitle: {
+    color: colors.navy,
+    fontSize: 12,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  focusPriorityBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+  },
+  focusBadgeHigh: {
+    backgroundColor: '#FEE2E2',
+  },
+  focusBadgeMedium: {
+    backgroundColor: '#FEF3C7',
+  },
+  focusBadgeLow: {
+    backgroundColor: '#E6F4F1',
+  },
+  focusPriorityText: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+    color: colors.navy,
+  },
+  focusScrollView: {
+    alignSelf: 'stretch',
+  },
+  focusPageContent: {
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xs,
+    gap: spacing.xs,
+  },
+  focusMainRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    alignSelf: 'stretch',
+  },
+  focusIcon: {
+    fontSize: 28,
+  },
+  focusTexts: {
+    flex: 1,
+    gap: 1,
+  },
+  focusTitle: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: colors.navy,
+  },
+  focusDescription: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textMuted,
+    lineHeight: 15,
+  },
+  focusImpactText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.primaryDark,
+    marginTop: 1,
+  },
+  focusCtaButton: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  focusCtaText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  focusPaginationRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+    paddingTop: 4,
+  },
+  focusDotsContainer: {
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+  },
+  focusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  focusActiveDot: {
+    backgroundColor: colors.primary,
+    width: 12,
+  },
+  focusInactiveDot: {
+    backgroundColor: colors.border,
+  },
+  focusPaginationText: {
+    color: colors.textMuted,
+    fontSize: 10,
+    fontWeight: '700',
   },
 });

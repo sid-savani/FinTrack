@@ -118,7 +118,7 @@ export const getFinancialStatsAt = (budgetState, targetTimeMs = Date.now()) => {
     if (budgetState.allowTimeTravel) {
       const visibleSaved = getVisibleSavedAmount(g, budgetState.transactions, targetTimeMs);
       saved = visibleSaved;
-      completed = visibleSaved >= g.targetAmount;
+      completed = Math.round(visibleSaved) >= g.targetAmount;
     }
 
     // Fallback logic for legacy goals that lack a startDate
@@ -326,7 +326,7 @@ export const calculateFinScore = (budgetState, targetTimeMs = Date.now()) => {
   const hasGoals = processedGoals.length > 0;
   if (hasGoals) {
     const goalScores = processedGoals.map(g => {
-      if (g.completed) {
+      if (g.completed || Math.round(savedAmount) >= targetAmount) {
         return 20; // Completed goals contribute 20/20 points
       }
 

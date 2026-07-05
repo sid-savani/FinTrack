@@ -106,6 +106,17 @@ const formatCurrency = (amount) => {
 
 export const formatMoney = formatCurrency;
 
+export const formatDailyRate = (amount) => {
+  const numericVal = Number(amount) || 0;
+  const locale = currentCurrencyCode === 'INR' ? 'en-IN' : 'en-US';
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: currentCurrencyCode,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(numericVal);
+};
+
 export const parseTransactionAmount = (amount) => {
   if (typeof amount === 'number' && Number.isFinite(amount)) {
     return amount;
@@ -691,7 +702,7 @@ export const calculateGoalStatus = (goal) => {
   const target = Number(goal?.targetAmount || 0);
   const saved = Number(goal?.savedAmount || 0);
 
-  if (goal?.completed || saved >= target) {
+  if (goal?.completed || Math.round(saved) >= target) {
     return { label: 'Goal Completed', color: '#10B981' };
   }
 

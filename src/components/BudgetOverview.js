@@ -22,6 +22,7 @@ import {
   calculateGoalSavingsRequired,
   calculateGoalStatus,
   formatMoney,
+  formatDailyRate,
   parseLocalDate,
   getLocalDateString,
   formatTransactionAmount,
@@ -710,7 +711,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                             ? (g.savedAmount > g.targetAmount
                                 ? `Completed (+${formatMoney(g.savedAmount - g.targetAmount)} extra)`
                                 : 'Completed')
-                            : `Save ${formatMoney(req.recommendedDailySaving)}/day • ${
+                            : `Save ${formatDailyRate(req.recommendedDailySaving)}/day • ${
                                 req.cycleSavingsRemaining < 0.5
                                   ? 'Cycle Reached!'
                                   : `Cycle: ${formatMoney(req.cycleSavingsRemaining)} left`
