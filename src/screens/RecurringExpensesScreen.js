@@ -26,9 +26,15 @@ export default function RecurringExpensesScreen({
   onToggleRecurringPaid,
   onOpenProfile,
   onOpenSettings,
+  modalVisible,
+  setModalVisible,
+  editingExpense,
+  setEditingExpense,
 }) {
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editingExpense, setEditingExpense] = useState(null);
+
+  // Selection mode states
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(new Set());
 
   // Helper: Get category info (color, title)
   const getCategoryInfo = (catId) => {
@@ -73,10 +79,58 @@ export default function RecurringExpensesScreen({
     );
   };
 
+  const handleCancelSelection = () => {
+    setIsSelectionMode(false);
+    setSelectedIds(new Set());
+  };
+
+  const handleBulkDelete = () => {
+    if (selectedIds.size === 0) return;
+
+    Alert.alert(
+      'Delete Selected?',
+      `Are you sure you want to delete the ${selectedIds.size} selected recurring expenses?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete All',
+          style: 'destructive',
+          onPress: () => {
+            const idsToDelete = Array.from(selectedIds);
+            onDeleteRecurringExpense(idsToDelete);
+            handleCancelSelection();
+          },
+        },
+      ]
+    );
+  };
+
+  const handleRecurringPress = (item) => {
+    if (isSelectionMode) {
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(item.id)) {
+          next.delete(item.id);
+        } else {
+          next.add(item.id);
+        }
+        return next;
+      });
+    } else {
+      handleEditPress(item);
+    }
+  };
+
+  const handleRecurringLongPress = (item) => {
+    setIsSelectionMode(true);
+    setSelectedIds(new Set([item.id]));
+  };
+
   const renderExpenseItem = ({ item }) => {
     const isPaid = item.lastPaidCycleStart === currentCycleStart;
     const catInfo = getCategoryInfo(item.category);
     const accountInfo = accounts.find((a) => a.id === (item.accountId || 'bank'));
+    const isSelected = selectedIds.has(item.id);
     
     // Calculate status and next pay due dates
     const dueStatus = getDueDateStatus(item, currentCycleStart);
@@ -102,10 +156,21 @@ export default function RecurringExpensesScreen({
     }
 
     return (
-      <View style={[styles.card, isPaid && styles.cardPaid]}>
+      <TouchableOpacity
+        onPress={() => handleRecurringPress(item)}
+        onLongPress={() => handleRecurringLongPress(item)}
+        activeOpacity={0.7}
+        style={[styles.card, isPaid && styles.cardPaid, isSelected && styles.cardSelected]}
+      >
         <View style={[styles.categoryIndicator, { backgroundColor: catInfo.color }]} />
         
         <View style={styles.cardContent}>
+          {isSelectionMode && (
+            <View style={[styles.checkboxContainer, isSelected && styles.checkboxSelected]}>
+              {isSelected && <View style={styles.checkboxInner} />}
+            </View>
+          )}
+
           <View style={styles.infoSection}>
             <View style={styles.titleRow}>
               <Text numberOfLines={1} style={styles.itemName}>
@@ -152,29 +217,17 @@ export default function RecurringExpensesScreen({
 
           <View style={styles.actionSection}>
             <Text style={styles.itemAmount}>{formatMoney(item.amountValue)}</Text>
-            <View style={styles.btnRow}>
-              <TouchableOpacity
-                onPress={() => handleEditPress(item)}
-                style={styles.iconBtn}
-                accessibilityRole="button"
-                accessibilityLabel="Edit recurring expense"
-              >
-                <Text style={styles.iconText}>✎</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => handleDeletePress(item)}
-                style={styles.iconBtn}
-                accessibilityRole="button"
-                accessibilityLabel="Delete recurring expense"
-              >
-                <Text style={[styles.iconText, { color: colors.red }]}>🗑</Text>
-              </TouchableOpacity>
-            </View>
           </View>
 
           {/* Manual Payment Trigger Switch */}
           <TouchableOpacity
-            onPress={() => onToggleRecurringPaid(item.id)}
+            onPress={() => {
+              if (isSelectionMode) {
+                handleRecurringPress(item);
+              } else {
+                onToggleRecurringPaid(item.id);
+              }
+            }}
             style={[
               styles.checkbox,
               isPaid ? styles.checkboxPaid : styles.checkboxUnpaid,
@@ -185,7 +238,7 @@ export default function RecurringExpensesScreen({
             {isPaid ? <Text style={styles.checkboxCheck}>✓</Text> : null}
           </TouchableOpacity>
         </View>
-      </View>
+      </TouchableOpacity>
     );
   };
 
@@ -197,6 +250,30 @@ export default function RecurringExpensesScreen({
         onOpenProfile={onOpenProfile}
         onOpenSettings={onOpenSettings}
       />
+
+      {isSelectionMode && (
+        <View style={styles.selectionBar}>
+          <Text style={styles.selectionTitle}>{selectedIds.size} Selected</Text>
+          <View style={styles.selectionActions}>
+            <TouchableOpacity
+              onPress={handleCancelSelection}
+              style={styles.selectionCancelButton}
+            >
+              <Text style={styles.selectionCancelText}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleBulkDelete}
+              disabled={selectedIds.size === 0}
+              style={[
+                styles.selectionDeleteButton,
+                selectedIds.size === 0 && styles.disabledButton,
+              ]}
+            >
+              <Text style={styles.selectionDeleteText}>Delete ({selectedIds.size})</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       <View style={styles.container}>
         {/* Insufficient Funds Global Alert Banner */}
@@ -251,6 +328,7 @@ export default function RecurringExpensesScreen({
             data={recurringExpenses}
             keyExtractor={(item) => item.id}
             renderItem={renderExpenseItem}
+            extraData={selectedIds}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
           />
@@ -445,30 +523,13 @@ const styles = StyleSheet.create({
   },
   actionSection: {
     alignItems: 'flex-end',
-    gap: 6,
+    alignSelf: 'flex-start',
+    paddingTop: 2,
   },
   itemAmount: {
     color: colors.navy,
     fontSize: 16,
     fontWeight: '900',
-  },
-  btnRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  iconBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 6,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  iconText: {
-    fontSize: 12,
-    color: colors.textMuted,
   },
   checkbox: {
     width: 32,
@@ -527,5 +588,78 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '800',
     textTransform: 'uppercase',
+  },
+  cardSelected: {
+    borderColor: colors.primary,
+    backgroundColor: '#FAFDFB',
+  },
+  checkboxContainer: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  checkboxSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  checkboxInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
+  },
+  selectionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    ...shadows.card,
+  },
+  selectionTitle: {
+    color: colors.navy,
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  selectionActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  selectionCancelButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  selectionCancelText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  selectionDeleteButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.sm,
+    backgroundColor: '#FFE7EB',
+    borderWidth: 1,
+    borderColor: '#FDBCC5',
+  },
+  selectionDeleteText: {
+    color: '#D62F4C',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
 });
