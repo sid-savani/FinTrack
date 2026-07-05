@@ -20,6 +20,8 @@ import BudgetOverview from '../components/BudgetOverview';
 import RecentTransactions from '../components/RecentTransactions';
 import TipCard from '../components/TipCard';
 import GoalModal from '../components/GoalModal';
+import FinScoreCard from '../components/FinScoreCard';
+import FinScoreDetailsModal from '../components/FinScoreDetailsModal';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { formatMoney, getCurrencySymbol } from '../data/dashboardData';
 
@@ -108,6 +110,8 @@ export default function DashboardScreen({
   recentTransactions,
   goals = [],
   incomeSchedule = {},
+  finScoreData,
+  previousCycleScore,
   onSaveGoal,
   onUpdateGoal,
   onDeleteGoal,
@@ -122,6 +126,7 @@ export default function DashboardScreen({
 }) {
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [accountsModalVisible, setAccountsModalVisible] = useState(false);
+  const [finScoreModalVisible, setFinScoreModalVisible] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
 
   const [quickSaveGoal, setQuickSaveGoal] = useState(null);
@@ -208,6 +213,11 @@ export default function DashboardScreen({
         scrollEnabled={dashboardScrollEnabled}
       >
         <BalanceCard summary={budgetSummary} onPress={() => setAccountsModalVisible(true)} />
+        <FinScoreCard
+          finScoreData={finScoreData}
+          previousCycleScore={previousCycleScore}
+          onPress={() => setFinScoreModalVisible(true)}
+        />
         <BudgetSummary
           summary={budgetSummary}
           goals={goals}
@@ -240,6 +250,12 @@ export default function DashboardScreen({
         onSaveGoal={onSaveGoal}
         onUpdateGoal={onUpdateGoal}
         onDeleteGoal={onDeleteGoal}
+      />
+
+      <FinScoreDetailsModal
+        visible={finScoreModalVisible}
+        onClose={() => setFinScoreModalVisible(false)}
+        finScoreData={finScoreData}
       />
 
       {/* Accounts Balance Modal */}

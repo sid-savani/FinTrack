@@ -23,6 +23,7 @@ import {
   setGlobalCurrency,
 } from './src/data/dashboardData';
 import { loadBudgetState, saveBudgetState } from './src/data/budgetStorage';
+import { calculateFinScore, calculatePreviousCycleScore } from './src/data/finScoreService';
 import DashboardScreen from './src/screens/DashboardScreen';
 import ManageAccountsScreen from './src/screens/ManageAccountsScreen';
 import BudgetCenterScreen from './src/screens/BudgetCenterScreen';
@@ -358,6 +359,8 @@ export default function App() {
   const [editingRecurringExpense, setEditingRecurringExpense] = useState(null);
   const latestBudgetStateRef = useRef(initialBudgetState);
   const dashboardData = useMemo(() => buildDashboardData(budgetState), [budgetState]);
+  const finScoreData = useMemo(() => calculateFinScore(budgetState), [budgetState]);
+  const previousCycleScore = useMemo(() => calculatePreviousCycleScore(budgetState), [budgetState]);
   const ActiveScreen = screens[activeScreen].component;
 
   latestBudgetStateRef.current = budgetState;
@@ -1382,6 +1385,8 @@ export default function App() {
                 recentTransactions={dashboardData.recentTransactions}
                 goals={dashboardData.processedGoals || []}
                 incomeSchedule={budgetState.incomeSchedule}
+                finScoreData={finScoreData}
+                previousCycleScore={previousCycleScore}
                 onSaveGoal={handleSaveGoal}
                 onUpdateGoal={handleUpdateGoal}
                 onDeleteGoal={handleDeleteGoal}

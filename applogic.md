@@ -134,3 +134,41 @@ FinTrack allows you to switch your base currency settings (from **USD** to **INR
   This scales transaction values, category budgets, monthly income, recurring expenses, account starting balances, and savings targets cleanly.
 * **Skip Option**: Leaving the input blank changes only the currency symbol, leaving all numerical values exactly as they were.
 
+---
+
+## 9. FinScore - Financial Health Score (Your Financial Health Summary)
+
+FinScore is a dynamic score ranging from `0` to `100` that evaluates your financial discipline, budget consistency, and goal schedules strictly during the **current pay cycle**. It resets to `100` at the start of each new pay cycle.
+
+### Proportional Redistribution (No Setup Penalties)
+To keep the app fair, you are **never penalized** for features you do not use. If you have no savings goals or recurring bills, the app ignores those categories and redistributes their weights proportionally among the remaining active categories:
+$$\text{FinScore} = \text{Round}\left( \frac{\text{Sum of Earned Points on Active Categories}}{\text{Sum of Maximum Points of Active Categories}} \times 100 \right)$$
+
+### The Six Scoring Categories
+
+1. **Budget Discipline (Max 25 pts):**
+   * Checks whether your category limits are respected.
+   * Uses **severity-based overspending deductions**. If you exceed a budget category by a small amount (like `$5`), you lose very few points. If you spend double the budget limit, that category's discipline contribution drops to `0`.
+2. **Savings Goals (Max 20 pts):**
+   * Uses an **On-Track Schedule Model** rather than penalizing you for having incomplete long-term goals.
+   * Calculates your expected savings today: $\text{Expected Progress} = \text{Days Elapsed} / \text{Goal Duration}$.
+   * If your actual savings meet or exceed expected progress, or are within a **5% Grace Zone tolerance**, you get full points.
+   * If the goal deadline passes and it is incomplete, points are deducted gradually based on overdue severity (up to 50% deduction over 30 days overdue).
+3. **Overall Budget Usage (Max 20 pts):**
+   * Evaluates your total spending against total category budgets:
+     * Spent $\le$ 50% of budget: **Full 20 points**.
+     * Spent between 50% and 100%: Points decrease linearly from **20 down to 10**.
+     * Overspent: Points decrease from **10 down to 0**, reaching 0 if total spending exceeds your budget by 50% or more.
+4. **Safe Spending (Max 15 pts):**
+   * Measures your discretionary spending cushion.
+   * If discretionary safe spend is positive: **Full 15 points**.
+   * If it becomes negative (overdraft): Points are deducted linearly relative to your cycle income.
+5. **Recurring Bills (Max 10 pts):**
+   * Only bills that are strictly **overdue** in the current cycle deduct points. Upcoming bills or bills paid on time do not penalize you.
+6. **Consistency Bonus (Max 10 pts):**
+   * Daily habits tracker:
+     * **+4 points** if no category is overspent.
+     * **+3 points** if safe spending remains positive.
+     * **+3 points** if today's spending is under your daily safe spend limit (or if you spent nothing today).
+
+
