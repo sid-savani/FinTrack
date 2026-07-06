@@ -514,7 +514,7 @@ export const buildDashboardData = (budgetState) => {
   const categorySummaries = categoriesList.map((category) => {
     const spent = expensesByCategory[category.id] ?? 0;
     const limit = category.budget ?? 0;
-    const remaining = limit - spent;
+    const remaining = limit > 0 ? limit - spent : 0;
     const percentVal = limit > 0 ? Math.round((spent / limit) * 100) : 0;
 
     return {

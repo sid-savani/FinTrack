@@ -101,7 +101,7 @@ export const generateInsights = (budgetState, targetTimeMs = Date.now()) => {
           severity: 'high',
           estimatedScoreGain: Math.max(2, scaledGain),
           cta: 'View Budgets',
-          ctaAction: { type: 'NAVIGATE', target: 'budgets' },
+          ctaAction: { type: 'NAVIGATE', target: 'budgets', categoryId: c.id },
           sortOrder: 3,
         });
       }
@@ -196,7 +196,7 @@ export const generateInsights = (budgetState, targetTimeMs = Date.now()) => {
           severity: 'medium',
           estimatedScoreGain: 2,
           cta: 'View Budgets',
-          ctaAction: { type: 'NAVIGATE', target: 'budgets' },
+          ctaAction: { type: 'NAVIGATE', target: 'budgets', categoryId: c.id },
           sortOrder: 7,
         });
       }
@@ -218,7 +218,7 @@ export const generateInsights = (budgetState, targetTimeMs = Date.now()) => {
           severity: 'low',
           estimatedScoreGain: 1,
           cta: 'View Budgets',
-          ctaAction: { type: 'NAVIGATE', target: 'budgets' },
+          ctaAction: { type: 'NAVIGATE', target: 'budgets', categoryId: c.id },
           sortOrder: 8,
         });
       }

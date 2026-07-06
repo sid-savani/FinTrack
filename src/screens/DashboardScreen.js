@@ -230,7 +230,7 @@ export default function DashboardScreen({
     } else if (type === 'PAY_BILL' && onToggleRecurringPaid) {
       onToggleRecurringPaid(insight.ctaAction.billId);
     } else if (type === 'NAVIGATE' && onNavigateToTab) {
-      onNavigateToTab(insight.ctaAction.target);
+      onNavigateToTab(insight.ctaAction.target, { categoryId: insight.ctaAction.categoryId });
     }
   };
 

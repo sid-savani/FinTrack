@@ -350,11 +350,24 @@ const screens = {
 const bottomTabs = ['dashboard', 'budgets', 'recurringExpenses', 'transactions'];
 
 export default function App() {
+  const budgetCenterRef = useRef(null);
   const [budgetState, setBudgetState] = useState(initialBudgetState);
   const [activeScreen, setActiveScreen] = useState('dashboard');
   const [isHydrated, setIsHydrated] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [toast, setToast] = useState({ visible: false, message: '' });
+  const [pendingBudgetNavigation, setPendingBudgetNavigation] = useState(null);
+
+  const showToast = (message) => {
+    setToast({ visible: true, message });
+  };
+
+  const handleNavigateToTab = (tab, params) => {
+    if (tab === 'budgets' && params) {
+      setPendingBudgetNavigation(params);
+    }
+    setActiveScreen(tab);
+  };
   const [clockError, setClockError] = useState(null);
   const [recurringModalVisible, setRecurringModalVisible] = useState(false);
   const [editingRecurringExpense, setEditingRecurringExpense] = useState(null);
@@ -372,6 +385,8 @@ export default function App() {
     if (activeScreen === 'recurringExpenses') {
       setEditingRecurringExpense(null);
       setRecurringModalVisible(true);
+    } else if (activeScreen === 'budgets') {
+      budgetCenterRef.current?.openAddCategory();
     } else {
       setModalVisible(true);
     }
@@ -1392,7 +1407,7 @@ export default function App() {
                 previousCycleScore={previousCycleScore}
                 insights={insights}
                 onToggleRecurringPaid={handleToggleRecurringPaid}
-                onNavigateToTab={setActiveScreen}
+                onNavigateToTab={handleNavigateToTab}
                 lastFocusIndex={lastFocusIndex}
                 onFocusIndexChange={setLastFocusIndex}
                 onSaveGoal={handleSaveGoal}
@@ -1409,15 +1424,23 @@ export default function App() {
               />
             ) : activeScreen === 'budgets' ? (
               <BudgetCenterScreen
-                monthlyIncome={budgetState.monthlyIncome}
-                incomeSchedule={budgetState.incomeSchedule}
+                ref={budgetCenterRef}
                 categories={budgetState.categories}
-                onUpdateIncomeAndSchedule={handleUpdateIncomeAndSchedule}
+                categorySummaries={dashboardData.categorySummaries}
+                budgetSummary={dashboardData.budgetSummary}
+                incomeSchedule={budgetState.incomeSchedule}
+                transactions={budgetState.transactions || []}
+                accounts={budgetState.accounts || []}
                 onAddCategory={handleAddCategory}
                 onUpdateCategory={handleUpdateCategory}
                 onDeleteCategory={handleDeleteCategory}
+                onDeleteTransaction={handleDeleteTransaction}
                 onOpenProfile={() => setActiveScreen('profile')}
                 onOpenSettings={() => setActiveScreen('settings')}
+                onAddExpensePress={() => setModalVisible(true)}
+                pendingNavigation={pendingBudgetNavigation}
+                onClearPendingNavigation={() => setPendingBudgetNavigation(null)}
+                onShowToast={showToast}
               />
             ) : activeScreen === 'recurringExpenses' ? (
               <RecurringExpensesScreen
@@ -1476,6 +1499,9 @@ export default function App() {
                 onToggleTimeTravel={handleToggleTimeTravel}
                 currency={budgetState.currency || 'USD'}
                 onChangeCurrency={handleChangeCurrency}
+                monthlyIncome={budgetState.monthlyIncome}
+                incomeSchedule={budgetState.incomeSchedule}
+                onUpdateIncomeAndSchedule={handleUpdateIncomeAndSchedule}
               />
             ) : (
               <ActiveScreen
