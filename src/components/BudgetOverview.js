@@ -817,8 +817,13 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                       activeOpacity={0.7}
                     >
                       <Text style={styles.collapseHeaderText}>
-                        Category Breakdown (Hold to preview) {isExpanded ? '▲' : '▼'}
+                        Category Breakdown {isExpanded ? '▲' : '▼'}
                       </Text>
+                      {isExpanded && (
+                        <Text style={styles.collapseSubText}>
+                          Hold category to preview transactions
+                        </Text>
+                      )}
                     </TouchableOpacity>
                     {isExpanded && (
                       <View style={styles.breakdownGrid}>
@@ -1111,6 +1116,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.textMuted,
     letterSpacing: 0.5,
+  },
+  collapseSubText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: colors.textMuted,
+    marginTop: 2,
+    letterSpacing: 0.3,
   },
   breakdownGrid: {
     flexDirection: 'row',

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -24,6 +25,7 @@ import FinScoreCard from '../components/FinScoreCard';
 import FinScoreDetailsModal from '../components/FinScoreDetailsModal';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { formatMoney, getCurrencySymbol, calculateGoalSavingsRequired } from '../data/dashboardData';
+
 
 function CustomSlider({ value, min, max, onChange }) {
   const [sliderWidth, setSliderWidth] = useState(0);
@@ -173,6 +175,28 @@ export default function DashboardScreen({
 
   const [focusCardWidth, setFocusCardWidth] = useState(0);
   const focusScrollViewRef = useRef(null);
+  const [insightHeights, setInsightHeights] = useState({});
+  const [heightInitialized, setHeightInitialized] = useState(false);
+  const focusCardHeightAnim = useRef(new Animated.Value(0)).current;
+
+  const activeInsight = insights[lastFocusIndex] || insights[0] || {};
+  const activeHeight = insightHeights[activeInsight.id];
+
+  useEffect(() => {
+    if (activeHeight && activeHeight > 0) {
+      if (!heightInitialized) {
+        focusCardHeightAnim.setValue(activeHeight);
+        setHeightInitialized(true);
+      } else {
+        Animated.spring(focusCardHeightAnim, {
+          toValue: activeHeight,
+          tension: 50,
+          friction: 9,
+          useNativeDriver: false,
+        }).start();
+      }
+    }
+  }, [activeInsight.id, activeHeight]);
 
   useEffect(() => {
     if (focusScrollViewRef.current && lastFocusIndex > 0 && focusCardWidth > 0) {
@@ -332,46 +356,57 @@ export default function DashboardScreen({
               
               {/* Horizontal Scroll Content */}
               {focusCardWidth > 0 && (
-                <ScrollView
-                  ref={focusScrollViewRef}
-                  horizontal
-                  pagingEnabled
-                  showsHorizontalScrollIndicator={false}
-                  onMomentumScrollEnd={handleFocusScroll}
-                  style={styles.focusScrollView}
-                >
-                  {insights.map((insight) => (
-                    <View key={insight.id} style={{ width: focusCardWidth }}>
-                      <View style={styles.focusPageContent}>
-                        <View style={styles.focusMainRow}>
-                          <Text style={styles.focusIcon}>{insight.icon}</Text>
-                          <View style={styles.focusTexts}>
-                            <Text style={styles.focusTitle}>
-                              {insight.title}
-                            </Text>
-                            <Text style={styles.focusDescription}>
-                              {insight.description}
-                            </Text>
-                            {insight.estimatedScoreGain > 0 && (
-                              <Text style={styles.focusImpactText}>
-                                Estimated impact: +{insight.estimatedScoreGain} FinScore
+                <Animated.View style={heightInitialized ? { height: focusCardHeightAnim, overflow: 'hidden' } : null}>
+                  <ScrollView
+                    ref={focusScrollViewRef}
+                    horizontal
+                    pagingEnabled
+                    showsHorizontalScrollIndicator={false}
+                    onMomentumScrollEnd={handleFocusScroll}
+                    style={styles.focusScrollView}
+                  >
+                    {insights.map((insight) => (
+                      <View key={insight.id} style={{ width: focusCardWidth }}>
+                        <View 
+                          style={styles.focusPageContent}
+                          onLayout={(e) => {
+                            const { height } = e.nativeEvent.layout;
+                            setInsightHeights((prev) => {
+                              if (prev[insight.id] === height) return prev;
+                              return { ...prev, [insight.id]: height };
+                            });
+                          }}
+                        >
+                          <View style={styles.focusMainRow}>
+                            <Text style={styles.focusIcon}>{insight.icon}</Text>
+                            <View style={styles.focusTexts}>
+                              <Text style={styles.focusTitle}>
+                                {insight.title}
                               </Text>
-                            )}
+                              <Text style={styles.focusDescription}>
+                                {insight.description}
+                              </Text>
+                              {insight.estimatedScoreGain > 0 && (
+                                <Text style={styles.focusImpactText}>
+                                  Estimated impact: +{insight.estimatedScoreGain} FinScore
+                                </Text>
+                              )}
+                            </View>
                           </View>
+                          {insight.cta && (
+                            <TouchableOpacity
+                              activeOpacity={0.8}
+                              onPress={() => handleFocusCtaPress(insight)}
+                              style={styles.focusCtaButton}
+                            >
+                              <Text style={styles.focusCtaText}>{insight.cta}</Text>
+                            </TouchableOpacity>
+                          )}
                         </View>
-                        {insight.cta && (
-                          <TouchableOpacity
-                            activeOpacity={0.8}
-                            onPress={() => handleFocusCtaPress(insight)}
-                            style={styles.focusCtaButton}
-                          >
-                            <Text style={styles.focusCtaText}>{insight.cta}</Text>
-                          </TouchableOpacity>
-                        )}
                       </View>
-                    </View>
-                  ))}
-                </ScrollView>
+                    ))}
+                  </ScrollView>
+                </Animated.View>
               )}
 
               {/* Pagination Footer */}
