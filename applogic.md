@@ -98,7 +98,9 @@ You don't need to manually log your regular paycheck transaction every time you 
 
 * **Automatic Logging:** Whenever you open the app, it checks the calendar. If a payday date has passed since you last opened the app, it automatically writes a paycheck transaction into your history.
 * **No Double Paychecks:** The app remembers the dates it processed. If you close and reopen the app on the same day, it knows not to create duplicate paychecks.
-* **Time Travel & Clock Safety:** If you change your device clock (for travel or timezones), the app has safety checks to prevent paycheck logging glitches.
+* **Time Travel & Clock Safety:** If you change your device clock (for travel or timezone testing), the app has safety checks to prevent paycheck logging glitches:
+  * **Clock Rollback Self-Healing**: If the device clock rolls back in time (past the last processed payday date), the app automatically scans transaction history up to the new clock time and restores each recurring bill's paid status (`lastPaidCycleStart` and `lastTransactionId`) to the latest valid non-future transaction in your history, preventing false pending/overdue warnings.
+  * **Future-Paid Check**: A bill is checked if paid in the current month using a `>=` comparison. If you travel forward, pay for a future month, and travel back, the bill is recognized as paid for the current month.
 
 ---
 

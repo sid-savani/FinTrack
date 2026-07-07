@@ -26,7 +26,7 @@ export const generateInsights = (budgetState, targetTimeMs = Date.now()) => {
 
   // 1. Recurring bills check (Due today, tomorrow, or overdue)
   const recurringExpenses = budgetState.recurringExpenses || [];
-  const unpaidRecurring = recurringExpenses.filter(e => e.lastPaidCycleStart !== currentCycleStart);
+  const unpaidRecurring = recurringExpenses.filter(e => !e.lastPaidCycleStart || e.lastPaidCycleStart < currentCycleStart);
 
   unpaidRecurring.forEach(e => {
     const dueStatus = getDueDateStatus(e, currentCycleStart, new Date(targetTimeMs));

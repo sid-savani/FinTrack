@@ -126,6 +126,7 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
   // Budget Details View Modal State
   const [selectedDetailsCategoryId, setSelectedDetailsCategoryId] = useState(null);
   const [showAllTransactions, setShowAllTransactions] = useState(false);
+  const [showAllAlerts, setShowAllAlerts] = useState(false);
   const [isDetailsFutureExpanded, setIsDetailsFutureExpanded] = useState(false);
 
   // Scrollview scroll ref to scroll elements into view
@@ -447,79 +448,86 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
     ? Math.max(0, 100 - Math.round((totalOverspent / totalBudget) * 100))
     : 100;
 
-  // Determine highest priority alert
-  const getPriorityAlert = () => {
+  // Determine all active alerts
+  const getBudgetAlerts = () => {
     if (activeBudgets.length === 0) {
-      return {
+      return [{
         type: 'healthy',
         title: 'All budgets are currently healthy.',
-      };
+      }];
     }
 
-    // 1. Overspent
-    const overspentList = activeBudgets.filter(c => c.spent > c.limit);
-    if (overspentList.length > 0) {
-      overspentList.sort((a, b) => (b.spent - b.limit) - (a.spent - a.limit));
-      const worst = overspentList[0];
-      const category = categories.find(cat => cat.id === worst.id);
-      const prediction = calculateCategoryPrediction(worst, category);
-      return {
-        type: 'overspent',
-        id: worst.id,
-        title: `${worst.title} budget is overspent!`,
-        categoryTitle: worst.title,
-        message: `⚠️ ${worst.title} budget is already overspent.`,
-        likelyOverspend: worst.spent - worst.limit,
-        recommendedDaily: 0,
-        prediction,
-      };
+    const alertsList = [];
+
+    activeBudgets.forEach(c => {
+      const status = getBudgetStatus(c.spent, c.limit);
+      if (status.label === 'Overspent') {
+        const category = categories.find(cat => cat.id === c.id);
+        const prediction = calculateCategoryPrediction(c, category);
+        alertsList.push({
+          type: 'overspent',
+          id: c.id,
+          title: `${c.title} budget is overspent!`,
+          categoryTitle: c.title,
+          message: `${c.title} budget is overspent`,
+          likelyOverspend: c.spent - c.limit,
+          recommendedDaily: 0,
+          prediction,
+          severity: 3,
+          sortValue: c.spent - c.limit,
+        });
+      } else if (status.label === 'Warning') {
+        const category = categories.find(cat => cat.id === c.id);
+        const prediction = calculateCategoryPrediction(c, category);
+        alertsList.push({
+          type: 'warning',
+          id: c.id,
+          title: `${c.title} budget is near limit!`,
+          categoryTitle: c.title,
+          message: `${c.title} budget is ${c.percentVal}% used`,
+          likelyOverspend: prediction?.likelyOverspend || 0,
+          recommendedDaily: prediction?.recommendedDailySpend || 0,
+          prediction,
+          severity: 2,
+          sortValue: c.percentVal,
+        });
+      } else if (status.label === 'Near Limit') {
+        const category = categories.find(cat => cat.id === c.id);
+        const prediction = calculateCategoryPrediction(c, category);
+        alertsList.push({
+          type: 'near_limit',
+          id: c.id,
+          title: `${c.title} budget is nearing limit.`,
+          categoryTitle: c.title,
+          message: `${c.title} budget is ${c.percentVal}% used`,
+          likelyOverspend: prediction?.likelyOverspend || 0,
+          recommendedDaily: prediction?.recommendedDailySpend || 0,
+          prediction,
+          severity: 1,
+          sortValue: c.percentVal,
+        });
+      }
+    });
+
+    if (alertsList.length === 0) {
+      return [{
+        type: 'healthy',
+        title: 'All budgets are currently healthy.',
+      }];
     }
 
-    // 2. Warning (>= 90%)
-    const warningList = activeBudgets.filter(c => c.spent >= c.limit * 0.9);
-    if (warningList.length > 0) {
-      warningList.sort((a, b) => b.percentVal - a.percentVal);
-      const worst = warningList[0];
-      const category = categories.find(cat => cat.id === worst.id);
-      const prediction = calculateCategoryPrediction(worst, category);
-      return {
-        type: 'warning',
-        id: worst.id,
-        title: `${worst.title} budget is near limit!`,
-        categoryTitle: worst.title,
-        message: `⚠️ ${worst.title} budget is already ${worst.percentVal}% used.`,
-        likelyOverspend: prediction?.likelyOverspend || 0,
-        recommendedDaily: prediction?.recommendedDailySpend || 0,
-        prediction,
-      };
-    }
+    // Sort alerts: severity descending (overspent > warning > near_limit), then sortValue descending
+    alertsList.sort((a, b) => {
+      if (b.severity !== a.severity) {
+        return b.severity - a.severity;
+      }
+      return b.sortValue - a.sortValue;
+    });
 
-    // 3. Near Limit (>= 80%)
-    const nearLimitList = activeBudgets.filter(c => c.spent >= c.limit * 0.8);
-    if (nearLimitList.length > 0) {
-      nearLimitList.sort((a, b) => b.percentVal - a.percentVal);
-      const worst = nearLimitList[0];
-      const category = categories.find(cat => cat.id === worst.id);
-      const prediction = calculateCategoryPrediction(worst, category);
-      return {
-        type: 'near_limit',
-        id: worst.id,
-        title: `${worst.title} budget is nearing limit.`,
-        categoryTitle: worst.title,
-        message: `⚠️ ${worst.title} budget is already ${worst.percentVal}% used.`,
-        likelyOverspend: prediction?.likelyOverspend || 0,
-        recommendedDaily: prediction?.recommendedDailySpend || 0,
-        prediction,
-      };
-    }
-
-    return {
-      type: 'healthy',
-      title: 'All budgets are currently healthy.',
-    };
+    return alertsList;
   };
 
-  const priorityAlert = getPriorityAlert();
+  const alerts = getBudgetAlerts();
 
   // Generate dynamic insights for carousel
   const generateDynamicInsights = () => {
@@ -1339,49 +1347,63 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
             </View>
           </View>
 
-          {/* 3. Priority Alert Card */}
-          {priorityAlert && (
+          {/* 3. Budget Alerts Card */}
+          {alerts && alerts.length > 0 && (
             <View style={[
               styles.alertCard, 
-              priorityAlert.type === 'healthy' && styles.alertHealthyCard,
-              priorityAlert.type === 'near_limit' && { borderColor: colors.amber },
-              priorityAlert.type === 'warning' && { borderColor: '#F97316' },
-              priorityAlert.type === 'overspent' && { borderColor: colors.red },
+              alerts[0].type === 'healthy' && styles.alertHealthyCard,
+              alerts[0].type === 'near_limit' && { borderColor: '#FDE68A', backgroundColor: '#FFFDF5' },
+              alerts[0].type === 'warning' && { borderColor: '#FDE68A', backgroundColor: '#FFFDF5' },
+              alerts[0].type === 'overspent' && { borderColor: '#FCA5A5', backgroundColor: '#FFF1F2' },
             ]}>
-              {priorityAlert.type === 'healthy' ? (
+              {alerts[0].type === 'healthy' ? (
                 <Text style={styles.alertHealthyText}>✅ All budgets are currently healthy.</Text>
               ) : (
                 <View>
                   <View style={styles.alertHeader}>
                     <Text style={styles.alertTitle}>
-                      {priorityAlert.type === 'overspent' ? '⚠️ Budget Overspent' : '⚠️ Budget Warning'}
+                      ⚠️ Budget Alerts ({alerts.length})
                     </Text>
                   </View>
-                  <Text style={styles.alertDescription}>
-                    {priorityAlert.message}
-                  </Text>
                   
-                  <View style={styles.alertMetrics}>
-                    <Text style={styles.alertMetricText}>
-                      {priorityAlert.type === 'overspent' ? 'Overspend: ' : 'Est. Overspend: '}
-                      <Text style={styles.boldText}>
-                        {formatMoney(priorityAlert.type === 'overspent' ? priorityAlert.likelyOverspend : (priorityAlert.prediction?.likelyOverspend || 0))}
-                      </Text>
-                    </Text>
-                    <Text style={styles.alertMetricText}>
-                      Recommended: {' '}
-                      <Text style={styles.boldText}>
-                        {priorityAlert.type === 'overspent' ? 'Stop spending' : `Stay below ${formatMoney(priorityAlert.prediction?.recommendedDailySpend || 0)}/day`}
-                      </Text>
-                    </Text>
-                  </View>
+                  {(showAllAlerts ? alerts : alerts.slice(0, 2)).map((alert, index) => {
+                    const isLast = index === (showAllAlerts ? alerts.length : Math.min(alerts.length, 2)) - 1;
+                    const emoji = alert.type === 'overspent' ? '🔴' : alert.type === 'warning' ? '🟠' : '🟡';
+                    return (
+                      <View key={alert.id} style={[styles.alertItem, !isLast && styles.alertItemDivider]}>
+                        <View style={styles.alertItemRow}>
+                          <View style={styles.alertTextContainer}>
+                            <Text style={styles.alertItemMessage}>
+                              {emoji} {alert.message}
+                            </Text>
+                            <Text style={styles.alertItemSubtitle}>
+                              {alert.type === 'overspent' 
+                                ? `Overspent by ${formatMoney(alert.likelyOverspend)}. Recommended: Stop spending.`
+                                : `Est. Overspend: ${formatMoney(alert.prediction?.likelyOverspend || 0)}. Recommended: Stay below ${formatMoney(alert.prediction?.recommendedDailySpend || 0)}/day.`
+                              }
+                            </Text>
+                          </View>
+                          <Pressable 
+                            onPress={() => handleViewBudgetPress(alert.id)} 
+                            style={({ pressed }) => [styles.alertRowBtn, pressed && styles.pressed]}
+                          >
+                            <Text style={styles.alertRowBtnText}>View</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    );
+                  })}
 
-                  <Pressable 
-                    onPress={() => handleViewBudgetPress(priorityAlert.id)} 
-                    style={({ pressed }) => [styles.alertBtn, pressed && styles.pressed]}
-                  >
-                    <Text style={styles.alertBtnText}>View {priorityAlert.categoryTitle} Budget</Text>
-                  </Pressable>
+                  {alerts.length > 2 && (
+                    <Pressable 
+                      onPress={() => setShowAllAlerts(!showAllAlerts)}
+                      style={({ pressed }) => [styles.toggleAlertsBtn, pressed && styles.pressed]}
+                    >
+                      <Text style={styles.toggleAlertsText}>
+                        {showAllAlerts ? 'Show Less ▲' : `Show ${alerts.length - 2} More Alert(s) ▼`}
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
               )}
             </View>
@@ -2019,14 +2041,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     alignItems: 'center',
     backgroundColor: colors.background,
-    padding: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: 6,
     borderRadius: radii.sm,
     marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
+    gap: 10,
   },
   statusCountText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
     color: colors.text,
   },
@@ -2057,19 +2081,17 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   
-  // Alert Card Styles
   alertCard: {
     padding: spacing.lg,
     borderRadius: radii.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
-    borderLeftWidth: 5,
     ...shadows.card,
   },
   alertHealthyCard: {
-    borderColor: colors.primary,
-    backgroundColor: '#F0FDF4',
+    borderColor: '#BFEAD8',
+    backgroundColor: '#F4FBF7',
   },
   alertHeader: {
     flexDirection: 'row',
@@ -2124,6 +2146,55 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     fontWeight: '800',
     textAlign: 'center',
+  },
+  alertItem: {
+    paddingVertical: spacing.md,
+  },
+  alertItemDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  alertItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  alertTextContainer: {
+    flex: 1,
+  },
+  alertItemMessage: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.navy,
+    marginBottom: 2,
+  },
+  alertItemSubtitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
+  alertRowBtn: {
+    backgroundColor: colors.navy,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.sm,
+  },
+  alertRowBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  toggleAlertsBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  toggleAlertsText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.primaryDark,
   },
 
   // Carousel Styles

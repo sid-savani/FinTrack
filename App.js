@@ -194,14 +194,57 @@ const processMissedAutopays = (currentState) => {
   const todayStr = `${year}-${month}-${day}`;
 
   let lastProcessed = currentState.lastProcessedAutopayDate;
+  let updatedRecurringExpenses = [...(currentState.recurringExpenses || [])];
+  let stateModified = false;
 
-  // Clock Rollback Detection
+  // Clock Rollback Detection & Self-healing
   if (lastProcessed && todayStr < lastProcessed) {
     console.log('[FinTrack] processMissedAutopays:rollback-detected', {
       lastProcessed,
       todayStr,
     });
     lastProcessed = todayStr;
+
+    // Scan and heal the lastPaidCycleStart and lastTransactionId for each recurring expense
+    const todayMs = today.getTime();
+    updatedRecurringExpenses = updatedRecurringExpenses.map((expense) => {
+      // Find the latest valid payment transaction that is not in the future relative to today
+      const pastTxList = (currentState.transactions || []).filter(
+        (t) =>
+          t.type === 'expense' &&
+          t.category === expense.category &&
+          t.title === `Paid ${expense.name}` &&
+          t.createdAt <= todayMs
+      );
+
+      if (pastTxList.length > 0) {
+        // Sort by createdAt descending to get the latest one
+        pastTxList.sort((a, b) => b.createdAt - a.createdAt);
+        const latestTx = pastTxList[0];
+        const txDate = new Date(latestTx.createdAt);
+        const cycleStart = getCurrentCycleStart(currentState.incomeSchedule, txDate);
+        
+        if (expense.lastPaidCycleStart !== cycleStart || expense.lastTransactionId !== latestTx.id) {
+          stateModified = true;
+          return {
+            ...expense,
+            lastPaidCycleStart: cycleStart,
+            lastTransactionId: latestTx.id,
+          };
+        }
+      } else {
+        // No past transactions found - reset to null
+        if (expense.lastPaidCycleStart !== null || expense.lastTransactionId !== null) {
+          stateModified = true;
+          return {
+            ...expense,
+            lastPaidCycleStart: null,
+            lastTransactionId: null,
+          };
+        }
+      }
+      return expense;
+    });
   }
 
   if (!lastProcessed) {
@@ -211,9 +254,7 @@ const processMissedAutopays = (currentState) => {
     };
   }
 
-  let updatedRecurringExpenses = [...(currentState.recurringExpenses || [])];
   let newTransactions = [];
-  let stateModified = false;
 
   updatedRecurringExpenses = updatedRecurringExpenses.map((expense) => {
     const dueDates = getScheduledDueDatesBetween(expense, lastProcessed, todayStr);
@@ -224,10 +265,17 @@ const processMissedAutopays = (currentState) => {
     let latestTransactionId = expense.lastTransactionId;
 
     dueDates.forEach((dueDate) => {
-      const exists = currentState.transactions.some(
+      const existingTx = currentState.transactions.find(
         (t) => t.category === expense.category && t.title === `Paid ${expense.name}` && t.paydayDate === dueDate
       );
-      if (exists) return;
+
+      if (existingTx) {
+        const d = parseLocalDate(dueDate);
+        const cycleStart = getCurrentCycleStart(currentState.incomeSchedule, d);
+        latestPaidCycleStart = cycleStart;
+        latestTransactionId = existingTx.id;
+        return;
+      }
 
       const d = parseLocalDate(dueDate);
       const dateLabel = new Intl.DateTimeFormat('en-US', {
@@ -1328,7 +1376,7 @@ export default function App() {
       if (targetIndex === -1) return currentState;
 
       const targetExpense = currentState.recurringExpenses[targetIndex];
-      const isPaid = targetExpense.lastPaidCycleStart === currentCycleStart;
+      const isPaid = targetExpense.lastPaidCycleStart && targetExpense.lastPaidCycleStart >= currentCycleStart;
 
       let nextTransactions = currentState.transactions;
       let nextLastTransactionId = targetExpense.lastTransactionId;

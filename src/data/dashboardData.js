@@ -837,7 +837,7 @@ export const getScheduledDueDatesBetween = (expense, startDateStr, endDateStr) =
 
 export const getDueDateStatus = (expense, currentCycleStart, today = new Date()) => {
   const todayObj = parseLocalDate(today);
-  const isPaid = expense.lastPaidCycleStart === currentCycleStart;
+  const isPaid = expense.lastPaidCycleStart && expense.lastPaidCycleStart >= currentCycleStart;
 
   const nextDue = getNextDueDate(expense, todayObj);
   const msPerDay = 24 * 60 * 60 * 1000;
