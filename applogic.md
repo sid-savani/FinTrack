@@ -173,4 +173,17 @@ $$\text{FinScore} = \text{Round}\left( \frac{\text{Sum of Earned Points on Activ
      * **+3 points** if safe spending remains positive.
      * **+3 points** if today's spending is under your daily safe spend limit (or if you spent nothing today).
 
+---
 
+## 10. The Virtual Savings Vault & Ledger Reversals
+
+To prevent your Net Worth ("Money Remaining") from underreporting when you save money for future goals, FinTrack utilizes a virtual account called the **Savings Vault 🔒**.
+
+* **Dynamic Transfers**: Allocating money to goals is recorded as a transfer.
+  * *Deposits* subtract from Bank/Cash and add to the Savings Vault.
+  * *Withdrawals* add to Bank/Cash and subtract from the Savings Vault.
+* **Overdraft & Negative Balance Validation**: Because the vault represents locked physical savings, you cannot spend more than the vault actually holds. The app checks balances on all transactions and blocks additions, edits, or deletions that would cause the Savings Vault to drop below zero.
+* **Goal Deletion Fund Return**: If you delete an ongoing or completed goal, the app scans transaction history and deletes all associated savings transfers. This cancels the ledger entries and returns the money back to the source accounts (e.g. Bank).
+* **Completed Goal Actions**:
+  * **Unlock 🔓 (Savings Goals):** Redirects to the transaction creator prefilled as `Income` from the Savings Vault back to `Bank`. Once saved, the goal is marked as *Unlocked*.
+  * **Make Purchase 🛍️ (Spend Goals):** Redirects to the transaction creator prefilled as an `Expense` paid from the `Savings Vault` (which preserves checking balances). Once saved, the goal is marked as *Purchased*.

@@ -163,11 +163,15 @@ export default function DashboardScreen({
   onManageAccounts,
   onOpenProfile,
   onOpenSettings,
+  onInitiateGoalAction,
 }) {
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [accountsModalVisible, setAccountsModalVisible] = useState(false);
   const [finScoreModalVisible, setFinScoreModalVisible] = useState(false);
   const [selectedGoal, setSelectedGoal] = useState(null);
+
+  const [isGoalSelectionMode, setIsGoalSelectionMode] = useState(false);
+  const [selectedGoalIds, setSelectedGoalIds] = useState(new Set());
 
   const [quickSaveGoal, setQuickSaveGoal] = useState(null);
   const [quickSaveAmount, setQuickSaveAmount] = useState('0');
@@ -261,6 +265,53 @@ export default function DashboardScreen({
     setGoalModalVisible(true);
   };
 
+  const handleGoalLongPress = (goal) => {
+    setIsGoalSelectionMode(true);
+    setSelectedGoalIds(new Set([goal.id]));
+  };
+
+  const handleGoalPress = (goal) => {
+    if (isGoalSelectionMode) {
+      setSelectedGoalIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(goal.id)) {
+          next.delete(goal.id);
+        } else {
+          next.add(goal.id);
+        }
+        return next;
+      });
+    } else {
+      handlePressGoalTimelineCard(goal);
+    }
+  };
+
+  const handleCancelGoalSelection = () => {
+    setIsGoalSelectionMode(false);
+    setSelectedGoalIds(new Set());
+  };
+
+  const handleBulkDeleteGoals = () => {
+    if (selectedGoalIds.size === 0) return;
+
+    Alert.alert(
+      'Delete Selected Goals?',
+      `Are you sure you want to delete the ${selectedGoalIds.size} selected goals?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete All',
+          style: 'destructive',
+          onPress: () => {
+            const idsToDelete = Array.from(selectedGoalIds);
+            onDeleteGoal(idsToDelete);
+            handleCancelGoalSelection();
+          },
+        },
+      ]
+    );
+  };
+
   const handleQuickAddIncrement = (increment) => {
     if (!quickSaveGoal) return;
     const current = Number(quickSaveAmount) || 0;
@@ -308,6 +359,29 @@ export default function DashboardScreen({
         onOpenProfile={onOpenProfile}
         onOpenSettings={onOpenSettings}
       />
+      {isGoalSelectionMode && (
+        <View style={styles.selectionBar}>
+          <Text style={styles.selectionTitle}>{selectedGoalIds.size} Selected</Text>
+          <View style={styles.selectionActions}>
+            <TouchableOpacity
+              onPress={handleCancelGoalSelection}
+              style={styles.selectionCancelButton}
+            >
+              <Text style={styles.selectionCancelText}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleBulkDeleteGoals}
+              disabled={selectedGoalIds.size === 0}
+              style={[
+                styles.selectionDeleteButton,
+                selectedGoalIds.size === 0 && styles.disabledButton,
+              ]}
+            >
+              <Text style={styles.selectionDeleteText}>Delete ({selectedGoalIds.size})</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
       <ScrollView 
         contentContainerStyle={styles.content} 
         showsVerticalScrollIndicator={false}
@@ -446,6 +520,11 @@ export default function DashboardScreen({
           onPressGoalCard={handlePressGoalTimelineCard}
           onPressQuickSave={handlePressQuickSave}
           onScrollActiveChange={setDashboardScrollEnabled}
+          isGoalSelectionMode={isGoalSelectionMode}
+          selectedGoalIds={selectedGoalIds}
+          onGoalLongPress={handleGoalLongPress}
+          onGoalPress={handleGoalPress}
+          onInitiateGoalAction={onInitiateGoalAction}
         />
         <TipCard />
         <RecentTransactions
@@ -558,7 +637,9 @@ export default function DashboardScreen({
                                   <View key={acc.id} style={styles.accountItem}>
                                     <View style={styles.accountLeft}>
                                       <View style={[styles.accountDot, { backgroundColor: acc.color }]} />
-                                      <Text style={styles.accountTitle}>{acc.title}</Text>
+                                      <Text style={styles.accountTitle}>
+                                        {acc.title}{acc.id === 'goal_vault' ? ' 🔒' : ''}
+                                      </Text>
                                     </View>
                                     <View style={styles.accountRight}>
                                       <Text style={styles.accountBalance}>{formatMoney(balance)}</Text>
@@ -1363,5 +1444,54 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 10,
     fontWeight: '700',
+  },
+  selectionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    ...shadows.card,
+  },
+  selectionTitle: {
+    color: colors.navy,
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  selectionActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  selectionCancelButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  selectionCancelText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  selectionDeleteButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radii.sm,
+    backgroundColor: '#FFE7EB',
+    borderWidth: 1,
+    borderColor: '#FDBCC5',
+  },
+  selectionDeleteText: {
+    color: '#D62F4C',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
 });

@@ -476,180 +476,181 @@ export default function GoalModal({
                   </View>
                 </View>
               ) : (
-                <ScrollView
-                  style={styles.formContainer}
-                  contentContainerStyle={styles.formContent}
-                  keyboardShouldPersistTaps="handled"
-                  showsVerticalScrollIndicator={false}
-                >
-                  {/* Error Banner */}
-                  {!!error && (
-                    <View style={styles.errorBanner}>
-                      <Text style={styles.errorBannerText}>{error}</Text>
-                    </View>
-                  )}
+                <>
+                  <ScrollView
+                    style={styles.formContainer}
+                    contentContainerStyle={styles.formContent}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                  >
+                    {/* Error Banner */}
+                    {!!error && (
+                      <View style={styles.errorBanner}>
+                        <Text style={styles.errorBannerText}>{error}</Text>
+                      </View>
+                    )}
 
-                  {goal && (
-                    <View style={styles.typeBadgeContainer}>
-                      <Text style={styles.typeBadgeLabel}>Goal Type:</Text>
-                      <View style={[styles.typeBadge, { backgroundColor: selectedType === 'savings' ? colors.blue + '15' : colors.amber + '15' }]}>
-                        <Text style={[styles.typeBadgeText, { color: selectedType === 'savings' ? colors.blue : colors.amber }]}>
-                          {selectedType === 'savings' ? '💰 Savings Goal' : '🛍️ Spend Goal'}
-                        </Text>
+                    {goal && (
+                      <View style={styles.typeBadgeContainer}>
+                        <Text style={styles.typeBadgeLabel}>Goal Type:</Text>
+                        <View style={[styles.typeBadge, { backgroundColor: selectedType === 'savings' ? colors.blue + '15' : colors.amber + '15' }]}>
+                          <Text style={[styles.typeBadgeText, { color: selectedType === 'savings' ? colors.blue : colors.amber }]}>
+                            {selectedType === 'savings' ? '💰 Savings Goal' : '🛍️ Spend Goal'}
+                          </Text>
+                        </View>
+                      </View>
+                    )}
+
+                    <Text style={styles.label}>Goal Name</Text>
+                    <TextInput
+                      value={name}
+                      onChangeText={(val) => {
+                        setName(val);
+                        setError('');
+                      }}
+                      placeholder="e.g. New Gaming Laptop, Emergency Fund"
+                      placeholderTextColor={colors.textMuted}
+                      style={styles.input}
+                    />
+
+                    <View style={styles.row}>
+                      <View style={styles.flexItem}>
+                        <Text style={styles.label}>Target Amount</Text>
+                        <TextInput
+                          value={targetAmount}
+                          onChangeText={(val) => {
+                            setTargetAmount(val);
+                            setError('');
+                          }}
+                          placeholder={`${getCurrencySymbol()}0.00`}
+                          placeholderTextColor={colors.textMuted}
+                          keyboardType="decimal-pad"
+                          style={styles.input}
+                        />
+                      </View>
+                      <View style={styles.flexItem}>
+                        <Text style={styles.label}>Already Saved</Text>
+                        <TextInput
+                          value={savedAmount}
+                          onChangeText={(val) => {
+                            setSavedAmount(val);
+                            setError('');
+                          }}
+                          placeholder={`${getCurrencySymbol()}0.00`}
+                          placeholderTextColor={colors.textMuted}
+                          keyboardType="decimal-pad"
+                          style={styles.input}
+                        />
                       </View>
                     </View>
-                  )}
 
-                <Text style={styles.label}>Goal Name</Text>
-                <TextInput
-                  value={name}
-                  onChangeText={(val) => {
-                    setName(val);
-                    setError('');
-                  }}
-                  placeholder="e.g. New Gaming Laptop, Emergency Fund"
-                  placeholderTextColor={colors.textMuted}
-                  style={styles.input}
-                />
+                    {goal && (
+                      <View style={styles.quickSaveContainer}>
+                        <Text style={styles.label}>Quick Add Savings</Text>
+                        <View style={styles.quickSaveRow}>
+                          <TextInput
+                            value={quickAddAmount}
+                            onChangeText={(val) => {
+                              setQuickAddAmount(val);
+                              setError('');
+                            }}
+                            placeholder={`+${getCurrencySymbol()}0.00`}
+                            placeholderTextColor={colors.textMuted}
+                            keyboardType="decimal-pad"
+                            style={[styles.input, styles.quickSaveInput]}
+                          />
+                          <Pressable
+                            onPress={handleApplyQuickSave}
+                            style={({ pressed }) => [
+                              styles.quickSaveBtn,
+                              pressed && styles.pressed,
+                            ]}
+                          >
+                            <Text style={styles.quickSaveBtnText}>Add</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    )}
 
-                <View style={styles.row}>
-                  <View style={styles.flexItem}>
-                    <Text style={styles.label}>Target Amount</Text>
-                    <TextInput
-                      value={targetAmount}
-                      onChangeText={(val) => {
-                        setTargetAmount(val);
-                        setError('');
-                      }}
-                      placeholder={`${getCurrencySymbol()}0.00`}
-                      placeholderTextColor={colors.textMuted}
-                      keyboardType="decimal-pad"
-                      style={styles.input}
-                    />
-                  </View>
-                  <View style={styles.flexItem}>
-                    <Text style={styles.label}>Already Saved</Text>
-                    <TextInput
-                      value={savedAmount}
-                      onChangeText={(val) => {
-                        setSavedAmount(val);
-                        setError('');
-                      }}
-                      placeholder={`${getCurrencySymbol()}0.00`}
-                      placeholderTextColor={colors.textMuted}
-                      keyboardType="decimal-pad"
-                      style={styles.input}
-                    />
-                  </View>
-                </View>
-
-                {goal && (
-                  <View style={styles.quickSaveContainer}>
-                    <Text style={styles.label}>Quick Add Savings</Text>
-                    <View style={styles.quickSaveRow}>
+                    <Text style={styles.label}>Target Date</Text>
+                    <View style={styles.dateInputWrapper}>
                       <TextInput
-                        value={quickAddAmount}
+                        value={targetDate}
                         onChangeText={(val) => {
-                          setQuickAddAmount(val);
+                          setTargetDate(val);
                           setError('');
                         }}
-                        placeholder={`+${getCurrencySymbol()}0.00`}
+                        placeholder="YYYY-MM-DD"
                         placeholderTextColor={colors.textMuted}
-                        keyboardType="decimal-pad"
-                        style={[styles.input, styles.quickSaveInput]}
+                        style={[styles.input, styles.dateInput]}
                       />
-                      <Pressable
-                        onPress={handleApplyQuickSave}
-                        style={({ pressed }) => [
-                          styles.quickSaveBtn,
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Text style={styles.quickSaveBtnText}>Add</Text>
+                      <Pressable onPress={openCalendar} style={({ pressed }) => [styles.calendarBtn, pressed && styles.pressed]}>
+                        <Image source={require('../../assets/calendarlogo.png')} style={styles.calendarIcon} resizeMode="contain" />
                       </Pressable>
                     </View>
-                  </View>
-                )}
 
-                <Text style={styles.label}>Target Date</Text>
-                <View style={styles.dateInputWrapper}>
-                  <TextInput
-                    value={targetDate}
-                    onChangeText={(val) => {
-                      setTargetDate(val);
-                      setError('');
-                    }}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor={colors.textMuted}
-                    style={[styles.input, styles.dateInput]}
-                  />
-                  <Pressable onPress={openCalendar} style={({ pressed }) => [styles.calendarBtn, pressed && styles.pressed]}>
-                    <Image source={require('../../assets/calendarlogo.png')} style={styles.calendarIcon} resizeMode="contain" />
-                  </Pressable>
-                </View>
+                    <Text style={styles.label}>Priority</Text>
+                    <View style={styles.priorityContainer}>
+                      {priorityOptions.map((opt) => {
+                        const isSelected = priority === opt;
+                        let activeBtnStyle = styles.priorityBtnActive;
+                        let activeTextStyle = styles.priorityBtnTextActive;
 
-                <Text style={styles.label}>Priority</Text>
-                <View style={styles.priorityContainer}>
-                  {priorityOptions.map((opt) => {
-                    const isSelected = priority === opt;
-                    let activeBtnStyle = styles.priorityBtnActive;
-                    let activeTextStyle = styles.priorityBtnTextActive;
+                        if (isSelected) {
+                          if (opt === 'High') activeBtnStyle = styles.priorityHigh;
+                          else if (opt === 'Low') activeBtnStyle = styles.priorityLow;
+                          else activeBtnStyle = styles.priorityMedium;
+                        }
 
-                    if (isSelected) {
-                      if (opt === 'High') activeBtnStyle = styles.priorityHigh;
-                      else if (opt === 'Low') activeBtnStyle = styles.priorityLow;
-                      else activeBtnStyle = styles.priorityMedium;
-                    }
+                        return (
+                          <Pressable
+                            key={opt}
+                            onPress={() => setPriority(opt)}
+                            style={[styles.priorityBtn, isSelected && activeBtnStyle]}
+                          >
+                            <Text style={[styles.priorityBtnText, isSelected && activeTextStyle]}>{opt}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
 
-                    return (
-                      <Pressable
-                        key={opt}
-                        onPress={() => setPriority(opt)}
-                        style={[styles.priorityBtn, isSelected && activeBtnStyle]}
-                      >
-                        <Text style={[styles.priorityBtnText, isSelected && activeTextStyle]}>{opt}</Text>
+                    <Text style={styles.label}>Optional Notes</Text>
+                    <TextInput
+                      value={notes}
+                      onChangeText={setNotes}
+                      placeholder={`e.g. Best price on Amazon is ${getCurrencySymbol()}950`}
+                      placeholderTextColor={colors.textMuted}
+                      multiline
+                      numberOfLines={2}
+                      style={[styles.input, styles.textArea]}
+                    />
+
+                    {goal && (
+                      <View style={styles.completedCheckboxContainer}>
+                        <Pressable
+                          style={[styles.checkbox, completed && styles.checkboxChecked]}
+                          onPress={() => setCompleted(!completed)}
+                        >
+                          {completed && <Text style={styles.checkboxCheckmark}>✓</Text>}
+                        </Pressable>
+                        <Text style={styles.checkboxLabel} onPress={() => setCompleted(!completed)}>
+                          Mark goal as completed
+                        </Text>
+                      </View>
+                    )}
+                  </ScrollView>
+
+                  <View style={styles.footer}>
+                    {goal && (
+                      <Pressable onPress={handleDelete} style={({ pressed }) => [styles.deleteBtn, pressed && styles.pressed]}>
+                        <Text style={styles.deleteBtnText}>Delete Goal</Text>
                       </Pressable>
-                    );
-                  })}
-                </View>
-
-                <Text style={styles.label}>Optional Notes</Text>
-                <TextInput
-                  value={notes}
-                  onChangeText={setNotes}
-                  placeholder={`e.g. Best price on Amazon is ${getCurrencySymbol()}950`}
-                  placeholderTextColor={colors.textMuted}
-                  multiline
-                  numberOfLines={2}
-                  style={[styles.input, styles.textArea]}
-                />
-
-                {goal && (
-                  <View style={styles.completedCheckboxContainer}>
-                    <Pressable
-                      style={[styles.checkbox, completed && styles.checkboxChecked]}
-                      onPress={() => setCompleted(!completed)}
-                    >
-                      {completed && <Text style={styles.checkboxCheckmark}>✓</Text>}
+                    )}
+                    <Pressable onPress={handleSubmit} style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed]}>
+                      <Text style={styles.saveBtnText}>{goal ? 'Save Changes' : 'Create Goal'}</Text>
                     </Pressable>
-                    <Text style={styles.checkboxLabel} onPress={() => setCompleted(!completed)}>
-                      Mark goal as completed
-                    </Text>
                   </View>
-                )}
-
-                {/* Action Buttons */}
-                <View style={styles.actionsContainer}>
-                  {goal && (
-                    <Pressable onPress={handleDelete} style={({ pressed }) => [styles.deleteBtn, pressed && styles.pressed]}>
-                      <Text style={styles.deleteBtnText}>Delete Goal</Text>
-                    </Pressable>
-                  )}
-                  <Pressable onPress={handleSubmit} style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed]}>
-                    <Text style={styles.saveBtnText}>{goal ? 'Save Changes' : 'Create Goal'}</Text>
-                  </Pressable>
-                </View>
-              </ScrollView>
+                </>
               )}
             </Animated.View>
           </KeyboardAvoidingView>
@@ -797,6 +798,7 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     width: '100%',
+    flexShrink: 1,
   },
   formContent: {
     paddingHorizontal: spacing.xl,
@@ -925,10 +927,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  actionsContainer: {
+  footer: {
     flexDirection: 'row',
     gap: spacing.md,
-    marginTop: spacing.lg,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.lg,
   },
   saveBtn: {
     flex: 1.5,

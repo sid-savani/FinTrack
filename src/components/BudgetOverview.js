@@ -38,6 +38,11 @@ const BudgetOverview = forwardRef(function BudgetOverview({
   onPressGoalCard,
   onPressQuickSave,
   onScrollActiveChange,
+  isGoalSelectionMode = false,
+  selectedGoalIds = new Set(),
+  onGoalLongPress,
+  onGoalPress,
+  onInitiateGoalAction,
 }, ref) {
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [isChartModalVisible, setIsChartModalVisible] = useState(false);
@@ -664,10 +669,16 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                   <TouchableOpacity
                     key={g.id}
                     activeOpacity={0.7}
-                    onPress={() => onPressGoalCard && onPressGoalCard(g)}
-                    style={styles.goalItemCard}
+                    onPress={() => onGoalPress ? onGoalPress(g) : (onPressGoalCard && onPressGoalCard(g))}
+                    onLongPress={() => onGoalLongPress && onGoalLongPress(g)}
+                    style={[styles.goalItemCard, selectedGoalIds.has(g.id) && styles.goalCardSelected]}
                   >
                     <View style={styles.goalItemHeader}>
+                      {isGoalSelectionMode && (
+                        <View style={[styles.checkboxContainer, selectedGoalIds.has(g.id) && styles.checkboxSelected]}>
+                          {selectedGoalIds.has(g.id) && <View style={styles.checkboxInner} />}
+                        </View>
+                      )}
                       <View style={styles.goalItemTitleGroup}>
                         <View style={styles.goalPlaceholderIconContainer}>
                           <Text style={styles.goalPlaceholderIcon}>{g.type === 'savings' ? '💰' : '🛍️'}</Text>
@@ -706,28 +717,64 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                     <View style={styles.goalItemFooter}>
                       <Text style={styles.goalItemDaysLeft}>{req.daysRemaining} days left</Text>
                       <View style={styles.goalFooterRight}>
-                        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalItemDailySave}>
-                          {g.completed || g.savedAmount >= g.targetAmount
-                            ? (g.savedAmount > g.targetAmount
+                        {g.completed || g.savedAmount >= g.targetAmount ? (
+                          <View style={styles.completedActionRow}>
+                            <Text style={styles.goalCompletedText}>
+                              {g.savedAmount > g.targetAmount
                                 ? `Completed (+${formatMoney(g.savedAmount - g.targetAmount)} extra)`
-                                : 'Completed')
-                            : `Save ${formatDailyRate(req.recommendedDailySaving)}/day • ${
+                                : 'Completed'}
+                            </Text>
+                            {!isGoalSelectionMode && (
+                              <TouchableOpacity
+                                onPress={(e) => {
+                                  e.stopPropagation();
+                                  if (g.type === 'savings') {
+                                    if (!g.unlocked) {
+                                      onInitiateGoalAction && onInitiateGoalAction(g);
+                                    }
+                                  } else {
+                                    if (!g.purchased) {
+                                      onInitiateGoalAction && onInitiateGoalAction(g);
+                                    }
+                                  }
+                                }}
+                                activeOpacity={0.7}
+                                disabled={g.type === 'savings' ? g.unlocked : g.purchased}
+                                style={[
+                                  styles.actionBtnCompleted,
+                                  (g.type === 'savings' ? g.unlocked : g.purchased) && styles.actionBtnCompletedDisabled
+                                ]}
+                              >
+                                <Text style={styles.actionBtnCompletedText}>
+                                  {g.type === 'savings'
+                                    ? (g.unlocked ? 'Unlocked 🔓' : 'Unlock 🔓')
+                                    : (g.purchased ? 'Purchased 🛍️' : 'Make Purchase')}
+                                </Text>
+                              </TouchableOpacity>
+                            )}
+                          </View>
+                        ) : (
+                          <>
+                            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalItemDailySave}>
+                              {`Save ${formatDailyRate(req.recommendedDailySaving)}/day • ${
                                 req.cycleSavingsRemaining < 0.5
                                   ? 'Cycle Reached!'
                                   : `Cycle: ${formatMoney(req.cycleSavingsRemaining)} left`
                               }`}
-                        </Text>
-                        {!(g.completed || g.savedAmount >= g.targetAmount) && (
-                          <TouchableOpacity
-                            onPress={(e) => {
-                              e.stopPropagation();
-                              onPressQuickSave && onPressQuickSave(g);
-                            }}
-                            activeOpacity={0.7}
-                            style={styles.inlineAddBtn}
-                          >
-                            <Text style={styles.inlineAddBtnText}>+{getCurrencySymbol()}</Text>
-                          </TouchableOpacity>
+                            </Text>
+                            {!isGoalSelectionMode && (
+                              <TouchableOpacity
+                                onPress={(e) => {
+                                  e.stopPropagation();
+                                  onPressQuickSave && onPressQuickSave(g);
+                                }}
+                                activeOpacity={0.7}
+                                style={styles.inlineAddBtn}
+                              >
+                                <Text style={styles.inlineAddBtnText}>+{getCurrencySymbol()}</Text>
+                              </TouchableOpacity>
+                            )}
+                          </>
                         )}
                       </View>
                     </View>
@@ -1452,6 +1499,34 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
   },
+  completedActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    flex: 1,
+    gap: 8,
+  },
+  goalCompletedText: {
+    color: colors.success || '#10B981',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  actionBtnCompleted: {
+    backgroundColor: '#3B82F6',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionBtnCompletedDisabled: {
+    backgroundColor: '#10B981',
+  },
+  actionBtnCompletedText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '700',
+  },
   headerContainer: {
     marginBottom: spacing.md,
   },
@@ -1566,5 +1641,30 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     ...shadows.card,
     elevation: 5,
+  },
+  goalCardSelected: {
+    borderColor: colors.primary,
+    backgroundColor: '#FAFDFB',
+  },
+  checkboxContainer: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+    alignSelf: 'center',
+  },
+  checkboxSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  checkboxInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
   },
 });

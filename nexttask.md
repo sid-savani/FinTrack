@@ -50,6 +50,11 @@
 - Single line layout optimization for status counters (gap: 10px, padding: 6px, font size: 11px)
 - Self-Healing Recurring Bills Rollback safety checks and >= payment checking to prevent clock desyncs
 - FinScore Temporal Dead Zone crash fix in goals calculation callback
+- Virtual Savings Vault account routing deposits/withdrawals dynamically to preserve total Net Worth while locking spendable balances, and protected the vault from deletion/editing in Manage Accounts
+- Implemented strict overdraft/negative balance validation checks on the Savings Vault, blocking transaction additions, modifications, or deletions that would cause the vault balance to drop below zero
+- Added automatic savings fund return on goal deletion: deleting a goal (ongoing or completed) automatically deletes all linked savings transfer transactions, restoring the funds back to their source accounts
+- Implemented redirection actions for completed goals on the Dashboard Goal Timeline: Savings Goals feature an "Unlock 🔓" button to return funds to Bank, and Spend Goals feature a "Make Purchase 🛍️" button to buy items from the vault. Both actions pre-populate the transaction form with name, amount, type, account, and category
+- Appended visual lock symbol indicator (`🔒`) next to "Savings Vault" in the Dashboard accounts modal, FAB creation form, and details edit modal
 
 ## Next Goal
 Implement Phase 2 - Shopping List workflow.

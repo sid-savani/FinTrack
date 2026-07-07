@@ -450,7 +450,7 @@ export const buildDashboardData = (budgetState) => {
     0
   );
   const totalIncome = budgetState.monthlyIncome + totalAdditionalIncome;
-  const remainingBalance = totalStartingBalance + totalIncome - totalExpenses;
+  let remainingBalance = totalStartingBalance + totalIncome - totalExpenses;
 
   // Calculate current cycle statistics
   const currentCycleStart = getCurrentCycleStart(budgetState.incomeSchedule);
@@ -561,10 +561,21 @@ export const buildDashboardData = (budgetState) => {
   const discretionarySafeSpend = currentCycleIncome - committedExpenses - totalGoalSavingsCycle;
 
   // Compute dynamic account balances
-  const accountsList = Array.isArray(budgetState.accounts) ? budgetState.accounts : [
-    { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
-    { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
-    { id: 'ewallet', title: 'E-Wallet', color: '#8B5CF6', icon: 'wallet' },
+  const goalVaultAccount = {
+    id: 'goal_vault',
+    title: 'Savings Vault',
+    color: '#D97706', // Premium gold color
+    icon: 'safe-square',
+    isVirtual: true,
+  };
+
+  const accountsList = [
+    ...(Array.isArray(budgetState.accounts) ? budgetState.accounts : [
+      { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
+      { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
+      { id: 'ewallet', title: 'E-Wallet', color: '#8B5CF6', icon: 'wallet' },
+    ]),
+    goalVaultAccount,
   ];
 
   const accountBalances = {};
@@ -582,16 +593,30 @@ export const buildDashboardData = (budgetState) => {
       processedBaseIncome = true;
     }
 
-    if (isIncome) {
-      accountBalances[accId] = (accountBalances[accId] ?? 0) + amountVal;
+    if (t.category === 'savings' && t.goalId) {
+      // Savings deposit or withdrawal is a transfer to/from the Savings Vault
+      if (t.type === 'expense') {
+        accountBalances[accId] = (accountBalances[accId] ?? 0) - amountVal;
+        accountBalances['goal_vault'] = (accountBalances['goal_vault'] ?? 0) + amountVal;
+      } else {
+        accountBalances[accId] = (accountBalances[accId] ?? 0) + amountVal;
+        accountBalances['goal_vault'] = (accountBalances['goal_vault'] ?? 0) - amountVal;
+      }
     } else {
-      accountBalances[accId] = (accountBalances[accId] ?? 0) - amountVal;
+      if (isIncome) {
+        accountBalances[accId] = (accountBalances[accId] ?? 0) + amountVal;
+      } else {
+        accountBalances[accId] = (accountBalances[accId] ?? 0) - amountVal;
+      }
     }
   });
 
   if (!processedBaseIncome && budgetState.monthlyIncome > 0) {
     accountBalances['bank'] = (accountBalances['bank'] ?? 0) + budgetState.monthlyIncome;
   }
+
+  // Set total remaining balance to the exact sum of all account balances (Net Worth)
+  remainingBalance = accountsList.reduce((sum, acc) => sum + (accountBalances[acc.id] || 0), 0);
 
   const budgetSummary = {
     income: currentCycleIncome,

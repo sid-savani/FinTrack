@@ -73,7 +73,12 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Calibrated the category list visible height bounds to `290px` to comfortably fit exactly 3 items cleanly on launch without clipping the third item
 - Switchable base currency preference (USD / INR) in settings with dynamic rendering updates across all screens
 - Optional manual exchange rate conversion rate dialog prompting on currency switch, enabling users to multiply and migrate existing transactions, budgets, income, account opening balances, goals, and recurring expenses to the new base currency, with skip/fallback triggers to prevent errors
-
+- Integrated virtual Savings Vault account routing deposits/withdrawals dynamically to preserve total Net Worth while locking spendable balances, and protected the vault from deletion/editing in Manage Accounts.
+- Enabled direct transaction logging and updates to/from the Savings Vault by routing dynamic computed account lists to FAB and edit forms.
+- Enforced strict overdraft and negative balance protection rules on the Savings Vault inside creation, update, and deletion routines.
+- Created automatic fund return on goal deletion: removing a goal automatically deletes linked savings history and refunds checking/cash balances.
+- Added completed goal redirection action triggers ("Unlock" to return savings to Bank, and "Make Purchase" to buy items from the vault) which pre-populate the transaction forms.
+- Added visual lock icon indicators (`🔒`) to the Savings Vault in list selectors, modals, and managers.
 
 ## In Progress
 

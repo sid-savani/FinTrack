@@ -395,7 +395,7 @@ export default function TransactionDetailsModal({
                       ]}
                     >
                       <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
-                        {account.title}
+                        {account.title}{account.id === 'goal_vault' ? ' 🔒' : ''}
                       </Text>
                     </Pressable>
                   );

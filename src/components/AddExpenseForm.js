@@ -53,6 +53,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
   onAddCategory,
   onStateChange,
   hideSubmitButton = false,
+  prefilledTx = null,
 }, ref) {
   const activeAccounts = accounts.length > 0 ? accounts : [
     { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
@@ -60,15 +61,31 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
     { id: 'ewallet', title: 'E-Wallet', color: '#8B5CF6', icon: 'wallet' },
   ];
 
-  const [transactionType, setTransactionType] = useState('expense'); // 'expense' or 'income'
+  const [transactionType, setTransactionType] = useState(() => prefilledTx?.type || 'expense');
   const [form, setForm] = useState(() => ({
-    title: '',
-    amount: '',
-    category: categories.length > 0 ? categories[0].id : '',
-    accountId: activeAccounts[0].id,
-    type: 'expense',
-    date: getCurrentDateLabel(),
+    title: prefilledTx?.title || '',
+    amount: prefilledTx?.amount || '',
+    category: prefilledTx?.category || (categories.length > 0 ? categories[0].id : ''),
+    accountId: prefilledTx?.accountId || activeAccounts[0].id,
+    type: prefilledTx?.type || 'expense',
+    date: prefilledTx?.date || getCurrentDateLabel(),
+    goalId: prefilledTx?.goalId || null,
   }));
+
+  useEffect(() => {
+    if (prefilledTx) {
+      setTransactionType(prefilledTx.type || 'expense');
+      setForm({
+        title: prefilledTx.title || '',
+        amount: prefilledTx.amount || '',
+        category: prefilledTx.category || (categories.length > 0 ? categories[0].id : ''),
+        accountId: prefilledTx.accountId || (activeAccounts.find(a => a.id === prefilledTx.accountId)?.id || activeAccounts[0].id),
+        type: prefilledTx.type || 'expense',
+        date: prefilledTx.date || getCurrentDateLabel(),
+        goalId: prefilledTx.goalId || null,
+      });
+    }
+  }, [prefilledTx]);
 
   // Modals state
   const [isMoreModalVisible, setIsMoreModalVisible] = useState(false);
@@ -500,7 +517,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
               ]}
             >
               <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
-                {account.title}
+                {account.title}{account.id === 'goal_vault' ? ' 🔒' : ''}
               </Text>
             </Pressable>
           );

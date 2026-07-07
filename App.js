@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, View } from 'react-native';
+import { AppState, Platform, SafeAreaView, StatusBar as NativeStatusBar, StyleSheet, View, Alert } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
 import BottomNavigation from './src/components/BottomNavigation';
@@ -21,6 +21,7 @@ import {
   getCurrentCycleStart,
   getScheduledDueDatesBetween,
   setGlobalCurrency,
+  formatMoney,
 } from './src/data/dashboardData';
 import { loadBudgetState, saveBudgetState } from './src/data/budgetStorage';
 import { calculateFinScore, calculatePreviousCycleScore } from './src/data/finScoreService';
@@ -405,6 +406,36 @@ export default function App() {
   const [modalVisible, setModalVisible] = useState(false);
   const [toast, setToast] = useState({ visible: false, message: '' });
   const [pendingBudgetNavigation, setPendingBudgetNavigation] = useState(null);
+  const [prefilledTx, setPrefilledTx] = useState(null);
+
+  useEffect(() => {
+    if (activeScreen !== 'add') {
+      setPrefilledTx(null);
+    }
+  }, [activeScreen]);
+
+  const handleInitiateGoalAction = (goal) => {
+    if (goal.type === 'savings') {
+      setPrefilledTx({
+        title: `Unlocked: ${goal.name}`,
+        amount: String(goal.targetAmount),
+        category: 'savings',
+        type: 'income',
+        accountId: 'bank',
+        goalId: goal.id,
+      });
+    } else {
+      setPrefilledTx({
+        title: `Purchase: ${goal.name}`,
+        amount: String(goal.targetAmount),
+        category: 'shopping',
+        type: 'expense',
+        accountId: 'goal_vault',
+        goalId: goal.id,
+      });
+    }
+    setActiveScreen('add');
+  };
 
   const showToast = (message) => {
     setToast({ visible: true, message });
@@ -687,14 +718,46 @@ export default function App() {
       return false;
     }
 
-    const nextTransaction = createTransactionRecord(transactionData);
+    // Validation: check if vault has sufficient funds for this direct expense
+    if (transactionData.accountId === 'goal_vault' && transactionData.type !== 'income') {
+      const currentVaultBalance = dashboardData.budgetSummary.accountBalances['goal_vault'] || 0;
+      if (amount > currentVaultBalance) {
+        Alert.alert(
+          'Insufficient Funds',
+          `You only have ${formatMoney(currentVaultBalance)} saved in your Savings Vault, but you are trying to spend ${formatMoney(amount)}.`
+        );
+        return false;
+      }
+    }
+
+    const nextTransaction = {
+      ...createTransactionRecord(transactionData),
+      goalId: transactionData.goalId || null,
+    };
 
     setBudgetState((currentState) => {
       const nextTransactions = [nextTransaction, ...currentState.transactions];
       nextTransactions.sort((a, b) => b.createdAt - a.createdAt);
+
+      let nextGoals = currentState.goals || [];
+      if (transactionData.goalId) {
+        nextGoals = nextGoals.map((g) => {
+          if (g.id === transactionData.goalId) {
+            return {
+              ...g,
+              completed: true,
+              unlocked: transactionData.type === 'income' ? true : g.unlocked,
+              purchased: transactionData.type === 'expense' ? true : g.purchased,
+            };
+          }
+          return g;
+        });
+      }
+
       return {
         ...currentState,
         transactions: nextTransactions,
+        goals: nextGoals,
         expensesByCategory: rebuildExpensesByCategory(nextTransactions),
       };
     });
@@ -997,6 +1060,52 @@ export default function App() {
       return false;
     }
 
+    const currentTx = budgetState.transactions.find((t) => t.id === transactionId);
+    const nextType = currentTx.type || (currentTx.category === 'income' ? 'income' : 'expense');
+
+    // Validation 1: check if vault has sufficient funds for this direct expense update
+    if (updates.accountId === 'goal_vault' && nextType !== 'income') {
+      const currentVaultBalance = dashboardData.budgetSummary.accountBalances['goal_vault'] || 0;
+      const alreadySpent = currentTx.accountId === 'goal_vault' ? currentTx.amountValue : 0;
+      const availableVaultBalance = currentVaultBalance + alreadySpent;
+      if (amount > availableVaultBalance) {
+        Alert.alert(
+          'Insufficient Funds',
+          `You only have ${formatMoney(availableVaultBalance)} available in your Savings Vault, but you are trying to spend ${formatMoney(amount)}.`
+        );
+        return false;
+      }
+    }
+
+    // Validation 2: check if reducing/modifying savings deposits or increasing withdrawals makes the vault negative
+    if (currentTx.category === 'savings' && currentTx.goalId) {
+      const currentVaultBalance = dashboardData.budgetSummary.accountBalances['goal_vault'] || 0;
+      if (currentTx.type === 'expense') {
+        const vaultDiff = amount - currentTx.amountValue;
+        if (vaultDiff < 0) { // reducing deposit amount
+          const decreaseAmount = Math.abs(vaultDiff);
+          if (decreaseAmount > currentVaultBalance) {
+            Alert.alert(
+              'Insufficient Funds',
+              `Reducing this deposit by ${formatMoney(decreaseAmount)} would make your Savings Vault balance negative.`
+            );
+            return false;
+          }
+        }
+      } else {
+        const vaultDiff = amount - currentTx.amountValue;
+        if (vaultDiff > 0) { // increasing withdrawal amount
+          if (vaultDiff > currentVaultBalance) {
+            Alert.alert(
+              'Insufficient Funds',
+              `Withdrawing an extra ${formatMoney(vaultDiff)} would make your Savings Vault balance negative.`
+            );
+            return false;
+          }
+        }
+      }
+    }
+
     setBudgetState((currentState) => {
       const transactionIndex = currentState.transactions.findIndex((transaction) => transaction.id === transactionId);
 
@@ -1067,6 +1176,37 @@ export default function App() {
     const idsToDelete = Array.isArray(transactionIdOrIds)
       ? transactionIdOrIds
       : [transactionIdOrIds];
+
+    // Validation: make sure deleting these transactions doesn't result in a negative vault balance
+    const txsToDelete = budgetState.transactions.filter(t => idsToDelete.includes(t.id));
+    let netVaultChange = 0;
+    txsToDelete.forEach(t => {
+      if (t.category === 'savings' && t.goalId) {
+        if (t.type === 'expense') {
+          netVaultChange -= t.amountValue;
+        } else {
+          netVaultChange += t.amountValue;
+        }
+      } else if (t.accountId === 'goal_vault') {
+        const type = t.type || (t.category === 'income' ? 'income' : 'expense');
+        if (type === 'expense') {
+          netVaultChange += t.amountValue; // refund
+        } else {
+          netVaultChange -= t.amountValue;
+        }
+      }
+    });
+
+    if (netVaultChange < 0) {
+      const currentVaultBalance = dashboardData.budgetSummary.accountBalances['goal_vault'] || 0;
+      if (Math.abs(netVaultChange) > currentVaultBalance) {
+        Alert.alert(
+          'Insufficient Funds',
+          `Deleting these transactions would deduct ${formatMoney(Math.abs(netVaultChange))} from your Savings Vault, but you only have ${formatMoney(currentVaultBalance)} left.`
+        );
+        return false;
+      }
+    }
 
     const deletedTxCount = idsToDelete.length;
     const message = deletedTxCount === 1
@@ -1246,18 +1386,27 @@ export default function App() {
     return true;
   };
 
-  const handleDeleteGoal = (goalId) => {
+  const handleDeleteGoal = (goalIdOrIds) => {
+    const idsToDelete = Array.isArray(goalIdOrIds) ? goalIdOrIds : [goalIdOrIds];
+
     setBudgetState((currentState) => {
-      const nextGoals = (currentState.goals || []).filter((g) => g.id !== goalId);
+      const nextGoals = (currentState.goals || []).filter((g) => !idsToDelete.includes(g.id));
+      // Delete all savings transactions associated with this goal to return the funds to the source accounts
+      const nextTransactions = (currentState.transactions || []).filter(
+        (t) => !(t.category === 'savings' && idsToDelete.includes(t.goalId))
+      );
       return {
         ...currentState,
         goals: nextGoals,
+        transactions: nextTransactions,
+        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
       };
     });
 
+    const deletedCount = idsToDelete.length;
     setToast({
       visible: true,
-      message: 'Goal deleted',
+      message: deletedCount === 1 ? 'Goal deleted' : `${deletedCount} goals deleted`,
     });
 
     return true;
@@ -1469,6 +1618,7 @@ export default function App() {
                 onViewAllTransactions={() => setActiveScreen('transactions')}
                 onDeleteTransaction={handleDeleteTransaction}
                 onManageAccounts={() => setActiveScreen('manageAccounts')}
+                onInitiateGoalAction={handleInitiateGoalAction}
               />
             ) : activeScreen === 'budgets' ? (
               <BudgetCenterScreen
@@ -1494,7 +1644,7 @@ export default function App() {
               <RecurringExpensesScreen
                 recurringExpenses={budgetState.recurringExpenses || []}
                 categories={budgetState.categories}
-                accounts={budgetState.accounts}
+                accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
                 currentCycleStart={getCurrentCycleStart(budgetState.incomeSchedule)}
                 remainingBalance={dashboardData.budgetSummary.remainingBalance}
                 onSaveRecurringExpense={handleSaveRecurringExpense}
@@ -1522,18 +1672,19 @@ export default function App() {
               <AddExpenseScreen
                 title={screens[activeScreen].label}
                 categories={budgetState.categories}
-                accounts={budgetState.accounts}
+                accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
                 onSaveExpense={handleSaveTransaction}
                 onAddCategory={handleAddCategory}
                 onOpenProfile={() => setActiveScreen('profile')}
                 onOpenSettings={() => setActiveScreen('settings')}
+                prefilledTx={prefilledTx}
               />
             ) : activeScreen === 'transactions' ? (
               <TransactionsScreen
                 title={screens[activeScreen].label}
                 transactions={dashboardData.recentTransactions}
                 categories={budgetState.categories}
-                accounts={budgetState.accounts}
+                accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
                 onUpdateTransaction={handleUpdateTransaction}
                 onDeleteTransaction={handleDeleteTransaction}
                 onOpenProfile={() => setActiveScreen('profile')}
@@ -1574,7 +1725,7 @@ export default function App() {
               visible={modalVisible}
               onClose={() => setModalVisible(false)}
               categories={budgetState.categories}
-              accounts={budgetState.accounts}
+              accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
               onSaveExpense={handleSaveExpenseInModal}
               onAddCategory={handleAddCategory}
             />
