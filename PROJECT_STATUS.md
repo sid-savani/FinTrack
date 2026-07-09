@@ -28,7 +28,7 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Built the "Add Income" transaction flow inside the Add tab to record freelance, bonuses, salary adjustments, and gifts
 - Added type-based filters (All, Income, Expenses) with dynamic category chip updating on the Transactions screen
 - Enabled positive sign formatting (+$X) and positive styling (green text) for all income transactions across lists and details modals
-- Summary cards, balance card, budget overview, tip card, and recent transactions UI
+- Summary cards, balance card, budget overview, and recent transactions UI
 - Shared theme system in [src/theme/theme.js](src/theme/theme.js)
 - Reusable presentational components for the main dashboard shell
 - Real, dynamic SVG-based budget donut chart visualization on the Dashboard mapping category colors and spending proportions dynamically

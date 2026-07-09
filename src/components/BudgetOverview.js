@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   Dimensions,
   Modal,
@@ -43,6 +44,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
   onGoalLongPress,
   onGoalPress,
   onInitiateGoalAction,
+  onDeleteGoal,
 }, ref) {
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [isChartModalVisible, setIsChartModalVisible] = useState(false);
@@ -662,7 +664,9 @@ const BudgetOverview = forwardRef(function BudgetOverview({
               {goals.map((g) => {
                 const status = calculateGoalStatus(g);
                 const req = calculateGoalSavingsRequired(g, incomeSchedule, transactions);
-                const progressPercent = g.targetAmount > 0 ? Math.round((g.savedAmount / g.targetAmount) * 100) : 0;
+                const isFinished = g.unlocked || g.purchased;
+                const effectiveSaved = isFinished ? g.targetAmount : g.savedAmount;
+                const progressPercent = g.targetAmount > 0 ? Math.round((effectiveSaved / g.targetAmount) * 100) : 0;
                 const displayProgress = Math.min(100, progressPercent);
 
                 return (
@@ -708,7 +712,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                       </View>
                       <View style={styles.goalItemProgressRow}>
                         <Text style={styles.goalItemAmount}>
-                          {formatMoney(g.savedAmount)} / {formatMoney(g.targetAmount)}
+                          {formatMoney(effectiveSaved)} / {formatMoney(g.targetAmount)}
                         </Text>
                         <Text style={styles.goalItemProgressPct}>{progressPercent}%</Text>
                       </View>
@@ -725,32 +729,53 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                                 : 'Completed'}
                             </Text>
                             {!isGoalSelectionMode && (
-                              <TouchableOpacity
-                                onPress={(e) => {
-                                  e.stopPropagation();
-                                  if (g.type === 'savings') {
-                                    if (!g.unlocked) {
-                                      onInitiateGoalAction && onInitiateGoalAction(g);
-                                    }
-                                  } else {
-                                    if (!g.purchased) {
-                                      onInitiateGoalAction && onInitiateGoalAction(g);
-                                    }
-                                  }
-                                }}
-                                activeOpacity={0.7}
-                                disabled={g.type === 'savings' ? g.unlocked : g.purchased}
-                                style={[
-                                  styles.actionBtnCompleted,
-                                  (g.type === 'savings' ? g.unlocked : g.purchased) && styles.actionBtnCompletedDisabled
-                                ]}
-                              >
-                                <Text style={styles.actionBtnCompletedText}>
-                                  {g.type === 'savings'
-                                    ? (g.unlocked ? 'Unlocked 🔓' : 'Unlock 🔓')
-                                    : (g.purchased ? 'Purchased 🛍️' : 'Make Purchase')}
-                                </Text>
-                              </TouchableOpacity>
+                              (() => {
+                                const isFinished = g.type === 'savings' ? g.unlocked : g.purchased;
+                                return isFinished ? (
+                                  <TouchableOpacity
+                                    onPress={(e) => {
+                                      e.stopPropagation();
+                                      Alert.alert(
+                                        'Discard Completed Goal?',
+                                        `Are you sure you want to discard "${g.name}"? This deletes the goal but keeps your transaction history.`,
+                                        [
+                                          { text: 'Cancel', style: 'cancel' },
+                                          {
+                                            text: 'Discard',
+                                            style: 'destructive',
+                                            onPress: () => onDeleteGoal && onDeleteGoal(g.id),
+                                          },
+                                        ]
+                                      );
+                                    }}
+                                    activeOpacity={0.7}
+                                    style={styles.actionBtnDiscard}
+                                  >
+                                    <Text style={styles.actionBtnDiscardText}>Discard</Text>
+                                  </TouchableOpacity>
+                                ) : (
+                                  <TouchableOpacity
+                                    onPress={(e) => {
+                                      e.stopPropagation();
+                                      if (g.type === 'savings') {
+                                        if (!g.unlocked) {
+                                          onInitiateGoalAction && onInitiateGoalAction(g);
+                                        }
+                                      } else {
+                                        if (!g.purchased) {
+                                          onInitiateGoalAction && onInitiateGoalAction(g);
+                                        }
+                                      }
+                                    }}
+                                    activeOpacity={0.7}
+                                    style={styles.actionBtnCompleted}
+                                  >
+                                    <Text style={styles.actionBtnCompletedText}>
+                                      {g.type === 'savings' ? 'Unlock 🔓' : 'Make Purchase'}
+                                    </Text>
+                                  </TouchableOpacity>
+                                );
+                              })()
                             )}
                           </View>
                         ) : (
@@ -1524,6 +1549,21 @@ const styles = StyleSheet.create({
   },
   actionBtnCompletedText: {
     color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  actionBtnDiscard: {
+    backgroundColor: '#FFE7EB',
+    borderColor: '#FDBCC5',
+    borderWidth: 1,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionBtnDiscardText: {
+    color: '#D62F4C',
     fontSize: 11,
     fontWeight: '700',
   },

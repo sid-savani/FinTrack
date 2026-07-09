@@ -45,6 +45,28 @@ export default function TransactionDetailsModal({
     date: '',
   }));
 
+  const filteredAccounts = useMemo(() => {
+    const isGoalPurchase = (transaction?.type === 'expense' || transaction?.category !== 'income') && transaction?.goalId;
+    const isExistingVault = form.accountId === 'goal_vault' || transaction?.accountId === 'goal_vault';
+    
+    if (isGoalPurchase || isExistingVault) {
+      return activeAccounts;
+    } else {
+      return activeAccounts.filter(acc => acc.id !== 'goal_vault');
+    }
+  }, [activeAccounts, transaction, form.accountId]);
+
+  // If the currently selected account ID is not in the filtered accounts list, reset it to the first available one
+  useEffect(() => {
+    const isAvailable = filteredAccounts.some(acc => acc.id === form.accountId);
+    if (!isAvailable && filteredAccounts.length > 0) {
+      setForm(current => ({
+        ...current,
+        accountId: filteredAccounts[0].id
+      }));
+    }
+  }, [filteredAccounts, form.accountId]);
+
   const isTransactionIncome = transaction
     ? (transaction.type === 'income' || transaction.category === 'income')
     : false;
@@ -381,7 +403,7 @@ export default function TransactionDetailsModal({
 
               <Text style={styles.label}>Asset / Account</Text>
               <View style={styles.categories}>
-                {activeAccounts.map((account) => {
+                {filteredAccounts.map((account) => {
                   const isSelected = form.accountId === account.id;
 
                   return (

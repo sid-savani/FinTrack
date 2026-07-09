@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
@@ -71,6 +71,28 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
     date: prefilledTx?.date || getCurrentDateLabel(),
     goalId: prefilledTx?.goalId || null,
   }));
+
+  const filteredAccounts = useMemo(() => {
+    const isGoalPurchase = transactionType === 'expense' && form.goalId;
+    const isExistingVault = form.accountId === 'goal_vault';
+    
+    if (isGoalPurchase || isExistingVault) {
+      return activeAccounts;
+    } else {
+      return activeAccounts.filter(acc => acc.id !== 'goal_vault');
+    }
+  }, [activeAccounts, transactionType, form.goalId, form.accountId]);
+
+  // If the currently selected account ID is not in the filtered accounts list, reset it to the first available one
+  useEffect(() => {
+    const isAvailable = filteredAccounts.some(acc => acc.id === form.accountId);
+    if (!isAvailable && filteredAccounts.length > 0) {
+      setForm(current => ({
+        ...current,
+        accountId: filteredAccounts[0].id
+      }));
+    }
+  }, [filteredAccounts, form.accountId]);
 
   useEffect(() => {
     if (prefilledTx) {
@@ -362,11 +384,20 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
         };
       });
     } else {
-      setForm((current) => ({
-        ...current,
-        type: 'income',
-        category: 'income',
-      }));
+      setForm((current) => {
+        // If this is a goal action, preserve the 'savings' category
+        if (current.goalId || current.category === 'savings') {
+          return {
+            ...current,
+            type: 'income',
+          };
+        }
+        return {
+          ...current,
+          type: 'income',
+          category: 'income',
+        };
+      });
     }
   }, [transactionType, categories]);
 
@@ -388,7 +419,10 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
       return;
     }
 
-    const wasSaved = onSaveExpense(form);
+    const wasSaved = onSaveExpense({
+      ...form,
+      type: transactionType,
+    });
 
     if (wasSaved) {
       setForm({
@@ -503,7 +537,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
 
       <Text style={styles.label}>Asset / Account</Text>
       <View style={styles.categories}>
-        {activeAccounts.map((account) => {
+        {filteredAccounts.map((account) => {
           const isSelected = form.accountId === account.id;
 
           return (

@@ -19,7 +19,6 @@ import BalanceCard from '../components/BalanceCard';
 import BudgetSummary from '../components/BudgetSummary';
 import BudgetOverview from '../components/BudgetOverview';
 import RecentTransactions from '../components/RecentTransactions';
-import TipCard from '../components/TipCard';
 import GoalModal from '../components/GoalModal';
 import FinScoreCard from '../components/FinScoreCard';
 import FinScoreDetailsModal from '../components/FinScoreDetailsModal';
@@ -525,8 +524,8 @@ export default function DashboardScreen({
           onGoalLongPress={handleGoalLongPress}
           onGoalPress={handleGoalPress}
           onInitiateGoalAction={onInitiateGoalAction}
+          onDeleteGoal={onDeleteGoal}
         />
-        <TipCard />
         <RecentTransactions
           recentTransactions={recentTransactions}
           accounts={budgetSummary.accounts}

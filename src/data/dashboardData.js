@@ -426,15 +426,27 @@ export const buildDashboardData = (budgetState) => {
   });
 
   const processedGoals = (budgetState.goals || []).map(g => {
+    const hasUnlockTx = activeTransactions.some(t => t.goalId === g.id && t.type === 'income');
+    const hasPurchaseTx = activeTransactions.some(t => t.goalId === g.id && t.type === 'expense' && t.category !== 'savings');
+    const unlocked = g.unlocked && hasUnlockTx;
+    const purchased = g.purchased && hasPurchaseTx;
+
     if (budgetState.allowTimeTravel) {
       const visibleSaved = getVisibleSavedAmount(g, budgetState.transactions, now);
       return {
         ...g,
         savedAmount: visibleSaved,
-        completed: visibleSaved >= g.targetAmount,
+        completed: unlocked || purchased || visibleSaved >= g.targetAmount,
+        unlocked,
+        purchased,
       };
     }
-    return g;
+    return {
+      ...g,
+      completed: unlocked || purchased || g.completed,
+      unlocked,
+      purchased,
+    };
   });
 
   const totalExpenses = activeTransactions

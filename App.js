@@ -746,8 +746,9 @@ export default function App() {
             return {
               ...g,
               completed: true,
-              unlocked: transactionData.type === 'income' ? true : g.unlocked,
-              purchased: transactionData.type === 'expense' ? true : g.purchased,
+              unlocked: nextTransaction.type === 'income' ? true : g.unlocked,
+              purchased: nextTransaction.type === 'expense' ? true : g.purchased,
+              savedAmount: 0, // Reset savings amount to 0 since funds are moved/spent
             };
           }
           return g;
@@ -762,6 +763,26 @@ export default function App() {
       };
     });
 
+    // Success feedback Toast
+    if (transactionData.goalId) {
+      showToast(
+        nextTransaction.type === 'income'
+          ? 'Goal funds unlocked successfully!'
+          : 'Goal purchase recorded successfully!'
+      );
+    } else {
+      showToast(
+        nextTransaction.type === 'income'
+          ? 'Income added successfully'
+          : 'Expense added successfully'
+      );
+    }
+
+    // Automatic screen redirect if saved from the full-screen Add tab
+    if (transactionData.goalId && activeScreen === 'add') {
+      setActiveScreen('dashboard');
+    }
+
     return true;
   };
 
@@ -769,10 +790,6 @@ export default function App() {
     const success = handleSaveTransaction(form);
     if (success) {
       setModalVisible(false);
-      setToast({
-        visible: true,
-        message: form.type === 'income' ? 'Income added' : 'Expense added',
-      });
     }
     return success;
   };
@@ -1218,15 +1235,37 @@ export default function App() {
 
       let nextGoals = currentState.goals || [];
       txsToDelete.forEach(tx => {
-        if (tx.category === 'savings' && tx.goalId) {
+        if (tx.goalId) {
           nextGoals = nextGoals.map(g => {
             if (g.id === tx.goalId) {
-              const change = tx.type === 'expense' ? -tx.amountValue : tx.amountValue;
-              const newSaved = Math.max(0, g.savedAmount + change);
+              let unlocked = g.unlocked;
+              let purchased = g.purchased;
+              let newSaved = g.savedAmount;
+
+              if (tx.category === 'savings') {
+                if (tx.type === 'expense') {
+                  // regular savings deposit deletion: subtract from savedAmount
+                  const change = -tx.amountValue;
+                  newSaved = Math.max(0, g.savedAmount + change);
+                } else if (tx.type === 'income') {
+                  // unlock transaction deletion: restore savedAmount
+                  unlocked = false;
+                  newSaved = Math.min(g.targetAmount, g.savedAmount + tx.amountValue);
+                }
+              } else {
+                if (tx.type === 'expense') {
+                  // purchase transaction deletion: restore savedAmount
+                  purchased = false;
+                  newSaved = Math.min(g.targetAmount, g.savedAmount + tx.amountValue);
+                }
+              }
+
               return {
                 ...g,
                 savedAmount: newSaved,
                 completed: newSaved >= g.targetAmount,
+                unlocked,
+                purchased,
               };
             }
             return g;
@@ -1279,6 +1318,8 @@ export default function App() {
       priority: goalData.priority || 'Medium',
       completed: goalData.completed || saved >= target,
       type: goalData.type || 'spend',
+      unlocked: false,
+      purchased: false,
     };
 
     setBudgetState((currentState) => {
@@ -1386,20 +1427,40 @@ export default function App() {
     return true;
   };
 
-  const handleDeleteGoal = (goalIdOrIds) => {
+  const handleDeleteGoal = (goalIdOrIds, keepHistory = false) => {
     const idsToDelete = Array.isArray(goalIdOrIds) ? goalIdOrIds : [goalIdOrIds];
 
     setBudgetState((currentState) => {
+      const goalsToDelete = (currentState.goals || []).filter((g) => idsToDelete.includes(g.id));
       const nextGoals = (currentState.goals || []).filter((g) => !idsToDelete.includes(g.id));
-      // Delete all savings transactions associated with this goal to return the funds to the source accounts
-      const nextTransactions = (currentState.transactions || []).filter(
-        (t) => !(t.category === 'savings' && idsToDelete.includes(t.goalId))
+      
+      const nextTransactions = (currentState.transactions || []).map(t => {
+        if (idsToDelete.includes(t.goalId)) {
+          const isFinished = goalsToDelete.some(g => g.id === t.goalId && (g.unlocked || g.purchased));
+          if (keepHistory || isFinished) {
+            return { ...t, goalId: null }; // Unlink
+          }
+        }
+        return t;
+      });
+
+      const finalTransactions = nextTransactions.filter(
+        (t) => {
+          if (t.category === 'savings' && idsToDelete.includes(t.goalId)) {
+            const isFinished = goalsToDelete.some(g => g.id === t.goalId && (g.unlocked || g.purchased));
+            if (!isFinished && !keepHistory) {
+              return false; // Delete and refund
+            }
+          }
+          return true;
+        }
       );
+
       return {
         ...currentState,
         goals: nextGoals,
-        transactions: nextTransactions,
-        expensesByCategory: rebuildExpensesByCategory(nextTransactions),
+        transactions: finalTransactions,
+        expensesByCategory: rebuildExpensesByCategory(finalTransactions),
       };
     });
 
