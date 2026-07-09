@@ -426,15 +426,27 @@ export const buildDashboardData = (budgetState) => {
   });
 
   const processedGoals = (budgetState.goals || []).map(g => {
+    const hasUnlockTx = activeTransactions.some(t => t.goalId === g.id && t.type === 'income');
+    const hasPurchaseTx = activeTransactions.some(t => t.goalId === g.id && t.type === 'expense' && t.category !== 'savings');
+    const unlocked = g.unlocked && hasUnlockTx;
+    const purchased = g.purchased && hasPurchaseTx;
+
     if (budgetState.allowTimeTravel) {
       const visibleSaved = getVisibleSavedAmount(g, budgetState.transactions, now);
       return {
         ...g,
         savedAmount: visibleSaved,
-        completed: visibleSaved >= g.targetAmount,
+        completed: unlocked || purchased || visibleSaved >= g.targetAmount,
+        unlocked,
+        purchased,
       };
     }
-    return g;
+    return {
+      ...g,
+      completed: unlocked || purchased || g.completed,
+      unlocked,
+      purchased,
+    };
   });
 
   const totalExpenses = activeTransactions
@@ -450,7 +462,7 @@ export const buildDashboardData = (budgetState) => {
     0
   );
   const totalIncome = budgetState.monthlyIncome + totalAdditionalIncome;
-  const remainingBalance = totalStartingBalance + totalIncome - totalExpenses;
+  let remainingBalance = totalStartingBalance + totalIncome - totalExpenses;
 
   // Calculate current cycle statistics
   const currentCycleStart = getCurrentCycleStart(budgetState.incomeSchedule);
@@ -514,7 +526,7 @@ export const buildDashboardData = (budgetState) => {
   const categorySummaries = categoriesList.map((category) => {
     const spent = expensesByCategory[category.id] ?? 0;
     const limit = category.budget ?? 0;
-    const remaining = limit - spent;
+    const remaining = limit > 0 ? limit - spent : 0;
     const percentVal = limit > 0 ? Math.round((spent / limit) * 100) : 0;
 
     return {
@@ -561,10 +573,21 @@ export const buildDashboardData = (budgetState) => {
   const discretionarySafeSpend = currentCycleIncome - committedExpenses - totalGoalSavingsCycle;
 
   // Compute dynamic account balances
-  const accountsList = Array.isArray(budgetState.accounts) ? budgetState.accounts : [
-    { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
-    { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
-    { id: 'ewallet', title: 'E-Wallet', color: '#8B5CF6', icon: 'wallet' },
+  const goalVaultAccount = {
+    id: 'goal_vault',
+    title: 'Savings Vault',
+    color: '#D97706', // Premium gold color
+    icon: 'safe-square',
+    isVirtual: true,
+  };
+
+  const accountsList = [
+    ...(Array.isArray(budgetState.accounts) ? budgetState.accounts : [
+      { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
+      { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
+      { id: 'ewallet', title: 'E-Wallet', color: '#8B5CF6', icon: 'wallet' },
+    ]),
+    goalVaultAccount,
   ];
 
   const accountBalances = {};
@@ -582,16 +605,30 @@ export const buildDashboardData = (budgetState) => {
       processedBaseIncome = true;
     }
 
-    if (isIncome) {
-      accountBalances[accId] = (accountBalances[accId] ?? 0) + amountVal;
+    if (t.category === 'savings' && t.goalId) {
+      // Savings deposit or withdrawal is a transfer to/from the Savings Vault
+      if (t.type === 'expense') {
+        accountBalances[accId] = (accountBalances[accId] ?? 0) - amountVal;
+        accountBalances['goal_vault'] = (accountBalances['goal_vault'] ?? 0) + amountVal;
+      } else {
+        accountBalances[accId] = (accountBalances[accId] ?? 0) + amountVal;
+        accountBalances['goal_vault'] = (accountBalances['goal_vault'] ?? 0) - amountVal;
+      }
     } else {
-      accountBalances[accId] = (accountBalances[accId] ?? 0) - amountVal;
+      if (isIncome) {
+        accountBalances[accId] = (accountBalances[accId] ?? 0) + amountVal;
+      } else {
+        accountBalances[accId] = (accountBalances[accId] ?? 0) - amountVal;
+      }
     }
   });
 
   if (!processedBaseIncome && budgetState.monthlyIncome > 0) {
     accountBalances['bank'] = (accountBalances['bank'] ?? 0) + budgetState.monthlyIncome;
   }
+
+  // Set total remaining balance to the exact sum of all account balances (Net Worth)
+  remainingBalance = accountsList.reduce((sum, acc) => sum + (accountBalances[acc.id] || 0), 0);
 
   const budgetSummary = {
     income: currentCycleIncome,
@@ -837,7 +874,7 @@ export const getScheduledDueDatesBetween = (expense, startDateStr, endDateStr) =
 
 export const getDueDateStatus = (expense, currentCycleStart, today = new Date()) => {
   const todayObj = parseLocalDate(today);
-  const isPaid = expense.lastPaidCycleStart === currentCycleStart;
+  const isPaid = expense.lastPaidCycleStart && expense.lastPaidCycleStart >= currentCycleStart;
 
   const nextDue = getNextDueDate(expense, todayObj);
   const msPerDay = 24 * 60 * 60 * 1000;

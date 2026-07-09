@@ -26,7 +26,7 @@ export const generateInsights = (budgetState, targetTimeMs = Date.now()) => {
 
   // 1. Recurring bills check (Due today, tomorrow, or overdue)
   const recurringExpenses = budgetState.recurringExpenses || [];
-  const unpaidRecurring = recurringExpenses.filter(e => e.lastPaidCycleStart !== currentCycleStart);
+  const unpaidRecurring = recurringExpenses.filter(e => !e.lastPaidCycleStart || e.lastPaidCycleStart < currentCycleStart);
 
   unpaidRecurring.forEach(e => {
     const dueStatus = getDueDateStatus(e, currentCycleStart, new Date(targetTimeMs));
@@ -101,7 +101,7 @@ export const generateInsights = (budgetState, targetTimeMs = Date.now()) => {
           severity: 'high',
           estimatedScoreGain: Math.max(2, scaledGain),
           cta: 'View Budgets',
-          ctaAction: { type: 'NAVIGATE', target: 'budgets' },
+          ctaAction: { type: 'NAVIGATE', target: 'budgets', categoryId: c.id },
           sortOrder: 3,
         });
       }
@@ -196,7 +196,7 @@ export const generateInsights = (budgetState, targetTimeMs = Date.now()) => {
           severity: 'medium',
           estimatedScoreGain: 2,
           cta: 'View Budgets',
-          ctaAction: { type: 'NAVIGATE', target: 'budgets' },
+          ctaAction: { type: 'NAVIGATE', target: 'budgets', categoryId: c.id },
           sortOrder: 7,
         });
       }
@@ -218,7 +218,7 @@ export const generateInsights = (budgetState, targetTimeMs = Date.now()) => {
           severity: 'low',
           estimatedScoreGain: 1,
           cta: 'View Budgets',
-          ctaAction: { type: 'NAVIGATE', target: 'budgets' },
+          ctaAction: { type: 'NAVIGATE', target: 'budgets', categoryId: c.id },
           sortOrder: 8,
         });
       }

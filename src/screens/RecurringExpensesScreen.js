@@ -49,7 +49,7 @@ export default function RecurringExpensesScreen({
   const totalAmount = recurringExpenses.reduce((sum, item) => sum + item.amountValue, 0);
   
   const paidExpenses = recurringExpenses.filter(
-    (item) => item.lastPaidCycleStart === currentCycleStart
+    (item) => item.lastPaidCycleStart && item.lastPaidCycleStart >= currentCycleStart
   );
   const paidAmount = paidExpenses.reduce((sum, item) => sum + item.amountValue, 0);
   const remainingAmount = Math.max(0, totalAmount - paidAmount);
@@ -127,7 +127,7 @@ export default function RecurringExpensesScreen({
   };
 
   const renderExpenseItem = ({ item }) => {
-    const isPaid = item.lastPaidCycleStart === currentCycleStart;
+    const isPaid = item.lastPaidCycleStart && item.lastPaidCycleStart >= currentCycleStart;
     const catInfo = getCategoryInfo(item.category);
     const accountInfo = accounts.find((a) => a.id === (item.accountId || 'bank'));
     const isSelected = selectedIds.has(item.id);

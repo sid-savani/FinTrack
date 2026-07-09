@@ -59,6 +59,8 @@ const normalizeGoal = (goal, index) => {
     notes: String(goal?.notes ?? ''),
     priority: ['High', 'Medium', 'Low'].includes(goal?.priority) ? goal.priority : 'Medium',
     completed: Boolean(goal?.completed),
+    unlocked: Boolean(goal?.unlocked),
+    purchased: Boolean(goal?.purchased),
     type: ['savings', 'spend'].includes(goal?.type) ? goal.type : 'spend',
   };
 };
@@ -120,7 +122,16 @@ const normalizeBudgetState = (storedState) => {
     : initialBudgetState.expensesByCategory;
 
   const storedGoals = Array.isArray(storedState?.goals) ? storedState.goals : [];
-  const normalizedGoals = storedGoals.map((g, idx) => normalizeGoal(g, idx));
+  const normalizedGoals = storedGoals.map((g, idx) => {
+    const goal = normalizeGoal(g, idx);
+    const hasUnlockTx = normalizedTransactions.some(t => t.goalId === goal.id && t.type === 'income');
+    const hasPurchaseTx = normalizedTransactions.some(t => t.goalId === goal.id && t.type === 'expense' && t.category !== 'savings');
+    return {
+      ...goal,
+      unlocked: goal.unlocked && hasUnlockTx,
+      purchased: goal.purchased && hasPurchaseTx,
+    };
+  });
 
   const storedRecurringExpenses = Array.isArray(storedState?.recurringExpenses) ? storedState.recurringExpenses : [];
   const normalizedRecurringExpenses = storedRecurringExpenses.map((re, idx) => normalizeRecurringExpense(re, idx));

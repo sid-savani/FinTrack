@@ -355,7 +355,7 @@ export default function ManageAccountsScreen({
         <View style={styles.listContainer}>
           {accounts.map((acc) => {
             const isSelected = selectedAccountIds.has(acc.id);
-            const isProtected = acc.id === 'bank' || accounts.length <= 1;
+            const isProtected = acc.id === 'bank' || acc.id === 'goal_vault' || accounts.length <= 1;
             const balance = balances[acc.id] ?? 0;
 
             return (
@@ -364,7 +364,12 @@ export default function ManageAccountsScreen({
                 onPress={() => {
                   if (isAccountSelectionMode) {
                     if (isProtected) {
-                      Alert.alert('Protected Account', 'The Bank account (or the only remaining account) cannot be deleted.');
+                      Alert.alert(
+                        'Protected Account',
+                        acc.id === 'goal_vault'
+                          ? 'The Savings Vault account is managed automatically by your savings goals and cannot be deleted.'
+                          : 'The Bank account (or the only remaining account) cannot be deleted.'
+                      );
                       return;
                     }
                     setSelectedAccountIds((prev) => {
@@ -377,6 +382,13 @@ export default function ManageAccountsScreen({
                       return next;
                     });
                   } else {
+                    if (acc.id === 'goal_vault') {
+                      Alert.alert(
+                        'Savings Vault',
+                        'This account is managed automatically by your savings goals. You cannot edit it directly.'
+                      );
+                      return;
+                    }
                     setEditingAccount(acc);
                     setAccountNameInput(acc.title);
                     setAccountColorInput(acc.color);
@@ -387,7 +399,12 @@ export default function ManageAccountsScreen({
                 onLongPress={() => {
                   if (!isAccountSelectionMode) {
                     if (isProtected) {
-                      Alert.alert('Protected Account', 'The Bank account (or the only remaining account) cannot be deleted.');
+                      Alert.alert(
+                        'Protected Account',
+                        acc.id === 'goal_vault'
+                          ? 'The Savings Vault account is managed automatically by your savings goals and cannot be deleted.'
+                          : 'The Bank account (or the only remaining account) cannot be deleted.'
+                      );
                       return;
                     }
                     setIsAccountSelectionMode(true);
@@ -416,7 +433,7 @@ export default function ManageAccountsScreen({
                       {acc.title} {isProtected && <Text style={styles.protectedText}>(Locked)</Text>}
                     </Text>
                     <Text style={styles.cardStartingBalance}>
-                      Start: {formatMoney(acc.startingBalance || 0)}
+                      {acc.isVirtual ? 'System Managed' : `Start: ${formatMoney(acc.startingBalance || 0)}`}
                     </Text>
                   </View>
                 </View>

@@ -50,3 +50,13 @@
 - [x] Aligned the bulk-deletion selection bar on the Manage Accounts screen with the Transactions tab styling (full-width header design) and moved it out of the scroll layout to remain fixed below the App Header
 - [x] Added switchable base currency preference (USD / INR) under settings, updating formatting across cards, lists, limits, and chart breakdowns
 - [x] Created custom conversion rate input modal dialog sheet to scale existing transactions, budgets, income, account starting balances, targets, and recurring payments, with skip safety fallbacks
+- [x] Multiple Budget Warnings in Budget Center compiled and sorted with toggle display buttons and view action triggers
+- [x] Polished alerts card borders to be symmetric (1.5px border) with soft background and border status colors
+- [x] Status counters layout spacing tuned (gap: 10px, padding: 6px, font size: 11px) to fit neatly on a single line
+- [x] Self-Healing Recurring Bills Rollback safety checks and >= payment checking to prevent clock desyncs
+- [x] FinScore Temporal Dead Zone crash fix in goals calculation callback
+- [x] Integrated virtual Savings Vault account routing deposits/withdrawals dynamically to preserve total Net Worth while locking spendable balances, and protected the vault from deletion/editing in Manage Accounts
+- [x] Implemented strict overdraft/negative balance validation checks on the Savings Vault, blocking transaction additions, modifications, or deletions that would cause the vault balance to drop below zero
+- [x] Added automatic savings fund return on goal deletion: deleting a goal (ongoing or completed) automatically deletes all linked savings transfer transactions, restoring the funds back to their source accounts
+- [x] Implemented redirection actions for completed goals on the Dashboard Goal Timeline: Savings Goals feature an "Unlock 🔓" button to return funds to Bank, and Spend Goals feature a "Make Purchase 🛍️" button to buy items from the vault. Both actions pre-populate the transaction form with name, amount, type, account, and category
+- [x] Appended visual lock symbol indicator (`🔒`) next to "Savings Vault" in the Dashboard accounts modal, FAB creation form, and details edit modal

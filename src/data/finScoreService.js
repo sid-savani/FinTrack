@@ -326,12 +326,12 @@ export const calculateFinScore = (budgetState, targetTimeMs = Date.now()) => {
   const hasGoals = processedGoals.length > 0;
   if (hasGoals) {
     const goalScores = processedGoals.map(g => {
+      const targetAmount = g.targetAmount || 0;
+      const savedAmount = g.savedAmount || 0;
+
       if (g.completed || Math.round(savedAmount) >= targetAmount) {
         return 20; // Completed goals contribute 20/20 points
       }
-
-      const targetAmount = g.targetAmount || 0;
-      const savedAmount = g.savedAmount || 0;
 
       if (targetAmount <= 0) {
         return 20; // Ignore safely to prevent divide-by-zero
@@ -551,7 +551,7 @@ export const calculateFinScore = (budgetState, targetTimeMs = Date.now()) => {
   });
 
   // Recommendations: Recurring Bills
-  const unpaidRecurring = recurringExpenses.filter(e => e.lastPaidCycleStart !== currentCycleStart);
+  const unpaidRecurring = recurringExpenses.filter(e => !e.lastPaidCycleStart || e.lastPaidCycleStart < currentCycleStart);
   if (unpaidRecurring.length > 0) {
     const overdueBill = unpaidRecurring.find(e => {
       const dueStatus = getDueDateStatus(e, currentCycleStart, new Date(targetTimeMs));

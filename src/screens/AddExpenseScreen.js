@@ -12,6 +12,7 @@ export default function AddExpenseScreen({
   onAddCategory,
   onOpenProfile,
   onOpenSettings,
+  prefilledTx = null,
 }) {
   return (
     <View style={styles.screen}>
@@ -32,6 +33,7 @@ export default function AddExpenseScreen({
           onSaveExpense={onSaveExpense}
           onAddCategory={onAddCategory}
           autoFocus={false}
+          prefilledTx={prefilledTx}
         />
       </ScrollView>
     </View>

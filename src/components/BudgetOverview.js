@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   Dimensions,
   Modal,
@@ -38,6 +39,12 @@ const BudgetOverview = forwardRef(function BudgetOverview({
   onPressGoalCard,
   onPressQuickSave,
   onScrollActiveChange,
+  isGoalSelectionMode = false,
+  selectedGoalIds = new Set(),
+  onGoalLongPress,
+  onGoalPress,
+  onInitiateGoalAction,
+  onDeleteGoal,
 }, ref) {
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [isChartModalVisible, setIsChartModalVisible] = useState(false);
@@ -657,17 +664,25 @@ const BudgetOverview = forwardRef(function BudgetOverview({
               {goals.map((g) => {
                 const status = calculateGoalStatus(g);
                 const req = calculateGoalSavingsRequired(g, incomeSchedule, transactions);
-                const progressPercent = g.targetAmount > 0 ? Math.round((g.savedAmount / g.targetAmount) * 100) : 0;
+                const isFinished = g.unlocked || g.purchased;
+                const effectiveSaved = isFinished ? g.targetAmount : g.savedAmount;
+                const progressPercent = g.targetAmount > 0 ? Math.round((effectiveSaved / g.targetAmount) * 100) : 0;
                 const displayProgress = Math.min(100, progressPercent);
 
                 return (
                   <TouchableOpacity
                     key={g.id}
                     activeOpacity={0.7}
-                    onPress={() => onPressGoalCard && onPressGoalCard(g)}
-                    style={styles.goalItemCard}
+                    onPress={() => onGoalPress ? onGoalPress(g) : (onPressGoalCard && onPressGoalCard(g))}
+                    onLongPress={() => onGoalLongPress && onGoalLongPress(g)}
+                    style={[styles.goalItemCard, selectedGoalIds.has(g.id) && styles.goalCardSelected]}
                   >
                     <View style={styles.goalItemHeader}>
+                      {isGoalSelectionMode && (
+                        <View style={[styles.checkboxContainer, selectedGoalIds.has(g.id) && styles.checkboxSelected]}>
+                          {selectedGoalIds.has(g.id) && <View style={styles.checkboxInner} />}
+                        </View>
+                      )}
                       <View style={styles.goalItemTitleGroup}>
                         <View style={styles.goalPlaceholderIconContainer}>
                           <Text style={styles.goalPlaceholderIcon}>{g.type === 'savings' ? '💰' : '🛍️'}</Text>
@@ -697,7 +712,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                       </View>
                       <View style={styles.goalItemProgressRow}>
                         <Text style={styles.goalItemAmount}>
-                          {formatMoney(g.savedAmount)} / {formatMoney(g.targetAmount)}
+                          {formatMoney(effectiveSaved)} / {formatMoney(g.targetAmount)}
                         </Text>
                         <Text style={styles.goalItemProgressPct}>{progressPercent}%</Text>
                       </View>
@@ -706,28 +721,85 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                     <View style={styles.goalItemFooter}>
                       <Text style={styles.goalItemDaysLeft}>{req.daysRemaining} days left</Text>
                       <View style={styles.goalFooterRight}>
-                        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalItemDailySave}>
-                          {g.completed || g.savedAmount >= g.targetAmount
-                            ? (g.savedAmount > g.targetAmount
+                        {g.completed || g.savedAmount >= g.targetAmount ? (
+                          <View style={styles.completedActionRow}>
+                            <Text style={styles.goalCompletedText}>
+                              {g.savedAmount > g.targetAmount
                                 ? `Completed (+${formatMoney(g.savedAmount - g.targetAmount)} extra)`
-                                : 'Completed')
-                            : `Save ${formatDailyRate(req.recommendedDailySaving)}/day • ${
+                                : 'Completed'}
+                            </Text>
+                            {!isGoalSelectionMode && (
+                              (() => {
+                                const isFinished = g.type === 'savings' ? g.unlocked : g.purchased;
+                                return isFinished ? (
+                                  <TouchableOpacity
+                                    onPress={(e) => {
+                                      e.stopPropagation();
+                                      Alert.alert(
+                                        'Discard Completed Goal?',
+                                        `Are you sure you want to discard "${g.name}"? This deletes the goal but keeps your transaction history.`,
+                                        [
+                                          { text: 'Cancel', style: 'cancel' },
+                                          {
+                                            text: 'Discard',
+                                            style: 'destructive',
+                                            onPress: () => onDeleteGoal && onDeleteGoal(g.id),
+                                          },
+                                        ]
+                                      );
+                                    }}
+                                    activeOpacity={0.7}
+                                    style={styles.actionBtnDiscard}
+                                  >
+                                    <Text style={styles.actionBtnDiscardText}>Discard</Text>
+                                  </TouchableOpacity>
+                                ) : (
+                                  <TouchableOpacity
+                                    onPress={(e) => {
+                                      e.stopPropagation();
+                                      if (g.type === 'savings') {
+                                        if (!g.unlocked) {
+                                          onInitiateGoalAction && onInitiateGoalAction(g);
+                                        }
+                                      } else {
+                                        if (!g.purchased) {
+                                          onInitiateGoalAction && onInitiateGoalAction(g);
+                                        }
+                                      }
+                                    }}
+                                    activeOpacity={0.7}
+                                    style={styles.actionBtnCompleted}
+                                  >
+                                    <Text style={styles.actionBtnCompletedText}>
+                                      {g.type === 'savings' ? 'Unlock 🔓' : 'Make Purchase'}
+                                    </Text>
+                                  </TouchableOpacity>
+                                );
+                              })()
+                            )}
+                          </View>
+                        ) : (
+                          <>
+                            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.goalItemDailySave}>
+                              {`Save ${formatDailyRate(req.recommendedDailySaving)}/day • ${
                                 req.cycleSavingsRemaining < 0.5
                                   ? 'Cycle Reached!'
                                   : `Cycle: ${formatMoney(req.cycleSavingsRemaining)} left`
                               }`}
-                        </Text>
-                        {!(g.completed || g.savedAmount >= g.targetAmount) && (
-                          <TouchableOpacity
-                            onPress={(e) => {
-                              e.stopPropagation();
-                              onPressQuickSave && onPressQuickSave(g);
-                            }}
-                            activeOpacity={0.7}
-                            style={styles.inlineAddBtn}
-                          >
-                            <Text style={styles.inlineAddBtnText}>+{getCurrencySymbol()}</Text>
-                          </TouchableOpacity>
+                            </Text>
+                            {!isGoalSelectionMode && (
+                              <TouchableOpacity
+                                onPress={(e) => {
+                                  e.stopPropagation();
+                                  onPressQuickSave && onPressQuickSave(g);
+                                }}
+                                activeOpacity={0.7}
+                                style={styles.inlineAddBtn}
+                              >
+                                <Text style={styles.inlineAddBtnText}>+{getCurrencySymbol()}</Text>
+                              </TouchableOpacity>
+                            )}
+                          </>
                         )}
                       </View>
                     </View>
@@ -1452,6 +1524,49 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
   },
+  completedActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    flex: 1,
+    gap: 8,
+  },
+  goalCompletedText: {
+    color: colors.success || '#10B981',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  actionBtnCompleted: {
+    backgroundColor: '#3B82F6',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionBtnCompletedDisabled: {
+    backgroundColor: '#10B981',
+  },
+  actionBtnCompletedText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  actionBtnDiscard: {
+    backgroundColor: '#FFE7EB',
+    borderColor: '#FDBCC5',
+    borderWidth: 1,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionBtnDiscardText: {
+    color: '#D62F4C',
+    fontSize: 11,
+    fontWeight: '700',
+  },
   headerContainer: {
     marginBottom: spacing.md,
   },
@@ -1566,5 +1681,30 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     ...shadows.card,
     elevation: 5,
+  },
+  goalCardSelected: {
+    borderColor: colors.primary,
+    backgroundColor: '#FAFDFB',
+  },
+  checkboxContainer: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+    alignSelf: 'center',
+  },
+  checkboxSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  checkboxInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
   },
 });

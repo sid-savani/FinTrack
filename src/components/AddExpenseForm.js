@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, radii, shadows, spacing } from '../theme/theme';
@@ -53,6 +53,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
   onAddCategory,
   onStateChange,
   hideSubmitButton = false,
+  prefilledTx = null,
 }, ref) {
   const activeAccounts = accounts.length > 0 ? accounts : [
     { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
@@ -60,15 +61,53 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
     { id: 'ewallet', title: 'E-Wallet', color: '#8B5CF6', icon: 'wallet' },
   ];
 
-  const [transactionType, setTransactionType] = useState('expense'); // 'expense' or 'income'
+  const [transactionType, setTransactionType] = useState(() => prefilledTx?.type || 'expense');
   const [form, setForm] = useState(() => ({
-    title: '',
-    amount: '',
-    category: categories.length > 0 ? categories[0].id : '',
-    accountId: activeAccounts[0].id,
-    type: 'expense',
-    date: getCurrentDateLabel(),
+    title: prefilledTx?.title || '',
+    amount: prefilledTx?.amount || '',
+    category: prefilledTx?.category || (categories.length > 0 ? categories[0].id : ''),
+    accountId: prefilledTx?.accountId || activeAccounts[0].id,
+    type: prefilledTx?.type || 'expense',
+    date: prefilledTx?.date || getCurrentDateLabel(),
+    goalId: prefilledTx?.goalId || null,
   }));
+
+  const filteredAccounts = useMemo(() => {
+    const isGoalPurchase = transactionType === 'expense' && form.goalId;
+    const isExistingVault = form.accountId === 'goal_vault';
+    
+    if (isGoalPurchase || isExistingVault) {
+      return activeAccounts;
+    } else {
+      return activeAccounts.filter(acc => acc.id !== 'goal_vault');
+    }
+  }, [activeAccounts, transactionType, form.goalId, form.accountId]);
+
+  // If the currently selected account ID is not in the filtered accounts list, reset it to the first available one
+  useEffect(() => {
+    const isAvailable = filteredAccounts.some(acc => acc.id === form.accountId);
+    if (!isAvailable && filteredAccounts.length > 0) {
+      setForm(current => ({
+        ...current,
+        accountId: filteredAccounts[0].id
+      }));
+    }
+  }, [filteredAccounts, form.accountId]);
+
+  useEffect(() => {
+    if (prefilledTx) {
+      setTransactionType(prefilledTx.type || 'expense');
+      setForm({
+        title: prefilledTx.title || '',
+        amount: prefilledTx.amount || '',
+        category: prefilledTx.category || (categories.length > 0 ? categories[0].id : ''),
+        accountId: prefilledTx.accountId || (activeAccounts.find(a => a.id === prefilledTx.accountId)?.id || activeAccounts[0].id),
+        type: prefilledTx.type || 'expense',
+        date: prefilledTx.date || getCurrentDateLabel(),
+        goalId: prefilledTx.goalId || null,
+      });
+    }
+  }, [prefilledTx]);
 
   // Modals state
   const [isMoreModalVisible, setIsMoreModalVisible] = useState(false);
@@ -345,11 +384,20 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
         };
       });
     } else {
-      setForm((current) => ({
-        ...current,
-        type: 'income',
-        category: 'income',
-      }));
+      setForm((current) => {
+        // If this is a goal action, preserve the 'savings' category
+        if (current.goalId || current.category === 'savings') {
+          return {
+            ...current,
+            type: 'income',
+          };
+        }
+        return {
+          ...current,
+          type: 'income',
+          category: 'income',
+        };
+      });
     }
   }, [transactionType, categories]);
 
@@ -371,7 +419,10 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
       return;
     }
 
-    const wasSaved = onSaveExpense(form);
+    const wasSaved = onSaveExpense({
+      ...form,
+      type: transactionType,
+    });
 
     if (wasSaved) {
       setForm({
@@ -486,7 +537,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
 
       <Text style={styles.label}>Asset / Account</Text>
       <View style={styles.categories}>
-        {activeAccounts.map((account) => {
+        {filteredAccounts.map((account) => {
           const isSelected = form.accountId === account.id;
 
           return (
@@ -500,7 +551,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
               ]}
             >
               <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
-                {account.title}
+                {account.title}{account.id === 'goal_vault' ? ' 🔒' : ''}
               </Text>
             </Pressable>
           );
