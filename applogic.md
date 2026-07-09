@@ -187,3 +187,4 @@ To prevent your Net Worth ("Money Remaining") from underreporting when you save 
 * **Completed Goal Actions**:
   * **Unlock 🔓 (Savings Goals):** Redirects to the transaction creator prefilled as `Income` from the Savings Vault back to `Bank`. Once saved, the goal is marked as *Unlocked*.
   * **Make Purchase 🛍️ (Spend Goals):** Redirects to the transaction creator prefilled as an `Expense` paid from the `Savings Vault` (which preserves checking balances). Once saved, the goal is marked as *Purchased*.
+* **Completed Goal Discarding**: Once a goal is finished (unlocked or purchased), deleting it performs a "Discard" instead of a deletion-refund. Discarding removes the goal definition but preserves the transaction history by unlinking those transactions (setting `goalId = null`) rather than deleting them.

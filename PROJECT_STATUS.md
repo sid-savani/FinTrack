@@ -79,6 +79,11 @@ FinTrack is an offline-first personal budgeting app built with Expo and React Na
 - Created automatic fund return on goal deletion: removing a goal automatically deletes linked savings history and refunds checking/cash balances.
 - Added completed goal redirection action triggers ("Unlock" to return savings to Bank, and "Make Purchase" to buy items from the vault) which pre-populate the transaction forms.
 - Added visual lock icon indicators (`🔒`) to the Savings Vault in list selectors, modals, and managers.
+- Completed Goal Discarding (Keep History): Added a "Discard" action button to finished goals (unlocked/purchased) inside the timeline view. Tapping it prompts for confirmation, deletes the goal itself, and preserves the transaction ledger history by unlinking those transactions (setting `goalId = null`) rather than deleting them.
+- TipCard Component Cleanup: Removed the legacy static `TipCard` component from the Dashboard Screen layout and deleted its source file `TipCard.js` to streamline visual presentation.
+- Transaction Details Modal & Add Expense Form Account Filtering: Configured `filteredAccounts` in the forms to prevent selecting the virtual `goal_vault` account for general non-goal expense transactions, preventing ledger balance inconsistencies. If the selected account is filtered out, the input dynamically resets to the first available asset account.
+- Goal Unlocked/Purchased Persistence Self-Healing: Programmed database validation logic on app load inside `budgetStorage.js` that checks for the existence of active unlock/purchase transactions to dynamically heal and keep goal `unlocked` / `purchased` state variables in sync with local storage ledger records.
+- Goal Completion and Progress Bar Normalization: Updated `processedGoals` mapping to evaluate `completed` as `true` once a goal is unlocked or purchased, even after its saved amount resets to `0`. Linked this with `effectiveSaved` rendering in `BudgetOverview.js` to ensure finished goal timelines continue to show `100%` and `$targetAmount / $targetAmount` with their Discard buttons.
 
 ## In Progress
 
