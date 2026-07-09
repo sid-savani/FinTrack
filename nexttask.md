@@ -55,6 +55,11 @@
 - Added automatic savings fund return on goal deletion: deleting a goal (ongoing or completed) automatically deletes all linked savings transfer transactions, restoring the funds back to their source accounts
 - Implemented redirection actions for completed goals on the Dashboard Goal Timeline: Savings Goals feature an "Unlock 🔓" button to return funds to Bank, and Spend Goals feature a "Make Purchase 🛍️" button to buy items from the vault. Both actions pre-populate the transaction form with name, amount, type, account, and category
 - Appended visual lock symbol indicator (`🔒`) next to "Savings Vault" in the Dashboard accounts modal, FAB creation form, and details edit modal
+- Completed Goal Discarding (Keep History): Added a "Discard" button to finished goals to delete the goal while keeping the transactions in the ledger history (unlinking `goalId = null`) rather than deleting them
+- TipCard Component Cleanup: Removed static `TipCard` from the Dashboard Screen layout
+- Savings Vault Account Selection Filtering: Restricted Savings Vault from general non-goal transactions in both Add and edit forms to prevent ledger corruption
+- Goal Unlocked/Purchased Persistence Self-Healing: Dynamic restoration and self-healing of goal unlocked/purchased status on app load in `budgetStorage.js`
+- Goal Timeline Progress Preservation: Preserved `100%` progress bar and target amounts for completed goals instead of resetting them to `0%` after unlock/purchase
 
 ## Next Goal
 Implement Phase 2 - Shopping List workflow.
