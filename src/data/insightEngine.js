@@ -30,7 +30,7 @@ export const generateInsights = (budgetState, targetTimeMs = Date.now()) => {
 
   unpaidRecurring.forEach(e => {
     const dueStatus = getDueDateStatus(e, currentCycleStart, new Date(targetTimeMs));
-    const nextDue = dueStatus.nextDueDate ? new Date(dueStatus.nextDueDate) : parseLocalDate(targetTimeMs);
+    const nextDue = dueStatus.nextDueDate ? parseLocalDate(dueStatus.nextDueDate) : parseLocalDate(targetTimeMs);
     const msPerDay = 24 * 60 * 60 * 1000;
     const todayObj = parseLocalDate(targetTimeMs);
     const diff = nextDue.getTime() - todayObj.getTime();

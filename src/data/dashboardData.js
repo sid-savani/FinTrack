@@ -809,7 +809,9 @@ export const getNextDueDate = (expense, fromDate) => {
     }
     const diffMs = base.getTime() - anchor.getTime();
     const periods = Math.floor(diffMs / (14 * msPerDay)) + 1;
-    return new Date(anchor.getTime() + periods * 14 * msPerDay);
+    const next = new Date(anchor);
+    next.setDate(anchor.getDate() + periods * 14);
+    return next;
   }
 
   if (frequency === 'Monthly') {
@@ -880,41 +882,50 @@ export const getDueDateStatus = (expense, currentCycleStart, today = new Date())
   const msPerDay = 24 * 60 * 60 * 1000;
 
   if (isPaid) {
-    const diff = nextDue.getTime() - todayObj.getTime();
+    const parsedNextDue = parseLocalDate(nextDue);
+    const diff = parsedNextDue.getTime() - todayObj.getTime();
     const days = Math.max(1, Math.ceil(diff / msPerDay));
     return {
       status: 'paid',
       label: 'Paid',
       subLabel: `Next due in ${days} day${days === 1 ? '' : 's'}`,
+      nextDueDate: getLocalDateString(parsedNextDue),
+      days,
     };
   }
 
-  const cycleStartDate = new Date(currentCycleStart);
+  const cycleStartDate = parseLocalDate(currentCycleStart);
   cycleStartDate.setDate(cycleStartDate.getDate() - 1);
-  const cycleDueDate = getNextDueDate(expense, cycleStartDate);
+  const cycleDueDate = parseLocalDate(getNextDueDate(expense, cycleStartDate));
 
   const diff = cycleDueDate.getTime() - todayObj.getTime();
   const days = Math.ceil(diff / msPerDay);
 
+  let status = 'due_soon';
+  let label = 'Due Soon';
+  let subLabel = `Due in ${days} day${days === 1 ? '' : 's'}`;
+
   if (days < 0) {
-    return {
-      status: 'overdue',
-      label: 'Overdue',
-      subLabel: `Overdue by ${Math.abs(days)} day${Math.abs(days) === 1 ? '' : 's'}`,
-    };
+    status = 'overdue';
+    label = 'Overdue';
+    subLabel = `Overdue by ${Math.abs(days)} day${Math.abs(days) === 1 ? '' : 's'}`;
   } else if (days === 0) {
-    return {
-      status: 'due_today',
-      label: 'Due Today',
-      subLabel: 'Payment due today',
-    };
-  } else {
-    return {
-      status: 'due_soon',
-      label: 'Due Soon',
-      subLabel: `Due in ${days} day${days === 1 ? '' : 's'}`,
-    };
+    status = 'due_today';
+    label = 'Due Today';
+    subLabel = 'Payment due today';
+  } else if (days === 1) {
+    status = 'due_tomorrow';
+    label = 'Due Tomorrow';
+    subLabel = 'Due tomorrow';
   }
+
+  return {
+    status,
+    label,
+    subLabel,
+    nextDueDate: getLocalDateString(cycleDueDate),
+    days,
+  };
 };
 
 

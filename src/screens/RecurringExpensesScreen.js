@@ -150,7 +150,7 @@ export default function RecurringExpensesScreen({
     } else if (dueStatus.status === 'overdue') {
       badgeBg = '#FEE2E2';
       badgeTextColor = '#B91C1C';
-    } else if (dueStatus.status === 'due_today') {
+    } else if (dueStatus.status === 'due_today' || dueStatus.status === 'due_tomorrow') {
       badgeBg = '#FEF3C7';
       badgeTextColor = '#B45309';
     }
