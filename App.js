@@ -400,6 +400,9 @@ const bottomTabs = ['dashboard', 'budgets', 'recurringExpenses', 'transactions']
 
 export default function App() {
   const budgetCenterRef = useRef(null);
+  const dashboardRef = useRef(null);
+  const recurringExpensesRef = useRef(null);
+  const transactionsRef = useRef(null);
   const [budgetState, setBudgetState] = useState(initialBudgetState);
   const [activeScreen, setActiveScreen] = useState('dashboard');
   const [isHydrated, setIsHydrated] = useState(false);
@@ -446,6 +449,22 @@ export default function App() {
       setPendingBudgetNavigation(params);
     }
     setActiveScreen(tab);
+  };
+
+  const handleTabPress = (tab) => {
+    if (tab === activeScreen) {
+      if (tab === 'dashboard') {
+        dashboardRef.current?.scrollToTopAndResetCarousel();
+      } else if (tab === 'budgets') {
+        budgetCenterRef.current?.scrollToTop();
+      } else if (tab === 'recurringExpenses') {
+        recurringExpensesRef.current?.scrollToTop();
+      } else if (tab === 'transactions') {
+        transactionsRef.current?.scrollToTop();
+      }
+    } else {
+      setActiveScreen(tab);
+    }
   };
   const [clockError, setClockError] = useState(null);
   const [recurringModalVisible, setRecurringModalVisible] = useState(false);
@@ -1656,6 +1675,7 @@ export default function App() {
           <>
             {activeScreen === 'dashboard' ? (
               <DashboardScreen
+                ref={dashboardRef}
                 budgetSummary={dashboardData.budgetSummary}
                 categorySummaries={dashboardData.categorySummaries}
                 recentTransactions={dashboardData.recentTransactions}
@@ -1703,6 +1723,7 @@ export default function App() {
               />
             ) : activeScreen === 'recurringExpenses' ? (
               <RecurringExpensesScreen
+                ref={recurringExpensesRef}
                 recurringExpenses={budgetState.recurringExpenses || []}
                 categories={budgetState.categories}
                 accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
@@ -1742,6 +1763,7 @@ export default function App() {
               />
             ) : activeScreen === 'transactions' ? (
               <TransactionsScreen
+                ref={transactionsRef}
                 title={screens[activeScreen].label}
                 transactions={dashboardData.recentTransactions}
                 categories={budgetState.categories}
@@ -1776,7 +1798,7 @@ export default function App() {
               <BottomNavigation
                 tabs={tabs}
                 activeTab={activeScreen}
-                onTabPress={setActiveScreen}
+                onTabPress={handleTabPress}
               />
             </View>
             {['dashboard', 'budgets', 'recurringExpenses', 'transactions'].includes(activeScreen) && !modalVisible && !recurringModalVisible && (

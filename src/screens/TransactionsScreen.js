@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { forwardRef, useEffect, useMemo, useImperativeHandle, useRef, useState } from 'react';
 import { Alert, FlatList, Image, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -18,7 +18,7 @@ const incomeCategoryOptions = [
   { id: 'other', title: 'Other' },
 ];
 
-export default function TransactionsScreen({
+const TransactionsScreen = forwardRef(function TransactionsScreen({
   title,
   transactions,
   categories = [],
@@ -27,7 +27,14 @@ export default function TransactionsScreen({
   onDeleteTransaction,
   onOpenProfile,
   onOpenSettings,
-}) {
+}, ref) {
+  const flatListRef = useRef(null);
+
+  useImperativeHandle(ref, () => ({
+    scrollToTop() {
+      flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
+    }
+  }));
   const [activeTypeFilter, setActiveTypeFilter] = useState('all'); // 'all', 'income', 'expense'
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedTransactionId, setSelectedTransactionId] = useState(null);
@@ -508,6 +515,7 @@ export default function TransactionsScreen({
         </View>
       )}
       <FlatList
+        ref={flatListRef}
         data={filteredTransactions}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => {
@@ -899,7 +907,7 @@ export default function TransactionsScreen({
       />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   screen: {
@@ -1354,3 +1362,5 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
 });
+
+export default TransactionsScreen;

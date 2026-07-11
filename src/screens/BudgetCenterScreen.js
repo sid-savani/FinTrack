@@ -150,9 +150,12 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
   // Map accounts to labels for fast lookups
   const accountLabels = accounts.reduce((acc, a) => ({ ...acc, [a.id]: a.title }), {});
 
-  // Expose the openAddCategory method via imperative handle
+  // Expose the openAddCategory and scrollToTop methods via imperative handle
   useImperativeHandle(ref, () => ({
     openAddCategory,
+    scrollToTop() {
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+    }
   }));
 
   // Reusable Navigate, Auto-expand, Centered Scroll and Pulse Highlight Helper
@@ -309,13 +312,17 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
   // Handle cross-screen navigation triggers (e.g. from Dashboard Focus chips)
   useEffect(() => {
     if (pendingNavigation) {
-      const { categoryId, categoryName } = pendingNavigation;
+      const { categoryId, categoryName, scrollToBudgetsList } = pendingNavigation;
       
       const timer = setTimeout(() => {
         if (categoryId) {
           handleViewBudgetPress(categoryId);
         } else if (categoryName) {
           handleViewBudgetPress(categoryName);
+        } else if (scrollToBudgetsList) {
+          if (scrollViewRef.current && containerY.current > 0) {
+            scrollViewRef.current.scrollTo({ y: containerY.current - 10, animated: true });
+          }
         }
         if (onClearPendingNavigation) {
           onClearPendingNavigation();

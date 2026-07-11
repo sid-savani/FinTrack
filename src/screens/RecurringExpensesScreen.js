@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -14,7 +14,7 @@ import RecurringExpenseModal from '../components/RecurringExpenseModal';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { formatMoney, getDueDateStatus } from '../data/dashboardData';
 
-export default function RecurringExpensesScreen({
+const RecurringExpensesScreen = forwardRef(function RecurringExpensesScreen({
   recurringExpenses = [],
   categories = [],
   accounts = [],
@@ -30,7 +30,14 @@ export default function RecurringExpensesScreen({
   setModalVisible,
   editingExpense,
   setEditingExpense,
-}) {
+}, ref) {
+  const flatListRef = useRef(null);
+
+  useImperativeHandle(ref, () => ({
+    scrollToTop() {
+      flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
+    }
+  }));
 
   // Selection mode states
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -325,6 +332,7 @@ export default function RecurringExpensesScreen({
           </View>
         ) : (
           <FlatList
+            ref={flatListRef}
             data={recurringExpenses}
             keyExtractor={(item) => item.id}
             renderItem={renderExpenseItem}
@@ -346,7 +354,7 @@ export default function RecurringExpensesScreen({
       />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   screen: {
@@ -663,3 +671,5 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
 });
+
+export default RecurringExpensesScreen;
