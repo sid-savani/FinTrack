@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, forwardRef, useImperativeHandle } from 're
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, Animated, Dimensions, SafeAreaView } from 'react-native';
 
 import AppHeader from '../components/AppHeader';
+import FloatingActionButton from '../components/FloatingActionButton';
 import { formatMoney, getCategoryPeriodStart, formatDailyRate } from '../data/dashboardData';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 
@@ -93,6 +94,7 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
   onOpenProfile,
   onOpenSettings,
   onAddExpensePress,
+  onDetailsModalToggle,
   pendingNavigation,
   onClearPendingNavigation,
   onShowToast,
@@ -332,6 +334,12 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
       return () => clearTimeout(timer);
     }
   }, [pendingNavigation]);
+
+  useEffect(() => {
+    if (onDetailsModalToggle) {
+      onDetailsModalToggle(!!selectedDetailsCategoryId);
+    }
+  }, [selectedDetailsCategoryId, onDetailsModalToggle]);
 
   // Prediction Helper calculation
   const calculateCategoryPrediction = (summary, category) => {
@@ -839,11 +847,18 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
               </View>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <View style={[styles.statusBadge, { backgroundColor: status.bg }]}>
-                <Text style={[styles.statusBadgeText, { color: status.textCol }]}>
-                  {status.label}
-                </Text>
-              </View>
+              <Pressable
+                onPress={() => {
+                  setSelectedDetailsCategoryId(null);
+                  openEditCategory(category);
+                }}
+                style={({ pressed }) => [
+                  { padding: spacing.xs },
+                  pressed && styles.pressed
+                ]}
+              >
+                <Text style={{ fontSize: 18 }}>✏️</Text>
+              </Pressable>
               <Pressable
                 onPress={() => setSelectedDetailsCategoryId(null)}
                 style={styles.detailsCloseButton}
@@ -1061,17 +1076,6 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
                 <Pressable 
                   onPress={() => {
                     setSelectedDetailsCategoryId(null);
-                    openEditCategory(category);
-                  }}
-                  style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.actionBtnIcon}>✏️</Text>
-                  <Text style={styles.actionBtnLabel}>Edit Budget</Text>
-                </Pressable>
-                
-                <Pressable 
-                  onPress={() => {
-                    setSelectedDetailsCategoryId(null);
                     setAdjustLimitCategoryId(category.id);
                     setAdjustLimitAmount(String(category.budget || 0));
                     setAdjustLimitError('');
@@ -1081,18 +1085,6 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
                 >
                   <Text style={styles.actionBtnIcon}>⚙️</Text>
                   <Text style={styles.actionBtnLabel}>Adjust Limit</Text>
-                </Pressable>
-                
-                <Pressable 
-                  onPress={() => {
-                    if (onAddExpensePress) {
-                      onAddExpensePress();
-                    }
-                  }}
-                  style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.actionBtnIcon}>➕</Text>
-                  <Text style={styles.actionBtnLabel}>Add Expense</Text>
                 </Pressable>
                 
                 <Pressable 
@@ -1159,9 +1151,15 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
                 </Pressable>
               </View>
             </View>
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
+            </ScrollView>
+            {onAddExpensePress && (
+              <FloatingActionButton 
+                onPress={onAddExpensePress} 
+                style={{ bottom: 40 }} 
+              />
+            )}
+          </SafeAreaView>
+        </Modal>
     );
   };
 

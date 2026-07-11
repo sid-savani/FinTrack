@@ -13,6 +13,7 @@ export default function AddExpenseModal({
   accounts = [],
   onSaveExpense,
   onAddCategory,
+  expenseOnly = false,
 }) {
   const [shouldRender, setShouldRender] = useState(visible);
   const anim = useRef(new Animated.Value(0)).current;
@@ -128,6 +129,7 @@ export default function AddExpenseModal({
                 autoFocus={true}
                 hideSubmitButton={true}
                 onStateChange={handleFormStateChange}
+                expenseOnly={expenseOnly}
               />
             </ScrollView>
 

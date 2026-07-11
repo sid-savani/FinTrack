@@ -407,6 +407,8 @@ export default function App() {
   const [activeScreen, setActiveScreen] = useState('dashboard');
   const [isHydrated, setIsHydrated] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [modalExpenseOnly, setModalExpenseOnly] = useState(false);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [toast, setToast] = useState({ visible: false, message: '' });
   const [pendingBudgetNavigation, setPendingBudgetNavigation] = useState(null);
   const [prefilledTx, setPrefilledTx] = useState(null);
@@ -480,6 +482,7 @@ export default function App() {
   latestBudgetStateRef.current = budgetState;
 
   const handleFabPress = () => {
+    setModalExpenseOnly(false);
     if (activeScreen === 'recurringExpenses') {
       setEditingRecurringExpense(null);
       setRecurringModalVisible(true);
@@ -1716,7 +1719,11 @@ export default function App() {
                 onDeleteTransaction={handleDeleteTransaction}
                 onOpenProfile={() => setActiveScreen('profile')}
                 onOpenSettings={() => setActiveScreen('settings')}
-                onAddExpensePress={() => setModalVisible(true)}
+                onAddExpensePress={() => {
+                  setModalExpenseOnly(true);
+                  setModalVisible(true);
+                }}
+                onDetailsModalToggle={(isOpen) => setIsDetailsModalOpen(isOpen)}
                 pendingNavigation={pendingBudgetNavigation}
                 onClearPendingNavigation={() => setPendingBudgetNavigation(null)}
                 onShowToast={showToast}
@@ -1801,12 +1808,15 @@ export default function App() {
                 onTabPress={handleTabPress}
               />
             </View>
-            {['dashboard', 'budgets', 'recurringExpenses', 'transactions'].includes(activeScreen) && !modalVisible && !recurringModalVisible && (
+            {['dashboard', 'budgets', 'recurringExpenses', 'transactions'].includes(activeScreen) && !modalVisible && !recurringModalVisible && !isDetailsModalOpen && (
               <FloatingActionButton onPress={handleFabPress} />
             )}
             <AddExpenseModal
               visible={modalVisible}
-              onClose={() => setModalVisible(false)}
+              onClose={() => {
+                setModalVisible(false);
+              }}
+              expenseOnly={modalExpenseOnly}
               categories={budgetState.categories}
               accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
               onSaveExpense={handleSaveExpenseInModal}
