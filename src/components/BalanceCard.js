@@ -4,7 +4,7 @@ import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { formatMoney } from '../data/dashboardData';
 
-const getColorScheme = (income, remaining) => {
+const getColorScheme = (income, remaining, frequency = 'monthly') => {
   if (remaining < 0) {
     return {
       barColor: '#991B1B',
@@ -18,7 +18,7 @@ const getColorScheme = (income, remaining) => {
       barColor: '#DDE8E2',
       badgeBg: '#F3F7F4',
       badgeText: '#61738A',
-      text: '0% left',
+      text: `0% of ${frequency} income left`,
     };
   }
   const ratio = remaining / income;
@@ -28,7 +28,7 @@ const getColorScheme = (income, remaining) => {
       barColor: '#10B981',
       badgeBg: '#DDF7EA',
       badgeText: '#0F766E',
-      text: `${percent}% left`,
+      text: `${percent}% of ${frequency} income left`,
     };
   }
   if (ratio >= 0.3) {
@@ -36,18 +36,18 @@ const getColorScheme = (income, remaining) => {
       barColor: '#FBBF24',
       badgeBg: '#FEF3C7',
       badgeText: '#B45309',
-      text: `${percent}% left`,
+      text: `${percent}% of ${frequency} income left`,
     };
   }
   return {
     barColor: '#EF7185',
     badgeBg: '#FEE2E2',
     badgeText: '#B91C1C',
-    text: `${percent}% left`,
+    text: `${percent}% of ${frequency} income left`,
   };
 };
 
-export default function BalanceCard({ summary, onPress }) {
+export default function BalanceCard({ summary, incomeSchedule = {}, onPress }) {
   const {
     income = 0,
     totalExpenses = 0,
@@ -71,18 +71,11 @@ export default function BalanceCard({ summary, onPress }) {
     outputRange: ['0%', '100%'],
   });
 
-  const scheme = getColorScheme(income, currentCycleRemaining);
+  const frequency = (incomeSchedule?.frequency || 'Monthly').toLowerCase();
+  const scheme = getColorScheme(income, currentCycleRemaining, frequency);
 
-  let supportingText = '';
-  if (income === 0 && totalExpenses === 0) {
-    supportingText = 'Add income to start tracking your finances.';
-  } else if (currentCycleRemaining < 0) {
-    supportingText = `Overspent by ${formatMoney(Math.abs(currentCycleRemaining))}`;
-  } else if (totalExpenses === income) {
-    supportingText = 'All income has been allocated.';
-  } else {
-    supportingText = `${formatMoney(totalExpenses)} spent of ${formatMoney(income)} income this cycle`;
-  }
+  const remainingPercent = income > 0 ? Math.round((currentCycleRemaining / income) * 100) : 0;
+  const bottomText = `${formatMoney(totalExpenses)} spent • ${remainingPercent}% remaining`;
 
   return (
     <Pressable
@@ -93,22 +86,25 @@ export default function BalanceCard({ summary, onPress }) {
       ]}
     >
       <View style={styles.header}>
-        <View style={styles.titleContainer}>
-          <Text style={styles.label}>Money Remaining</Text>
-          <View style={[styles.badge, { backgroundColor: scheme.badgeBg }]}>
-            <Text style={[styles.badgeText, { color: scheme.badgeText }]}>{scheme.text}</Text>
-          </View>
+        <View style={styles.balanceInfo}>
+          <Text style={styles.label}>Available Balance</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>
+            {formatMoney(remainingBalance)}
+          </Text>
         </View>
         <View style={styles.iconWrap}>
           <Image source={require('../../assets/wallet.png')} style={styles.icon} resizeMode="contain" />
         </View>
       </View>
 
-      <Text numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>
-        {formatMoney(remainingBalance)}
-      </Text>
+      <View style={styles.divider} />
 
       <View style={styles.progressSection}>
+        <Text style={styles.sectionHeader}>Current Income Cycle</Text>
+        <View style={styles.incomeRow}>
+          <Text style={styles.incomeLabel}>Income this cycle:</Text>
+          <Text style={styles.incomeValue}>{formatMoney(income)}</Text>
+        </View>
         <View style={styles.progressTrack}>
           <Animated.View
             style={[
@@ -120,7 +116,7 @@ export default function BalanceCard({ summary, onPress }) {
             ]}
           />
         </View>
-        <Text style={styles.supportingText}>{supportingText}</Text>
+        <Text style={styles.supportingText}>{bottomText}</Text>
       </View>
     </Pressable>
   );
@@ -145,12 +141,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  titleContainer: {
+  balanceInfo: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   label: {
     color: colors.textMuted,
@@ -186,8 +179,32 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
   },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+  },
   progressSection: {
     gap: spacing.sm,
+  },
+  sectionHeader: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  incomeRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.xs,
+  },
+  incomeLabel: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  incomeValue: {
+    color: colors.primaryDark,
+    fontSize: 18,
+    fontWeight: '800',
   },
   progressTrack: {
     height: 8,

@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, forwardRef, useImperativeHandle } from 're
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, Animated, Dimensions, SafeAreaView } from 'react-native';
 
 import AppHeader from '../components/AppHeader';
+import FloatingActionButton from '../components/FloatingActionButton';
 import { formatMoney, getCategoryPeriodStart, formatDailyRate } from '../data/dashboardData';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 
@@ -93,6 +94,7 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
   onOpenProfile,
   onOpenSettings,
   onAddExpensePress,
+  onDetailsModalToggle,
   pendingNavigation,
   onClearPendingNavigation,
   onShowToast,
@@ -150,9 +152,12 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
   // Map accounts to labels for fast lookups
   const accountLabels = accounts.reduce((acc, a) => ({ ...acc, [a.id]: a.title }), {});
 
-  // Expose the openAddCategory method via imperative handle
+  // Expose the openAddCategory and scrollToTop methods via imperative handle
   useImperativeHandle(ref, () => ({
     openAddCategory,
+    scrollToTop() {
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+    }
   }));
 
   // Reusable Navigate, Auto-expand, Centered Scroll and Pulse Highlight Helper
@@ -309,13 +314,17 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
   // Handle cross-screen navigation triggers (e.g. from Dashboard Focus chips)
   useEffect(() => {
     if (pendingNavigation) {
-      const { categoryId, categoryName } = pendingNavigation;
+      const { categoryId, categoryName, scrollToBudgetsList } = pendingNavigation;
       
       const timer = setTimeout(() => {
         if (categoryId) {
           handleViewBudgetPress(categoryId);
         } else if (categoryName) {
           handleViewBudgetPress(categoryName);
+        } else if (scrollToBudgetsList) {
+          if (scrollViewRef.current && containerY.current > 0) {
+            scrollViewRef.current.scrollTo({ y: containerY.current - 10, animated: true });
+          }
         }
         if (onClearPendingNavigation) {
           onClearPendingNavigation();
@@ -325,6 +334,12 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
       return () => clearTimeout(timer);
     }
   }, [pendingNavigation]);
+
+  useEffect(() => {
+    if (onDetailsModalToggle) {
+      onDetailsModalToggle(!!selectedDetailsCategoryId);
+    }
+  }, [selectedDetailsCategoryId, onDetailsModalToggle]);
 
   // Prediction Helper calculation
   const calculateCategoryPrediction = (summary, category) => {
@@ -832,11 +847,18 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
               </View>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <View style={[styles.statusBadge, { backgroundColor: status.bg }]}>
-                <Text style={[styles.statusBadgeText, { color: status.textCol }]}>
-                  {status.label}
-                </Text>
-              </View>
+              <Pressable
+                onPress={() => {
+                  setSelectedDetailsCategoryId(null);
+                  openEditCategory(category);
+                }}
+                style={({ pressed }) => [
+                  { padding: spacing.xs },
+                  pressed && styles.pressed
+                ]}
+              >
+                <Text style={{ fontSize: 18 }}>✏️</Text>
+              </Pressable>
               <Pressable
                 onPress={() => setSelectedDetailsCategoryId(null)}
                 style={styles.detailsCloseButton}
@@ -1054,17 +1076,6 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
                 <Pressable 
                   onPress={() => {
                     setSelectedDetailsCategoryId(null);
-                    openEditCategory(category);
-                  }}
-                  style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.actionBtnIcon}>✏️</Text>
-                  <Text style={styles.actionBtnLabel}>Edit Budget</Text>
-                </Pressable>
-                
-                <Pressable 
-                  onPress={() => {
-                    setSelectedDetailsCategoryId(null);
                     setAdjustLimitCategoryId(category.id);
                     setAdjustLimitAmount(String(category.budget || 0));
                     setAdjustLimitError('');
@@ -1074,18 +1085,6 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
                 >
                   <Text style={styles.actionBtnIcon}>⚙️</Text>
                   <Text style={styles.actionBtnLabel}>Adjust Limit</Text>
-                </Pressable>
-                
-                <Pressable 
-                  onPress={() => {
-                    if (onAddExpensePress) {
-                      onAddExpensePress();
-                    }
-                  }}
-                  style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.actionBtnIcon}>➕</Text>
-                  <Text style={styles.actionBtnLabel}>Add Expense</Text>
                 </Pressable>
                 
                 <Pressable 
@@ -1152,9 +1151,15 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
                 </Pressable>
               </View>
             </View>
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
+            </ScrollView>
+            {onAddExpensePress && (
+              <FloatingActionButton 
+                onPress={onAddExpensePress} 
+                style={{ bottom: 40 }} 
+              />
+            )}
+          </SafeAreaView>
+        </Modal>
     );
   };
 

@@ -2,7 +2,7 @@ import { Animated, Platform, Pressable, StyleSheet } from 'react-native';
 import { useRef } from 'react';
 import { colors, shadows } from '../theme/theme';
 
-export default function FloatingActionButton({ onPress }) {
+export default function FloatingActionButton({ onPress, style }) {
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
@@ -24,7 +24,7 @@ export default function FloatingActionButton({ onPress }) {
   };
 
   return (
-    <Animated.View style={[styles.container, { transform: [{ scale: scaleAnim }] }]}>
+    <Animated.View style={[styles.container, style, { transform: [{ scale: scaleAnim }] }]}>
       <Pressable
         onPress={onPress}
         onPressIn={handlePressIn}

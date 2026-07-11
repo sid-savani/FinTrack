@@ -201,6 +201,23 @@ export default function SettingsScreen({
           </View>
         </View>
 
+        {/* Experimental Features */}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Experimental Features</Text>
+          <Text style={styles.settingSubtitle}>
+            Configure custom dashboard metrics and cycle breakdown charts.
+          </Text>
+          <View style={styles.experimentalActionsRow}>
+            <Pressable
+              style={({ pressed }) => [styles.dropdownBtn, pressed && styles.pressed]}
+              onPress={() => Alert.alert('Experiment Active', 'This Month filter options will be fully customizable here in a future update.')}
+            >
+              <Text style={styles.dropdownBtnText}>This Month</Text>
+              <Text style={styles.dropdownBtnArrow}>▼</Text>
+            </Pressable>
+          </View>
+        </View>
+
         {/* Currency Preference */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Base Currency</Text>
@@ -859,5 +876,30 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 15,
     fontWeight: '800',
+  },
+  experimentalActionsRow: {
+    marginTop: spacing.sm,
+    alignItems: 'flex-start',
+  },
+  dropdownBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radii.sm,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    gap: 6,
+  },
+  dropdownBtnText: {
+    color: colors.primaryDark,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  dropdownBtnArrow: {
+    color: colors.primaryDark,
+    fontSize: 8,
+    lineHeight: 12,
   },
 });

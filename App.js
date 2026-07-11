@@ -400,10 +400,15 @@ const bottomTabs = ['dashboard', 'budgets', 'recurringExpenses', 'transactions']
 
 export default function App() {
   const budgetCenterRef = useRef(null);
+  const dashboardRef = useRef(null);
+  const recurringExpensesRef = useRef(null);
+  const transactionsRef = useRef(null);
   const [budgetState, setBudgetState] = useState(initialBudgetState);
   const [activeScreen, setActiveScreen] = useState('dashboard');
   const [isHydrated, setIsHydrated] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [modalExpenseOnly, setModalExpenseOnly] = useState(false);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [toast, setToast] = useState({ visible: false, message: '' });
   const [pendingBudgetNavigation, setPendingBudgetNavigation] = useState(null);
   const [prefilledTx, setPrefilledTx] = useState(null);
@@ -447,6 +452,22 @@ export default function App() {
     }
     setActiveScreen(tab);
   };
+
+  const handleTabPress = (tab) => {
+    if (tab === activeScreen) {
+      if (tab === 'dashboard') {
+        dashboardRef.current?.scrollToTopAndResetCarousel();
+      } else if (tab === 'budgets') {
+        budgetCenterRef.current?.scrollToTop();
+      } else if (tab === 'recurringExpenses') {
+        recurringExpensesRef.current?.scrollToTop();
+      } else if (tab === 'transactions') {
+        transactionsRef.current?.scrollToTop();
+      }
+    } else {
+      setActiveScreen(tab);
+    }
+  };
   const [clockError, setClockError] = useState(null);
   const [recurringModalVisible, setRecurringModalVisible] = useState(false);
   const [editingRecurringExpense, setEditingRecurringExpense] = useState(null);
@@ -461,6 +482,7 @@ export default function App() {
   latestBudgetStateRef.current = budgetState;
 
   const handleFabPress = () => {
+    setModalExpenseOnly(false);
     if (activeScreen === 'recurringExpenses') {
       setEditingRecurringExpense(null);
       setRecurringModalVisible(true);
@@ -1656,6 +1678,7 @@ export default function App() {
           <>
             {activeScreen === 'dashboard' ? (
               <DashboardScreen
+                ref={dashboardRef}
                 budgetSummary={dashboardData.budgetSummary}
                 categorySummaries={dashboardData.categorySummaries}
                 recentTransactions={dashboardData.recentTransactions}
@@ -1696,13 +1719,18 @@ export default function App() {
                 onDeleteTransaction={handleDeleteTransaction}
                 onOpenProfile={() => setActiveScreen('profile')}
                 onOpenSettings={() => setActiveScreen('settings')}
-                onAddExpensePress={() => setModalVisible(true)}
+                onAddExpensePress={() => {
+                  setModalExpenseOnly(true);
+                  setModalVisible(true);
+                }}
+                onDetailsModalToggle={(isOpen) => setIsDetailsModalOpen(isOpen)}
                 pendingNavigation={pendingBudgetNavigation}
                 onClearPendingNavigation={() => setPendingBudgetNavigation(null)}
                 onShowToast={showToast}
               />
             ) : activeScreen === 'recurringExpenses' ? (
               <RecurringExpensesScreen
+                ref={recurringExpensesRef}
                 recurringExpenses={budgetState.recurringExpenses || []}
                 categories={budgetState.categories}
                 accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
@@ -1742,6 +1770,7 @@ export default function App() {
               />
             ) : activeScreen === 'transactions' ? (
               <TransactionsScreen
+                ref={transactionsRef}
                 title={screens[activeScreen].label}
                 transactions={dashboardData.recentTransactions}
                 categories={budgetState.categories}
@@ -1776,15 +1805,18 @@ export default function App() {
               <BottomNavigation
                 tabs={tabs}
                 activeTab={activeScreen}
-                onTabPress={setActiveScreen}
+                onTabPress={handleTabPress}
               />
             </View>
-            {['dashboard', 'budgets', 'recurringExpenses', 'transactions'].includes(activeScreen) && !modalVisible && !recurringModalVisible && (
+            {['dashboard', 'budgets', 'recurringExpenses', 'transactions'].includes(activeScreen) && !modalVisible && !recurringModalVisible && !isDetailsModalOpen && (
               <FloatingActionButton onPress={handleFabPress} />
             )}
             <AddExpenseModal
               visible={modalVisible}
-              onClose={() => setModalVisible(false)}
+              onClose={() => {
+                setModalVisible(false);
+              }}
+              expenseOnly={modalExpenseOnly}
               categories={budgetState.categories}
               accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
               onSaveExpense={handleSaveExpenseInModal}

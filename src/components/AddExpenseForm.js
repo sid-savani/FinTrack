@@ -54,6 +54,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
   onStateChange,
   hideSubmitButton = false,
   prefilledTx = null,
+  expenseOnly = false,
 }, ref) {
   const activeAccounts = accounts.length > 0 ? accounts : [
     { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
@@ -401,6 +402,12 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
     }
   }, [transactionType, categories]);
 
+  useEffect(() => {
+    if (expenseOnly) {
+      setTransactionType('expense');
+    }
+  }, [expenseOnly]);
+
   // Update date on mount to be fresh
   useEffect(() => {
     setForm((current) => ({
@@ -454,40 +461,42 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
   return (
     <View style={styles.card}>
       {/* Toggle Type */}
-      <View style={styles.toggleRow}>
-        <Pressable
-          onPress={() => setTransactionType('expense')}
-          style={[
-            styles.toggleBtn,
-            transactionType === 'expense' && styles.toggleBtnActiveExpense,
-          ]}
-        >
-          <Text
+      {!expenseOnly && (
+        <View style={styles.toggleRow}>
+          <Pressable
+            onPress={() => setTransactionType('expense')}
             style={[
-              styles.toggleBtnText,
-              transactionType === 'expense' && styles.toggleBtnTextActive,
+              styles.toggleBtn,
+              transactionType === 'expense' && styles.toggleBtnActiveExpense,
             ]}
           >
-            Expense
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => setTransactionType('income')}
-          style={[
-            styles.toggleBtn,
-            transactionType === 'income' && styles.toggleBtnActiveIncome,
-          ]}
-        >
-          <Text
+            <Text
+              style={[
+                styles.toggleBtnText,
+                transactionType === 'expense' && styles.toggleBtnTextActive,
+              ]}
+            >
+              Expense
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setTransactionType('income')}
             style={[
-              styles.toggleBtnText,
-              transactionType === 'income' && styles.toggleBtnTextActive,
+              styles.toggleBtn,
+              transactionType === 'income' && styles.toggleBtnActiveIncome,
             ]}
           >
-            Income
-          </Text>
-        </Pressable>
-      </View>
+            <Text
+              style={[
+                styles.toggleBtnText,
+                transactionType === 'income' && styles.toggleBtnTextActive,
+              ]}
+            >
+              Income
+            </Text>
+          </Pressable>
+        </View>
+      )}
 
       <Text style={styles.label}>
         {transactionType === 'expense' ? 'Expense Title' : 'Income Title'}

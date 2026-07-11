@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
@@ -138,7 +138,7 @@ const getQuickAddIncrements = (goal, incomeSchedule, transactions) => {
   return sorted.slice(0, 3);
 };
 
-export default function DashboardScreen({
+const DashboardScreen = forwardRef(function DashboardScreen({
   budgetSummary,
   categorySummaries,
   recentTransactions,
@@ -163,7 +163,15 @@ export default function DashboardScreen({
   onOpenProfile,
   onOpenSettings,
   onInitiateGoalAction,
-}) {
+}, ref) {
+  const mainScrollViewRef = useRef(null);
+
+  useImperativeHandle(ref, () => ({
+    scrollToTopAndResetCarousel() {
+      mainScrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      overviewRef.current?.scrollToPage(0);
+    }
+  }));
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [accountsModalVisible, setAccountsModalVisible] = useState(false);
   const [finScoreModalVisible, setFinScoreModalVisible] = useState(false);
@@ -382,11 +390,12 @@ export default function DashboardScreen({
         </View>
       )}
       <ScrollView 
+        ref={mainScrollViewRef}
         contentContainerStyle={styles.content} 
         showsVerticalScrollIndicator={false}
         scrollEnabled={dashboardScrollEnabled}
       >
-        <BalanceCard summary={budgetSummary} onPress={() => setAccountsModalVisible(true)} />
+        <BalanceCard summary={budgetSummary} incomeSchedule={incomeSchedule} onPress={() => setAccountsModalVisible(true)} />
         <FinScoreCard
           finScoreData={finScoreData}
           previousCycleScore={previousCycleScore}
@@ -525,6 +534,7 @@ export default function DashboardScreen({
           onGoalPress={handleGoalPress}
           onInitiateGoalAction={onInitiateGoalAction}
           onDeleteGoal={onDeleteGoal}
+          onNavigateToTab={onNavigateToTab}
         />
         <RecentTransactions
           recentTransactions={recentTransactions}
@@ -818,7 +828,7 @@ export default function DashboardScreen({
       </Modal>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   screen: {
@@ -1494,3 +1504,5 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
 });
+
+export default DashboardScreen;
