@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 
+import CameraModal from './CameraModal';
+import ImageViewerModal from './ImageViewerModal';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { formatTransactionAmount } from '../data/dashboardData';
 
@@ -43,6 +46,7 @@ export default function TransactionDetailsModal({
     category: 'income',
     accountId: activeAccounts[0].id,
     date: '',
+    photoUri: null,
   }));
 
   const filteredAccounts = useMemo(() => {
@@ -72,6 +76,33 @@ export default function TransactionDetailsModal({
     : false;
 
   const activeCategoriesList = isTransactionIncome ? incomeCategories : categoryOptions;
+
+  // Photo & Camera State
+  const [isPhotoOptionsVisible, setIsPhotoOptionsVisible] = useState(false);
+  const [isCameraModalVisible, setIsCameraModalVisible] = useState(false);
+  const [isImageViewerVisible, setIsImageViewerVisible] = useState(false);
+
+  const handlePickFromGallery = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert(
+          'Permission Required',
+          'FinTrack needs gallery access to select photo receipts.'
+        );
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setForm((current) => ({ ...current, photoUri: result.assets[0].uri }));
+      }
+    } catch (error) {
+      console.error('[FinTrack Gallery Pick] Error:', error);
+    }
+  };
 
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const [pickerMode, setPickerMode] = useState('date'); // 'date' | 'month' | 'year'
@@ -296,6 +327,7 @@ export default function TransactionDetailsModal({
       category: transaction.category ?? defaultCat,
       accountId: transaction.accountId ?? activeAccounts[0].id,
       date: transaction.date ?? '',
+      photoUri: transaction.photoUri ?? null,
     });
   }, [transaction, categoryOptions, isTransactionIncome]);
 
@@ -339,9 +371,15 @@ export default function TransactionDetailsModal({
           <Text style={styles.subtitle}>Edit the transaction and keep your budget in sync.</Text>
 
           <View style={styles.previewRow}>
-            <View style={[styles.previewAvatar, selectedCategory && { backgroundColor: `${selectedCategory.color}22` }]}>
-              <Text style={styles.previewAvatarText}>{transaction.title.charAt(0)}</Text>
-            </View>
+            {form.photoUri ? (
+              <Pressable onPress={() => setIsImageViewerVisible(true)} style={({ pressed }) => [pressed && styles.pressed]}>
+                <Image source={{ uri: form.photoUri }} style={styles.previewPhoto} resizeMode="cover" />
+              </Pressable>
+            ) : (
+              <View style={[styles.previewAvatar, selectedCategory && { backgroundColor: `${selectedCategory.color}22` }]}>
+                <Text style={styles.previewAvatarText}>{transaction.title.charAt(0)}</Text>
+              </View>
+            )}
             <View style={styles.previewCopy}>
               <Text style={styles.previewTitle}>{transaction.title}</Text>
               <Text style={styles.previewMeta}>{transaction.date}</Text>
@@ -400,6 +438,36 @@ export default function TransactionDetailsModal({
                   />
                 </Pressable>
               </View>
+
+              <Text style={styles.label}>Receipt / Photo (Optional)</Text>
+              {form.photoUri ? (
+                <View style={styles.photoContainer}>
+                  <Pressable onPress={() => setIsImageViewerVisible(true)} style={({ pressed }) => [pressed && styles.pressed]}>
+                    <Image source={{ uri: form.photoUri }} style={styles.photoThumbnail} resizeMode="cover" />
+                  </Pressable>
+                  <View style={styles.photoActions}>
+                    <Pressable
+                      onPress={() => setIsPhotoOptionsVisible(true)}
+                      style={({ pressed }) => [styles.photoBtn, pressed && styles.pressed]}
+                    >
+                      <Text style={styles.photoBtnText}>Replace</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => setForm((current) => ({ ...current, photoUri: null }))}
+                      style={({ pressed }) => [styles.photoBtn, styles.photoRemoveBtn, pressed && styles.pressed]}
+                    >
+                      <Text style={[styles.photoBtnText, styles.photoRemoveText]}>Remove</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => setIsPhotoOptionsVisible(true)}
+                  style={({ pressed }) => [styles.addPhotoBtn, pressed && styles.pressed]}
+                >
+                  <Text style={styles.addPhotoBtnText}>📷 Add Photo / Receipt</Text>
+                </Pressable>
+              )}
 
               <Text style={styles.label}>Asset / Account</Text>
               <View style={styles.categories}>
@@ -547,6 +615,64 @@ export default function TransactionDetailsModal({
           </View>
         </View>
       </Modal>
+
+      {/* Photo Options Modal */}
+      <Modal
+        visible={isPhotoOptionsVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setIsPhotoOptionsVisible(false)}
+      >
+        <View style={styles.calendarOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setIsPhotoOptionsVisible(false)} />
+          <View style={styles.photoOptionsSheet}>
+            <Text style={styles.photoOptionsTitle}>Attach Receipt / Photo</Text>
+            <Pressable
+              style={({ pressed }) => [styles.photoOptionItem, pressed && styles.pressed]}
+              onPress={() => {
+                setIsPhotoOptionsVisible(false);
+                setIsCameraModalVisible(true);
+              }}
+            >
+              <Text style={styles.photoOptionIcon}>📷</Text>
+              <Text style={styles.photoOptionText}>Take Photo with Camera</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.photoOptionItem, pressed && styles.pressed]}
+              onPress={() => {
+                setIsPhotoOptionsVisible(false);
+                handlePickFromGallery();
+              }}
+            >
+              <Text style={styles.photoOptionIcon}>🖼️</Text>
+              <Text style={styles.photoOptionText}>Choose from Gallery</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.photoOptionCancel, pressed && styles.pressed]}
+              onPress={() => setIsPhotoOptionsVisible(false)}
+            >
+              <Text style={styles.photoOptionCancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* In-App Camera Modal */}
+      <CameraModal
+        visible={isCameraModalVisible}
+        onClose={() => setIsCameraModalVisible(false)}
+        onPhotoCaptured={(uri) => {
+          setForm((current) => ({ ...current, photoUri: uri }));
+        }}
+      />
+
+      {/* Full-Screen Image Viewer Modal */}
+      <ImageViewerModal
+        visible={isImageViewerVisible}
+        imageUri={form.photoUri}
+        title={transaction.title}
+        onClose={() => setIsImageViewerVisible(false)}
+      />
     </>
   );
 }
@@ -893,5 +1019,110 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
     opacity: 0.5,
+  },
+  previewPhoto: {
+    width: 48,
+    height: 48,
+    borderRadius: radii.sm,
+    backgroundColor: colors.border,
+  },
+  photoContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surfaceMuted,
+    padding: spacing.sm,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  photoThumbnail: {
+    width: 52,
+    height: 52,
+    borderRadius: radii.sm,
+    backgroundColor: colors.border,
+  },
+  photoActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  photoBtn: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  photoRemoveBtn: {
+    backgroundColor: '#FFE7EB',
+    borderColor: '#FCA5A5',
+  },
+  photoBtnText: {
+    color: colors.navy,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  photoRemoveText: {
+    color: colors.red,
+  },
+  addPhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+  },
+  addPhotoBtnText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  photoOptionsSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radii.lg,
+    borderTopRightRadius: radii.lg,
+    padding: spacing.xl,
+    gap: spacing.md,
+  },
+  photoOptionsTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.navy,
+    marginBottom: spacing.xs,
+  },
+  photoOptionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.md,
+  },
+  photoOptionIcon: {
+    fontSize: 20,
+  },
+  photoOptionText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  photoOptionCancel: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+    marginTop: spacing.xs,
+  },
+  photoOptionCancelText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textMuted,
   },
 });
