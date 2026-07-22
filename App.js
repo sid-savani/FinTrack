@@ -60,7 +60,7 @@ const parseDateString = (dateStr, fallbackTime = Date.now()) => {
   return Number.isFinite(parsed) ? parsed : fallbackTime;
 };
 
-const createTransactionRecord = ({ title, amount, category, type = 'expense', date, isScheduledIncome = false, paydayDate = null, accountId = 'bank' }) => {
+const createTransactionRecord = ({ title, amount, category, type = 'expense', date, isScheduledIncome = false, paydayDate = null, accountId = 'bank', photoUri = null }) => {
   const numericAmount = Math.abs(Number(amount) || 0);
   const dateLabel = date ? date.trim() : getCurrentDateLabel();
   const parsedCreatedAt = parseDateString(dateLabel, Date.now());
@@ -71,6 +71,7 @@ const createTransactionRecord = ({ title, amount, category, type = 'expense', da
     category,
     type,
     accountId,
+    photoUri: photoUri || null,
     isScheduledIncome,
     paydayDate,
     date: dateLabel,
@@ -1182,6 +1183,7 @@ export default function App() {
         title: updates.title.trim(),
         category: updates.category,
         accountId: updates.accountId || currentTransaction.accountId || 'bank',
+        photoUri: updates.photoUri !== undefined ? updates.photoUri : (currentTransaction.photoUri || null),
         amountValue: Math.abs(amount),
         amount: formatTransactionAmount(Math.abs(amount), updates.category, nextType),
         date: updates.date.trim(),

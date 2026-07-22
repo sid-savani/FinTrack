@@ -1,5 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import ImageViewerModal from './ImageViewerModal';
 import { colors, radii, spacing } from '../theme/theme';
 import { formatTransactionAmount } from '../data/dashboardData';
 
@@ -15,6 +17,7 @@ export default function TransactionItem({
   isSelectionMode = false,
   isSelected = false,
 }) {
+  const [isPhotoViewerVisible, setIsPhotoViewerVisible] = useState(false);
   const isIncome = transaction.type === 'income' || transaction.category === 'income';
   const displayAmount = formatTransactionAmount(transaction.amountValue, transaction.category, transaction.type);
 
@@ -26,7 +29,19 @@ export default function TransactionItem({
         </View>
       )}
       <View style={[styles.avatar, isIncome ? styles.incomeAvatar : styles.expenseAvatar]}>
-        <Text style={styles.avatarText}>{transaction.title.charAt(0)}</Text>
+        {transaction.photoUri ? (
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation();
+              setIsPhotoViewerVisible(true);
+            }}
+            style={({ pressed }) => [styles.avatarPressable, pressed && styles.pressed]}
+          >
+            <Image source={{ uri: transaction.photoUri }} style={styles.photoAvatar} resizeMode="cover" />
+          </Pressable>
+        ) : (
+          <Text style={styles.avatarText}>{transaction.title.charAt(0)}</Text>
+        )}
       </View>
       <View style={styles.copy}>
         <Text style={styles.title}>{transaction.title}</Text>
@@ -65,17 +80,35 @@ export default function TransactionItem({
   );
 
   if (!onPress && !onLongPress) {
-    return <View style={styles.row}>{content}</View>;
+    return (
+      <>
+        <View style={styles.row}>{content}</View>
+        <ImageViewerModal
+          visible={isPhotoViewerVisible}
+          imageUri={transaction.photoUri}
+          title={transaction.title}
+          onClose={() => setIsPhotoViewerVisible(false)}
+        />
+      </>
+    );
   }
 
   return (
-    <Pressable
-      onPress={onPress}
-      onLongPress={onLongPress ? () => onLongPress(transaction) : undefined}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
-      {content}
-    </Pressable>
+    <>
+      <Pressable
+        onPress={onPress}
+        onLongPress={onLongPress ? () => onLongPress(transaction) : undefined}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
+        {content}
+      </Pressable>
+      <ImageViewerModal
+        visible={isPhotoViewerVisible}
+        imageUri={transaction.photoUri}
+        title={transaction.title}
+        onClose={() => setIsPhotoViewerVisible(false)}
+      />
+    </>
   );
 }
 
@@ -201,5 +234,16 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '800',
     textTransform: 'uppercase',
+  },
+  photoAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 16,
+  },
+  avatarPressable: {
+    width: 42,
+    height: 42,
+    borderRadius: 16,
+    overflow: 'hidden',
   },
 });

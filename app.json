@@ -24,6 +24,20 @@
     },
     "web": {
       "favicon": "./assets/applogo.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow FinTrack to access your camera to attach receipt and transaction photos."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow FinTrack to access your photos to attach transaction images."
+        }
+      ]
+    ]
   }
 }

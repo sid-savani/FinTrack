@@ -1,6 +1,10 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 
+import CameraModal from './CameraModal';
+import ImageViewerModal from './ImageViewerModal';
+import { savePhotoPermanently } from '../data/photoStorage';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { getCurrentDateLabel, formatMoney } from '../data/dashboardData';
 
@@ -71,6 +75,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
     type: prefilledTx?.type || 'expense',
     date: prefilledTx?.date || getCurrentDateLabel(),
     goalId: prefilledTx?.goalId || null,
+    photoUri: prefilledTx?.photoUri || null,
   }));
 
   const filteredAccounts = useMemo(() => {
@@ -106,9 +111,38 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
         type: prefilledTx.type || 'expense',
         date: prefilledTx.date || getCurrentDateLabel(),
         goalId: prefilledTx.goalId || null,
+        photoUri: prefilledTx.photoUri || null,
       });
     }
   }, [prefilledTx]);
+
+  // Photo & Camera State
+  const [isPhotoOptionsVisible, setIsPhotoOptionsVisible] = useState(false);
+  const [isCameraModalVisible, setIsCameraModalVisible] = useState(false);
+  const [isImageViewerVisible, setIsImageViewerVisible] = useState(false);
+
+  const handlePickFromGallery = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert(
+          'Permission Required',
+          'FinTrack needs gallery access to select photo receipts.'
+        );
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const permUri = await savePhotoPermanently(result.assets[0].uri);
+        setForm((current) => ({ ...current, photoUri: permUri }));
+      }
+    } catch (error) {
+      console.error('[FinTrack Gallery Pick] Error:', error);
+    }
+  };
 
   // Modals state
   const [isMoreModalVisible, setIsMoreModalVisible] = useState(false);
@@ -439,6 +473,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
         accountId: form.accountId || activeAccounts[0].id,
         type: transactionType,
         date: getCurrentDateLabel(),
+        photoUri: null,
       });
     }
   };
@@ -543,6 +578,36 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
           />
         </Pressable>
       </View>
+
+      <Text style={styles.label}>Receipt / Photo (Optional)</Text>
+      {form.photoUri ? (
+        <View style={styles.photoContainer}>
+          <Pressable onPress={() => setIsImageViewerVisible(true)} style={({ pressed }) => [pressed && styles.pressed]}>
+            <Image source={{ uri: form.photoUri }} style={styles.photoThumbnail} resizeMode="cover" />
+          </Pressable>
+          <View style={styles.photoActions}>
+            <Pressable
+              onPress={() => setIsPhotoOptionsVisible(true)}
+              style={({ pressed }) => [styles.photoBtn, pressed && styles.pressed]}
+            >
+              <Text style={styles.photoBtnText}>Replace</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setForm((current) => ({ ...current, photoUri: null }))}
+              style={({ pressed }) => [styles.photoBtn, styles.photoRemoveBtn, pressed && styles.pressed]}
+            >
+              <Text style={[styles.photoBtnText, styles.photoRemoveText]}>Remove</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <Pressable
+          onPress={() => setIsPhotoOptionsVisible(true)}
+          style={({ pressed }) => [styles.addPhotoBtn, pressed && styles.pressed]}
+        >
+          <Text style={styles.addPhotoBtnText}>📷 Add Photo / Receipt</Text>
+        </Pressable>
+      )}
 
       <Text style={styles.label}>Asset / Account</Text>
       <View style={styles.categories}>
@@ -1031,6 +1096,92 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
           </View>
         </View>
       </Modal>
+
+      {/* Photo Options Modern Bottom Sheet Modal */}
+      <Modal
+        visible={isPhotoOptionsVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setIsPhotoOptionsVisible(false)}
+      >
+        <View style={styles.photoOverlay}>
+          <Pressable style={styles.photoBackdrop} onPress={() => setIsPhotoOptionsVisible(false)} />
+          <View style={styles.photoBottomSheet}>
+            {/* Top Center Drag Handle */}
+            <View style={styles.photoHandle} />
+
+            {/* Header Title & Subtitle */}
+            <View style={styles.photoHeader}>
+              <Text style={styles.photoTitle}>Attach receipt or photo</Text>
+              <Text style={styles.photoSubtitle}>Add a photo of your receipt or any proof.</Text>
+            </View>
+
+            {/* Card 1: Take Photo */}
+            <Pressable
+              style={({ pressed }) => [styles.photoCard, pressed && styles.pressed]}
+              onPress={() => {
+                setIsPhotoOptionsVisible(false);
+                setIsCameraModalVisible(true);
+              }}
+            >
+              <View style={styles.photoIconSquare}>
+                <Image source={require('../../assets/camera.png')} style={styles.photoCardPngIcon} resizeMode="contain" />
+              </View>
+              <View style={styles.photoCardTextContainer}>
+                <Text style={styles.photoCardTitle}>Take Photo</Text>
+                <Text style={styles.photoCardSubtitle}>Use your camera to take a new photo</Text>
+              </View>
+              <Text style={styles.photoCardChevron}>›</Text>
+            </Pressable>
+
+            {/* Card 2: Choose from Gallery */}
+            <Pressable
+              style={({ pressed }) => [styles.photoCard, pressed && styles.pressed]}
+              onPress={() => {
+                setIsPhotoOptionsVisible(false);
+                handlePickFromGallery();
+              }}
+            >
+              <View style={styles.photoIconSquare}>
+                <Image source={require('../../assets/gallery.png')} style={styles.photoCardPngIcon} resizeMode="contain" />
+              </View>
+              <View style={styles.photoCardTextContainer}>
+                <Text style={styles.photoCardTitle}>Choose from Gallery</Text>
+                <Text style={styles.photoCardSubtitle}>Pick an image from your gallery</Text>
+              </View>
+              <Text style={styles.photoCardChevron}>›</Text>
+            </Pressable>
+
+            {/* Divider */}
+            <View style={styles.photoDivider} />
+
+            {/* Cancel Action */}
+            <Pressable
+              style={({ pressed }) => [styles.photoCancelBtn, pressed && styles.pressed]}
+              onPress={() => setIsPhotoOptionsVisible(false)}
+            >
+              <Text style={styles.photoCancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* In-App Camera Modal */}
+      <CameraModal
+        visible={isCameraModalVisible}
+        onClose={() => setIsCameraModalVisible(false)}
+        onPhotoCaptured={(uri) => {
+          setForm((current) => ({ ...current, photoUri: uri }));
+        }}
+      />
+
+      {/* Full-Screen Image Viewer Modal */}
+      <ImageViewerModal
+        visible={isImageViewerVisible}
+        imageUri={form.photoUri}
+        title={form.title || 'Transaction Photo'}
+        onClose={() => setIsImageViewerVisible(false)}
+      />
     </View>
   );
 });
@@ -1554,6 +1705,169 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: -2,
     marginBottom: spacing.xs,
+  },
+  photoContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surfaceMuted,
+    padding: spacing.sm,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  photoThumbnail: {
+    width: 52,
+    height: 52,
+    borderRadius: radii.sm,
+    backgroundColor: colors.border,
+  },
+  photoActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  photoBtn: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  photoRemoveBtn: {
+    backgroundColor: '#FFE7EB',
+    borderColor: '#FCA5A5',
+  },
+  photoBtnText: {
+    color: colors.navy,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  photoRemoveText: {
+    color: colors.red,
+  },
+  addPhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderStyle: 'dashed',
+  },
+  addPhotoBtnText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  photoOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(11, 31, 51, 0.45)',
+  },
+  photoBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  photoBottomSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: Platform.OS === 'ios' ? 34 : spacing.xl,
+    gap: spacing.md,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  photoHandle: {
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#E2E8F0',
+    alignSelf: 'center',
+    marginBottom: spacing.xs,
+  },
+  photoHeader: {
+    marginBottom: spacing.xs,
+  },
+  photoTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  photoSubtitle: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: colors.textMuted,
+    marginTop: 3,
+  },
+  photoCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    gap: spacing.md,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  photoIconSquare: {
+    width: 58,
+    height: 58,
+    borderRadius: 16,
+    backgroundColor: '#ECFDF5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoCardPngIcon: {
+    width: 48,
+    height: 48,
+  },
+  photoCardTextContainer: {
+    flex: 1,
+  },
+  photoCardTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  photoCardSubtitle: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  photoCardChevron: {
+    fontSize: 22,
+    fontWeight: '400',
+    color: colors.textMuted,
+  },
+  photoDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.xs,
+  },
+  photoCancelBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+  },
+  photoCancelText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.primary,
   },
 });
 
