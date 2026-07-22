@@ -36,6 +36,7 @@ const normalizeTransaction = (transaction, index) => {
     category: normalizedCategory,
     type,
     accountId: transaction?.accountId ? String(transaction.accountId) : 'bank',
+    photoUri: transaction?.photoUri ? String(transaction.photoUri) : null,
     isBaseIncome: Boolean(transaction?.isBaseIncome),
     isScheduledIncome: Boolean(transaction?.isScheduledIncome),
     paydayDate: transaction?.paydayDate ? String(transaction.paydayDate) : null,
