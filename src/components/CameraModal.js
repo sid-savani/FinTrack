@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 
+import { savePhotoPermanently } from '../data/photoStorage';
 import { colors, radii, spacing } from '../theme/theme';
 
 export default function CameraModal({ visible, onClose, onPhotoCaptured }) {
@@ -46,9 +47,10 @@ export default function CameraModal({ visible, onClose, onPhotoCaptured }) {
     setCapturedPhoto(null);
   };
 
-  const handleUsePhoto = () => {
+  const handleUsePhoto = async () => {
     if (capturedPhoto) {
-      onPhotoCaptured(capturedPhoto);
+      const permUri = await savePhotoPermanently(capturedPhoto);
+      onPhotoCaptured(permUri);
       setCapturedPhoto(null);
       onClose();
     }

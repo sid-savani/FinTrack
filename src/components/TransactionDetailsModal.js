@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 import CameraModal from './CameraModal';
 import ImageViewerModal from './ImageViewerModal';
+import { savePhotoPermanently } from '../data/photoStorage';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { formatTransactionAmount } from '../data/dashboardData';
 
@@ -97,7 +98,8 @@ export default function TransactionDetailsModal({
         quality: 0.8,
       });
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        setForm((current) => ({ ...current, photoUri: result.assets[0].uri }));
+        const permUri = await savePhotoPermanently(result.assets[0].uri);
+        setForm((current) => ({ ...current, photoUri: permUri }));
       }
     } catch (error) {
       console.error('[FinTrack Gallery Pick] Error:', error);
