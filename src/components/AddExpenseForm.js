@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 
 import CameraModal from './CameraModal';
@@ -1097,42 +1097,70 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
         </View>
       </Modal>
 
-      {/* Photo Options Modal */}
+      {/* Photo Options Modern Bottom Sheet Modal */}
       <Modal
         visible={isPhotoOptionsVisible}
         transparent={true}
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setIsPhotoOptionsVisible(false)}
       >
-        <View style={styles.modalOverlay}>
-          <Pressable style={styles.modalBackdrop} onPress={() => setIsPhotoOptionsVisible(false)} />
-          <View style={styles.photoOptionsSheet}>
-            <Text style={styles.photoOptionsTitle}>Attach Receipt / Photo</Text>
+        <View style={styles.photoOverlay}>
+          <Pressable style={styles.photoBackdrop} onPress={() => setIsPhotoOptionsVisible(false)} />
+          <View style={styles.photoBottomSheet}>
+            {/* Top Center Drag Handle */}
+            <View style={styles.photoHandle} />
+
+            {/* Header Title & Subtitle */}
+            <View style={styles.photoHeader}>
+              <Text style={styles.photoTitle}>Attach receipt or photo</Text>
+              <Text style={styles.photoSubtitle}>Add a photo of your receipt or any proof.</Text>
+            </View>
+
+            {/* Card 1: Take Photo */}
             <Pressable
-              style={({ pressed }) => [styles.photoOptionItem, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.photoCard, pressed && styles.pressed]}
               onPress={() => {
                 setIsPhotoOptionsVisible(false);
                 setIsCameraModalVisible(true);
               }}
             >
-              <Text style={styles.photoOptionIcon}>📷</Text>
-              <Text style={styles.photoOptionText}>Take Photo with Camera</Text>
+              <View style={styles.photoIconSquare}>
+                <Image source={require('../../assets/camera.png')} style={styles.photoCardPngIcon} resizeMode="contain" />
+              </View>
+              <View style={styles.photoCardTextContainer}>
+                <Text style={styles.photoCardTitle}>Take Photo</Text>
+                <Text style={styles.photoCardSubtitle}>Use your camera to take a new photo</Text>
+              </View>
+              <Text style={styles.photoCardChevron}>›</Text>
             </Pressable>
+
+            {/* Card 2: Choose from Gallery */}
             <Pressable
-              style={({ pressed }) => [styles.photoOptionItem, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.photoCard, pressed && styles.pressed]}
               onPress={() => {
                 setIsPhotoOptionsVisible(false);
                 handlePickFromGallery();
               }}
             >
-              <Text style={styles.photoOptionIcon}>🖼️</Text>
-              <Text style={styles.photoOptionText}>Choose from Gallery</Text>
+              <View style={styles.photoIconSquare}>
+                <Image source={require('../../assets/gallery.png')} style={styles.photoCardPngIcon} resizeMode="contain" />
+              </View>
+              <View style={styles.photoCardTextContainer}>
+                <Text style={styles.photoCardTitle}>Choose from Gallery</Text>
+                <Text style={styles.photoCardSubtitle}>Pick an image from your gallery</Text>
+              </View>
+              <Text style={styles.photoCardChevron}>›</Text>
             </Pressable>
+
+            {/* Divider */}
+            <View style={styles.photoDivider} />
+
+            {/* Cancel Action */}
             <Pressable
-              style={({ pressed }) => [styles.photoOptionCancel, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.photoCancelBtn, pressed && styles.pressed]}
               onPress={() => setIsPhotoOptionsVisible(false)}
             >
-              <Text style={styles.photoOptionCancelText}>Cancel</Text>
+              <Text style={styles.photoCancelText}>Cancel</Text>
             </Pressable>
           </View>
         </View>
@@ -1736,46 +1764,110 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  photoOptionsSheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.lg,
-    borderTopRightRadius: radii.lg,
-    padding: spacing.xl,
-    gap: spacing.md,
+  photoOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(11, 31, 51, 0.45)',
   },
-  photoOptionsTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: colors.navy,
+  photoBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  photoBottomSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: Platform.OS === 'ios' ? 34 : spacing.xl,
+    gap: spacing.md,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  photoHandle: {
+    width: 40,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#E2E8F0',
+    alignSelf: 'center',
     marginBottom: spacing.xs,
   },
-  photoOptionItem: {
+  photoHeader: {
+    marginBottom: spacing.xs,
+  },
+  photoTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  photoSubtitle: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: colors.textMuted,
+    marginTop: 3,
+  },
+  photoCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.surface,
     borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    gap: spacing.md,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
   },
-  photoOptionIcon: {
-    fontSize: 20,
+  photoIconSquare: {
+    width: 58,
+    height: 58,
+    borderRadius: 16,
+    backgroundColor: '#ECFDF5',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  photoOptionText: {
-    fontSize: 15,
+  photoCardPngIcon: {
+    width: 48,
+    height: 48,
+  },
+  photoCardTextContainer: {
+    flex: 1,
+  },
+  photoCardTitle: {
+    fontSize: 16,
     fontWeight: '700',
     color: colors.navy,
   },
-  photoOptionCancel: {
+  photoCardSubtitle: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  photoCardChevron: {
+    fontSize: 22,
+    fontWeight: '400',
+    color: colors.textMuted,
+  },
+  photoDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.xs,
+  },
+  photoCancelBtn: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: spacing.md,
-    marginTop: spacing.xs,
   },
-  photoOptionCancelText: {
-    fontSize: 14,
+  photoCancelText: {
+    fontSize: 16,
     fontWeight: '700',
-    color: colors.textMuted,
+    color: colors.primary,
   },
 });
 
