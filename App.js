@@ -1794,6 +1794,19 @@ export default function App() {
                 incomeSchedule={budgetState.incomeSchedule}
                 onUpdateIncomeAndSchedule={handleUpdateIncomeAndSchedule}
               />
+            ) : activeScreen === 'profile' ? (
+              <ProfileScreen
+                budgetSummary={dashboardData.budgetSummary}
+                transactions={budgetState.transactions || []}
+                accounts={budgetState.accounts || []}
+                finScoreData={finScoreData}
+                previousCycleScore={previousCycleScore}
+                insights={insights}
+                onToggleRecurringPaid={handleToggleRecurringPaid}
+                onNavigateToTab={handleNavigateToTab}
+                onOpenProfile={() => setActiveScreen('profile')}
+                onOpenSettings={() => setActiveScreen('settings')}
+              />
             ) : (
               <ActiveScreen
                 title={screens[activeScreen].label}
