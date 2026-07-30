@@ -99,10 +99,10 @@ export default function BalanceCard({ summary, incomeSchedule = {}, onPress }) {
       <View style={styles.divider} />
 
       <View style={styles.progressSection}>
-        <Text style={styles.sectionHeader}>Current Income Cycle</Text>
+        <Text style={styles.sectionHeader}>Current Month</Text>
         <View style={styles.incomeRow}>
-          <Text style={styles.incomeLabel}>Income this cycle:</Text>
-          <Text style={styles.incomeValue}>{formatMoney(income)}</Text>
+          <Text style={styles.incomeLabel}>Available this month:</Text>
+          <Text style={styles.incomeValue}>{formatMoney(currentCycleRemaining)}</Text>
         </View>
         <View style={styles.progressTrack}>
           <Animated.View

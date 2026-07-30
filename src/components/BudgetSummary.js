@@ -66,7 +66,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
       <View style={styles.card}>
         <View style={styles.titleContainer}>
           <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
-            Income
+            Income This Month
           </Text>
         </View>
         <View style={styles.valueSection}>
