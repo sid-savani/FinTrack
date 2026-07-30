@@ -122,14 +122,11 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
   // Carousel Animation State
   const scrollX = useRef(new Animated.Value(0)).current;
 
-  // Future-Proof Accordion State
-  const [isFutureExpanded, setIsFutureExpanded] = useState(false);
 
   // Budget Details View Modal State
   const [selectedDetailsCategoryId, setSelectedDetailsCategoryId] = useState(null);
   const [showAllTransactions, setShowAllTransactions] = useState(false);
   const [showAllAlerts, setShowAllAlerts] = useState(false);
-  const [isDetailsFutureExpanded, setIsDetailsFutureExpanded] = useState(false);
 
   // Scrollview scroll ref to scroll elements into view
   const scrollViewRef = useRef(null);
@@ -564,7 +561,6 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
         action: () => {
           setSelectedDetailsCategoryId(best.id);
           setShowAllTransactions(false);
-          setIsDetailsFutureExpanded(false);
         },
       });
     }
@@ -995,37 +991,6 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
               </View>
             </View>
 
-            {/* Spending Trend Placeholder */}
-            <View style={styles.detailsSectionCard}>
-              <Text style={styles.detailsSectionTitle}>📈 Spending Trend</Text>
-              <View style={styles.comingSoonBox}>
-                <Text style={styles.comingSoonText}>Spending Trend</Text>
-                <Text style={styles.comingSoonSub}>(Coming Soon)</Text>
-              </View>
-            </View>
-
-            {/* AI Budget Coach Collapsible Accordion */}
-            <View style={styles.detailsSectionCard}>
-              <Pressable 
-                onPress={() => setIsDetailsFutureExpanded(!isDetailsFutureExpanded)}
-                style={styles.detailsAccordionHeader}
-              >
-                <Text style={[styles.detailsSectionTitle, { marginBottom: 0 }]}>🤖 AI Budget Coach</Text>
-                <View style={styles.soonBadge}>
-                  <Text style={styles.soonBadgeText}>Soon</Text>
-                </View>
-                <Text style={styles.accordionArrow}>
-                  {isDetailsFutureExpanded ? '−' : '+'}
-                </Text>
-              </Pressable>
-              {isDetailsFutureExpanded && (
-                <View style={styles.detailsAccordionBody}>
-                  <Text style={styles.accordionBodyText}>
-                    AI Coach insights and personalized tips will appear here once spending starts.
-                  </Text>
-                </View>
-              )}
-            </View>
 
             {/* Recent Category Transactions List */}
             <View style={styles.detailsSectionCard}>
@@ -1356,19 +1321,27 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
           {alerts && alerts.length > 0 && (
             <View style={[
               styles.alertCard, 
-              alerts[0].type === 'healthy' && styles.alertHealthyCard,
-              alerts[0].type === 'near_limit' && { borderColor: '#FDE68A', backgroundColor: '#FFFDF5' },
-              alerts[0].type === 'warning' && { borderColor: '#FDE68A', backgroundColor: '#FFFDF5' },
-              alerts[0].type === 'overspent' && { borderColor: '#FCA5A5', backgroundColor: '#FFF1F2' },
+              {
+                borderLeftWidth: 4,
+                borderLeftColor: alerts[0].type === 'overspent' 
+                  ? colors.red 
+                  : (alerts[0].type === 'warning' || alerts[0].type === 'near_limit')
+                    ? '#F59E0B'
+                    : colors.primary
+              }
             ]}>
               {alerts[0].type === 'healthy' ? (
                 <Text style={styles.alertHealthyText}>✅ All budgets are currently healthy.</Text>
               ) : (
                 <View>
                   <View style={styles.alertHeader}>
-                    <Text style={styles.alertTitle}>
-                      ⚠️ Budget Alerts ({alerts.length})
-                    </Text>
+                    <View style={styles.alertTitleRow}>
+                      <Text style={styles.alertHeaderIcon}>⚠️</Text>
+                      <Text style={styles.alertTitle}>Budget Alerts</Text>
+                      <View style={styles.alertCountBadge}>
+                        <Text style={styles.alertCountBadgeText}>{alerts.length}</Text>
+                      </View>
+                    </View>
                   </View>
                   
                   {(showAllAlerts ? alerts : alerts.slice(0, 2)).map((alert, index) => {
@@ -1672,7 +1645,6 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
                                 setExpandedCategoryId(null);
                                 setSelectedDetailsCategoryId(summary.id);
                                 setShowAllTransactions(false);
-                                setIsDetailsFutureExpanded(false);
                               }} 
                               style={({ pressed }) => [styles.cardActionBtn, pressed && styles.pressed]}
                             >
@@ -1688,40 +1660,6 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
             )}
           </View>
 
-          {/* 10. Future-Proof Accordion Section */}
-          <View style={styles.futureAccordion}>
-            <Pressable 
-              onPress={() => setIsFutureExpanded(!isFutureExpanded)}
-              style={styles.futureHeader}
-            >
-              <View style={styles.futureTitleRow}>
-                <Text style={styles.futureTitle}>Future Analysis & Comparison</Text>
-                <View style={styles.soonBadge}>
-                  <Text style={styles.soonBadgeText}>Soon</Text>
-                </View>
-              </View>
-              <Text style={{ fontSize: 18, color: colors.navy, fontWeight: '700' }}>
-                {isFutureExpanded ? '−' : '+'}
-              </Text>
-            </Pressable>
-
-            {isFutureExpanded && (
-              <View style={styles.futureBody}>
-                <View style={styles.futureFeatureItem}>
-                  <Text style={styles.futureFeatureIcon}>📈</Text>
-                  <Text style={styles.futureFeatureText}>Monthly comparison & historical budget stats</Text>
-                </View>
-                <View style={styles.futureFeatureItem}>
-                  <Text style={styles.futureFeatureIcon}>🤖</Text>
-                  <Text style={styles.futureFeatureText}>AI-based spending path forecasting</Text>
-                </View>
-                <View style={styles.futureFeatureItem}>
-                  <Text style={styles.futureFeatureIcon}>⚡</Text>
-                  <Text style={styles.futureFeatureText}>Streak counters for staying within category budgets</Text>
-                </View>
-              </View>
-            )}
-          </View>
 
           {/* 7. Budget Setup Section (Manage Categories) */}
           <View style={[styles.configCard]}>
@@ -2088,24 +2026,46 @@ const styles = StyleSheet.create({
   
   alertCard: {
     padding: spacing.lg,
-    borderRadius: radii.md,
+    borderRadius: radii.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.border,
     ...shadows.card,
   },
   alertHealthyCard: {
-    borderColor: '#BFEAD8',
-    backgroundColor: '#F4FBF7',
+    borderLeftWidth: 4,
+    borderLeftColor: colors.primary,
   },
   alertHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    justifyContent: 'space-between',
     marginBottom: spacing.xs,
+  },
+  alertTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  alertHeaderIcon: {
+    fontSize: 15,
   },
   alertTitle: {
     fontSize: 15,
+    fontWeight: '900',
+    color: colors.navy,
+  },
+  alertCountBadge: {
+    backgroundColor: colors.surfaceMuted,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginLeft: 2,
+  },
+  alertCountBadgeText: {
+    fontSize: 11,
     fontWeight: '900',
     color: colors.navy,
   },
@@ -2135,16 +2095,16 @@ const styles = StyleSheet.create({
   },
   alertBtn: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.navy,
+    backgroundColor: colors.primary,
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     marginTop: spacing.md,
   },
   alertBtnText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   alertHealthyText: {
     fontSize: 14,
@@ -2153,7 +2113,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   alertItem: {
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm + 2,
   },
   alertItemDivider: {
     borderBottomWidth: 1,
@@ -2178,26 +2138,27 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: colors.textMuted,
+    lineHeight: 17,
   },
   alertRowBtn: {
-    backgroundColor: colors.navy,
+    backgroundColor: colors.primary,
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radii.sm,
+    paddingVertical: 7,
+    borderRadius: radii.md,
   },
   alertRowBtnText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   toggleAlertsBtn: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: spacing.sm,
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
   },
   toggleAlertsText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '800',
     color: colors.primaryDark,
   },
@@ -2453,63 +2414,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 
-  // Future Proof Accordion
-  futureAccordion: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginTop: spacing.sm,
-  },
-  futureHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  futureTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  futureTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.navy,
-  },
-  soonBadge: {
-    backgroundColor: colors.successSoft,
-    borderColor: '#CBEADF',
-    borderWidth: 1,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  soonBadgeText: {
-    color: colors.primaryDark,
-    fontSize: 9,
-    fontWeight: '900',
-  },
-  futureBody: {
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    gap: spacing.sm,
-  },
-  futureFeatureItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  futureFeatureIcon: {
-    fontSize: 16,
-  },
-  futureFeatureText: {
-    fontSize: 13,
-    color: colors.textMuted,
-    fontWeight: '600',
-  },
 
   // Empty State Styles
   emptyStateContainer: {
@@ -3124,53 +3028,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // Coming Soon Box
-  comingSoonBox: {
-    height: 100,
-    backgroundColor: colors.background,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderStyle: 'dashed',
-  },
-  comingSoonText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.text,
-  },
-  comingSoonSub: {
-    fontSize: 12,
-    color: colors.textMuted,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-
-  // Details Accordion
-  detailsAccordionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  accordionArrow: {
-    fontSize: 18,
-    color: colors.navy,
-    fontWeight: '700',
-    marginLeft: 'auto',
-  },
-  detailsAccordionBody: {
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  accordionBodyText: {
-    fontSize: 13,
-    color: colors.textMuted,
-    fontWeight: '600',
-    lineHeight: 18,
-  },
 
   // Recent Transactions
   transactionsHeaderRow: {
