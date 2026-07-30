@@ -1752,6 +1752,9 @@ export default function App() {
             ) : activeScreen === 'manageAccounts' ? (
               <ManageAccountsScreen
                 budgetSummary={dashboardData.budgetSummary}
+                monthlyIncome={budgetState.monthlyIncome}
+                incomeSchedule={budgetState.incomeSchedule}
+                onUpdateIncomeAndSchedule={handleUpdateIncomeAndSchedule}
                 onAddAccount={handleAddAccount}
                 onUpdateAccount={handleUpdateAccount}
                 onDeleteAccounts={handleDeleteAccounts}

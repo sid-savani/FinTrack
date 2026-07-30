@@ -175,7 +175,7 @@ export default function ProfileScreen({
               onPress={() => onNavigateToTab && onNavigateToTab('manageAccounts')}
             >
               <View style={styles.actionIconContainer}>
-                <Image source={require('../../assets/applogo.png')} style={styles.actionIcon} />
+                <Image source={require('../../assets/bank.png')} style={styles.actionIcon} resizeMode="contain" />
               </View>
               <View style={styles.actionTextContainer}>
                 <Text style={styles.actionTitle}>Manage Accounts</Text>
@@ -452,24 +452,24 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAF9',
   },
   actionIconContainer: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: radii.sm,
     backgroundColor: colors.surfaceMuted,
     justifyContent: 'center',
     alignItems: 'center',
   },
   actionIconContainerDisabled: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: radii.sm,
     backgroundColor: '#E2E8F0',
     justifyContent: 'center',
     alignItems: 'center',
   },
   actionIcon: {
-    width: 24,
-    height: 24,
+    width: 44,
+    height: 44,
     resizeMode: 'contain',
   },
   actionEmoji: {

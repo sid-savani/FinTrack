@@ -77,14 +77,13 @@ export default function BalanceCard({ summary, incomeSchedule = {}, onPress }) {
   const remainingPercent = income > 0 ? Math.round((currentCycleRemaining / income) * 100) : 0;
   const bottomText = `${formatMoney(totalExpenses)} spent • ${remainingPercent}% remaining`;
 
+  const CardComponent = onPress ? Pressable : View;
+  const cardStyle = onPress
+    ? ({ pressed }) => [styles.card, pressed && styles.pressedCard]
+    : styles.card;
+
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        pressed && styles.pressedCard,
-      ]}
-    >
+    <CardComponent onPress={onPress} style={cardStyle}>
       <View style={styles.header}>
         <View style={styles.balanceInfo}>
           <Text style={styles.label}>Available Balance</Text>
@@ -118,7 +117,7 @@ export default function BalanceCard({ summary, incomeSchedule = {}, onPress }) {
         </View>
         <Text style={styles.supportingText}>{bottomText}</Text>
       </View>
-    </Pressable>
+    </CardComponent>
   );
 }
 
