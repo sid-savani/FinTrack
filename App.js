@@ -1752,6 +1752,9 @@ export default function App() {
             ) : activeScreen === 'manageAccounts' ? (
               <ManageAccountsScreen
                 budgetSummary={dashboardData.budgetSummary}
+                monthlyIncome={budgetState.monthlyIncome}
+                incomeSchedule={budgetState.incomeSchedule}
+                onUpdateIncomeAndSchedule={handleUpdateIncomeAndSchedule}
                 onAddAccount={handleAddAccount}
                 onUpdateAccount={handleUpdateAccount}
                 onDeleteAccounts={handleDeleteAccounts}
@@ -1793,6 +1796,19 @@ export default function App() {
                 monthlyIncome={budgetState.monthlyIncome}
                 incomeSchedule={budgetState.incomeSchedule}
                 onUpdateIncomeAndSchedule={handleUpdateIncomeAndSchedule}
+              />
+            ) : activeScreen === 'profile' ? (
+              <ProfileScreen
+                budgetSummary={dashboardData.budgetSummary}
+                transactions={budgetState.transactions || []}
+                accounts={budgetState.accounts || []}
+                finScoreData={finScoreData}
+                previousCycleScore={previousCycleScore}
+                insights={insights}
+                onToggleRecurringPaid={handleToggleRecurringPaid}
+                onNavigateToTab={handleNavigateToTab}
+                onOpenProfile={() => setActiveScreen('profile')}
+                onOpenSettings={() => setActiveScreen('settings')}
               />
             ) : (
               <ActiveScreen

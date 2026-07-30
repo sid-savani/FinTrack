@@ -77,14 +77,13 @@ export default function BalanceCard({ summary, incomeSchedule = {}, onPress }) {
   const remainingPercent = income > 0 ? Math.round((currentCycleRemaining / income) * 100) : 0;
   const bottomText = `${formatMoney(totalExpenses)} spent • ${remainingPercent}% remaining`;
 
+  const CardComponent = onPress ? Pressable : View;
+  const cardStyle = onPress
+    ? ({ pressed }) => [styles.card, pressed && styles.pressedCard]
+    : styles.card;
+
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        pressed && styles.pressedCard,
-      ]}
-    >
+    <CardComponent onPress={onPress} style={cardStyle}>
       <View style={styles.header}>
         <View style={styles.balanceInfo}>
           <Text style={styles.label}>Available Balance</Text>
@@ -100,10 +99,10 @@ export default function BalanceCard({ summary, incomeSchedule = {}, onPress }) {
       <View style={styles.divider} />
 
       <View style={styles.progressSection}>
-        <Text style={styles.sectionHeader}>Current Income Cycle</Text>
+        <Text style={styles.sectionHeader}>Current Month</Text>
         <View style={styles.incomeRow}>
-          <Text style={styles.incomeLabel}>Income this cycle:</Text>
-          <Text style={styles.incomeValue}>{formatMoney(income)}</Text>
+          <Text style={styles.incomeLabel}>Available this month:</Text>
+          <Text style={styles.incomeValue}>{formatMoney(currentCycleRemaining)}</Text>
         </View>
         <View style={styles.progressTrack}>
           <Animated.View
@@ -118,7 +117,7 @@ export default function BalanceCard({ summary, incomeSchedule = {}, onPress }) {
         </View>
         <Text style={styles.supportingText}>{bottomText}</Text>
       </View>
-    </Pressable>
+    </CardComponent>
   );
 }
 

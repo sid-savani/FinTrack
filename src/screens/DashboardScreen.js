@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import {
   Alert,
   Animated,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -395,7 +396,26 @@ const DashboardScreen = forwardRef(function DashboardScreen({
         showsVerticalScrollIndicator={false}
         scrollEnabled={dashboardScrollEnabled}
       >
-        <BalanceCard summary={budgetSummary} incomeSchedule={incomeSchedule} onPress={() => setAccountsModalVisible(true)} />
+        <BalanceCard summary={budgetSummary} incomeSchedule={incomeSchedule} />
+        <Pressable
+          style={({ pressed }) => [styles.accountsQuickCard, pressed && styles.accountsQuickCardPressed]}
+          onPress={() => onManageAccounts && onManageAccounts()}
+        >
+          <View style={styles.accountsQuickLeft}>
+            <View style={styles.accountsIconBadge}>
+              <Image source={require('../../assets/bank.png')} style={styles.accountsQuickIcon} resizeMode="contain" />
+            </View>
+            <View style={styles.accountsQuickTexts}>
+              <Text style={styles.accountsQuickTitle}>Accounts & Income</Text>
+              <Text style={styles.accountsQuickSubtitle}>
+                {(budgetSummary?.accounts || []).filter((a) => !a.isVirtual).length} Active Accounts • Income {formatMoney(budgetSummary?.income || 0)}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.accountsQuickActionBtn}>
+            <Text style={styles.accountsQuickActionText}>Manage ›</Text>
+          </View>
+        </Pressable>
         <FinScoreCard
           finScoreData={finScoreData}
           previousCycleScore={previousCycleScore}
@@ -1502,6 +1522,67 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
     opacity: 0.5,
+  },
+  accountsQuickCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
+  },
+  accountsQuickCardPressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.99 }],
+  },
+  accountsQuickLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  accountsIconBadge: {
+    width: 46,
+    height: 46,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountsQuickIcon: {
+    width: 48,
+    height: 48,
+    resizeMode: 'contain',
+  },
+  accountsQuickTexts: {
+    flex: 1,
+  },
+  accountsQuickTitle: {
+    color: colors.navy,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  accountsQuickSubtitle: {
+    marginTop: 2,
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  accountsQuickActionBtn: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.sm,
+    backgroundColor: colors.primary,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  accountsQuickActionText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
   },
 });
 

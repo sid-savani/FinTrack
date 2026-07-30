@@ -453,8 +453,15 @@ export const buildDashboardData = (budgetState) => {
     .filter(t => t.type !== 'income' && t.category !== 'income')
     .reduce((sum, t) => sum + t.amountValue, 0);
 
+  const isEarnedIncomeTransaction = (t) => {
+    const isIncome = t.type === 'income' || t.category === 'income';
+    if (!isIncome) return false;
+    if (t.category === 'savings' || t.goalId || t.isTransfer || t.isGoalUnlock) return false;
+    return true;
+  };
+
   const totalAdditionalIncome = activeTransactions
-    .filter(t => (t.type === 'income' || t.category === 'income') && !t.isBaseIncome)
+    .filter(t => isEarnedIncomeTransaction(t) && !t.isBaseIncome)
     .reduce((sum, t) => sum + t.amountValue, 0);
 
   const totalStartingBalance = (budgetState.accounts || []).reduce(
@@ -473,7 +480,7 @@ export const buildDashboardData = (budgetState) => {
     .reduce((sum, t) => sum + t.amountValue, 0);
 
   const currentCycleAdditionalIncomeSum = currentCycleTransactions
-    .filter(t => (t.type === 'income' || t.category === 'income') && !t.isBaseIncome && !t.isScheduledIncome)
+    .filter(t => isEarnedIncomeTransaction(t) && !t.isBaseIncome && !t.isScheduledIncome)
     .reduce((sum, t) => sum + t.amountValue, 0);
 
   const currentCycleIncome = budgetState.monthlyIncome + currentCycleAdditionalIncomeSum;
