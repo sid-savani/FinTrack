@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 import CameraModal from './CameraModal';
 import ImageViewerModal from './ImageViewerModal';
+import CalculatorModal from './CalculatorModal';
 import { savePhotoPermanently } from '../data/photoStorage';
 import { colors, radii, shadows, spacing } from '../theme/theme';
 import { getCurrentDateLabel, formatMoney } from '../data/dashboardData';
@@ -145,6 +146,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
   };
 
   // Modals state
+  const [isCalculatorVisible, setIsCalculatorVisible] = useState(false);
   const [isMoreModalVisible, setIsMoreModalVisible] = useState(false);
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const [isExtendedColorModalVisible, setIsExtendedColorModalVisible] = useState(false);
@@ -546,14 +548,27 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
       />
 
       <Text style={styles.label}>Amount</Text>
-      <TextInput
-        value={form.amount}
-        onChangeText={(value) => setForm((current) => ({ ...current, amount: value }))}
-        placeholder="0.00"
-        placeholderTextColor={colors.textMuted}
-        keyboardType="decimal-pad"
-        style={styles.input}
-      />
+      <View style={styles.amountInputWrapper}>
+        <TextInput
+          value={form.amount}
+          onChangeText={(value) => setForm((current) => ({ ...current, amount: value }))}
+          placeholder="0.00"
+          placeholderTextColor={colors.textMuted}
+          keyboardType="decimal-pad"
+          style={[styles.input, styles.amountInput]}
+        />
+        <Pressable
+          onPress={() => setIsCalculatorVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Open calculator"
+          style={({ pressed }) => [
+            styles.calculatorBtn,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={styles.calculatorIconText}>🧮</Text>
+        </Pressable>
+      </View>
 
       <Text style={styles.label}>Date</Text>
       <View style={styles.dateInputWrapper}>
@@ -1175,6 +1190,16 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
         }}
       />
 
+      {/* Calculator Modal */}
+      <CalculatorModal
+        visible={isCalculatorVisible}
+        onClose={() => setIsCalculatorVisible(false)}
+        initialValue={form.amount}
+        onUseResult={(result) => {
+          setForm((current) => ({ ...current, amount: result }));
+        }}
+      />
+
       {/* Full-Screen Image Viewer Modal */}
       <ImageViewerModal
         visible={isImageViewerVisible}
@@ -1240,6 +1265,28 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 15,
     fontWeight: '600',
+  },
+  amountInputWrapper: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  amountInput: {
+    paddingRight: 48,
+  },
+  calculatorBtn: {
+    position: 'absolute',
+    right: 8,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  calculatorIconText: {
+    fontSize: 18,
   },
   categories: {
     flexDirection: 'row',
