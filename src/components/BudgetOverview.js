@@ -736,7 +736,7 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                             {g.name}
                           </Text>
                           <Text style={styles.goalItemPriority}>
-                            {g.priority} • {g.type === 'savings' ? 'Savings Goal' : 'Spend Goal'}
+                            {g.priority} • {g.type === 'savings' ? 'Savings Goal' : 'Purchase Goal'}
                           </Text>
                         </View>
                       </View>

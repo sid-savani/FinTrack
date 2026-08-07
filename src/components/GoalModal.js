@@ -427,11 +427,17 @@ export default function GoalModal({
                   <View style={styles.textContainer}>
                     <Text style={styles.title}>
                       {goal 
-                        ? (selectedType === 'savings' ? 'Edit Savings Goal' : 'Edit Spend Goal')
-                        : (selectedType === 'savings' ? 'Create Savings Goal' : 'Create Spend Goal')}
+                        ? (selectedType === 'savings' ? 'Edit Savings Goal' : 'Edit Purchase Goal')
+                        : selectedType === null
+                          ? 'Create Goal'
+                          : (selectedType === 'savings' ? 'Create Savings Goal' : 'Create Purchase Goal')}
                     </Text>
                     <Text style={styles.subtitle}>
-                      {goal ? 'Modify goal details' : `Define a new ${selectedType === 'savings' ? 'savings' : 'spending'} goal`}
+                      {goal 
+                        ? 'Modify goal details' 
+                        : selectedType === null
+                          ? "Choose what you're saving for"
+                          : `Define a new ${selectedType === 'savings' ? 'savings' : 'purchase'} goal`}
                     </Text>
                   </View>
                 </View>
@@ -442,36 +448,51 @@ export default function GoalModal({
 
               {selectedType === null ? (
                 <View style={styles.selectionContainer}>
-                  <Text style={styles.selectionTitle}>Choose Goal Type</Text>
-                  <Text style={styles.selectionSubtitle}>Select how you want to plan your savings:</Text>
+                  <Text style={styles.selectionInstruction}>
+                    Choose the goal that best matches your plan.
+                  </Text>
                   
                   <View style={styles.selectionCards}>
                     <TouchableOpacity
-                      activeOpacity={0.7}
+                      activeOpacity={0.75}
                       onPress={() => setSelectedType('savings')}
-                      style={styles.selectionCard}
+                      style={[styles.selectionCard, styles.savingsSelectionCard]}
                     >
-                      <View style={[styles.selectionIconContainer, { backgroundColor: colors.blue + '15' }]}>
+                      <View style={[styles.selectionIconContainer, styles.savingsIconBg]}>
                         <Text style={styles.selectionIcon}>💰</Text>
                       </View>
                       <View style={styles.selectionTextContainer}>
                         <Text style={styles.selectionCardTitle}>Savings Goal</Text>
-                        <Text style={styles.selectionCardDesc}>Accumulate wealth, build an emergency fund, or save money without intending to spend it immediately.</Text>
+                        <Text style={styles.selectionCardDesc}>
+                          Save money for emergencies, vacations, investments, or other long-term financial goals.
+                        </Text>
+                        <View style={styles.examplesRow}>
+                          <Text style={styles.examplesLabel}>Examples:</Text>
+                          <Text style={styles.examplesText}>• Emergency Fund  • Vacation  • House Deposit</Text>
+                        </View>
                       </View>
+                      <Text style={styles.chevron}>→</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      activeOpacity={0.7}
+                      activeOpacity={0.75}
                       onPress={() => setSelectedType('spend')}
-                      style={styles.selectionCard}
+                      style={[styles.selectionCard, styles.spendSelectionCard]}
                     >
-                      <View style={[styles.selectionIconContainer, { backgroundColor: colors.amber + '15' }]}>
+                      <View style={[styles.selectionIconContainer, styles.spendIconBg]}>
                         <Text style={styles.selectionIcon}>🛍️</Text>
                       </View>
                       <View style={styles.selectionTextContainer}>
-                        <Text style={styles.selectionCardTitle}>Spend Goal</Text>
-                        <Text style={styles.selectionCardDesc}>Save money for a specific upcoming purchase, buy an item, or fund a temporary spending category.</Text>
+                        <Text style={styles.selectionCardTitle}>Purchase Goal</Text>
+                        <Text style={styles.selectionCardDesc}>
+                          Save toward a specific purchase or upcoming expense like a phone, laptop, vehicle, shopping, or other planned purchases.
+                        </Text>
+                        <View style={styles.examplesRow}>
+                          <Text style={styles.examplesLabel}>Examples:</Text>
+                          <Text style={styles.examplesText}>• New Phone  • Laptop  • Festival Shopping</Text>
+                        </View>
                       </View>
+                      <Text style={styles.chevron}>→</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -495,7 +516,7 @@ export default function GoalModal({
                         <Text style={styles.typeBadgeLabel}>Goal Type:</Text>
                         <View style={[styles.typeBadge, { backgroundColor: selectedType === 'savings' ? colors.blue + '15' : colors.amber + '15' }]}>
                           <Text style={[styles.typeBadgeText, { color: selectedType === 'savings' ? colors.blue : colors.amber }]}>
-                            {selectedType === 'savings' ? '💰 Savings Goal' : '🛍️ Spend Goal'}
+                            {selectedType === 'savings' ? '💰 Savings Goal' : '🛍️ Purchase Goal'}
                           </Text>
                         </View>
                       </View>
@@ -1147,24 +1168,16 @@ const styles = StyleSheet.create({
   },
   selectionContainer: {
     paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xxl,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xl,
     gap: spacing.md,
-    alignItems: 'center',
     width: '100%',
   },
-  selectionTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: colors.navy,
-    textAlign: 'center',
-  },
-  selectionSubtitle: {
+  selectionInstruction: {
     fontSize: 13,
     color: colors.textMuted,
-    textAlign: 'center',
-    marginBottom: spacing.xs,
     fontWeight: '600',
+    marginBottom: 2,
   },
   selectionCards: {
     width: '100%',
@@ -1172,39 +1185,74 @@ const styles = StyleSheet.create({
   },
   selectionCard: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radii.md,
     padding: spacing.md,
     alignItems: 'center',
     gap: spacing.md,
     ...shadows.card,
   },
+  savingsSelectionCard: {
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.mintBorder,
+  },
+  spendSelectionCard: {
+    backgroundColor: colors.blueSoft,
+    borderColor: colors.blueBorder,
+  },
   selectionIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
+    width: 50,
+    height: 50,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  savingsIconBg: {
+    backgroundColor: '#DDF7EA',
+  },
+  spendIconBg: {
+    backgroundColor: '#DBEAFE',
+  },
   selectionIcon: {
-    fontSize: 24,
+    fontSize: 26,
   },
   selectionTextContainer: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
   selectionCardTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
     color: colors.navy,
   },
   selectionCardDesc: {
+    fontSize: 12,
+    color: colors.textMuted,
+    lineHeight: 16,
+    fontWeight: '500',
+  },
+  examplesRow: {
+    marginTop: 4,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 4,
+  },
+  examplesLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.textMuted,
+  },
+  examplesText: {
     fontSize: 11,
     color: colors.textMuted,
-    lineHeight: 15,
-    fontWeight: '600',
+    fontWeight: '500',
+  },
+  chevron: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textMuted,
+    paddingLeft: 2,
   },
   typeBadgeContainer: {
     flexDirection: 'row',

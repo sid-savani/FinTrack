@@ -3,6 +3,25 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors, radii, spacing } from '../theme/theme';
 import { formatMoney, parseLocalDate } from '../data/dashboardData';
 
+const getSafeSpendTint = (discretionarySafeSpend, income) => {
+  if (discretionarySafeSpend < 0) {
+    return {
+      bg: colors.redSoft,
+      border: colors.redBorder,
+    };
+  }
+  if (income > 0 && (discretionarySafeSpend / income) < 0.3) {
+    return {
+      bg: colors.amberSoft,
+      border: colors.amberBorder,
+    };
+  }
+  return {
+    bg: colors.surfaceMuted,
+    border: colors.mintBorder,
+  };
+};
+
 export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
   const daysUntilNextIncome = summary.daysUntilNextIncome ?? 1;
 
@@ -53,6 +72,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
     }
   }
 
+  const safeSpendTint = getSafeSpendTint(discretionarySafeSpend, income);
   const additionalIncome = summary.additionalIncome ?? 0;
 
   // Find all active (incomplete) goals
@@ -63,7 +83,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
   return (
     <View style={styles.row}>
       {/* Card 1: Income */}
-      <View style={styles.card}>
+      <View style={[styles.card, styles.incomeCard]}>
         <View style={styles.titleContainer}>
           <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
             Income This Month
@@ -87,7 +107,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
       <TouchableOpacity
         activeOpacity={0.7}
         onPress={() => onPressGoal(activeGoal)}
-        style={[styles.card, styles.interactiveCard]}
+        style={[styles.card, styles.goalCard]}
       >
         <View style={styles.titleContainer}>
           <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
@@ -168,7 +188,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
       </TouchableOpacity>
 
       {/* Card 3: Safe Daily Spend */}
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: safeSpendTint.bg, borderColor: safeSpendTint.border }]}>
         <View style={styles.titleContainer}>
           <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
             {thirdCardTitle}
@@ -208,8 +228,13 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     justifyContent: 'space-between',
   },
-  interactiveCard: {
-    borderColor: colors.border,
+  incomeCard: {
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.mintBorder,
+  },
+  goalCard: {
+    backgroundColor: colors.blueSoft,
+    borderColor: colors.blueBorder,
   },
   titleContainer: {
     height: 36,
