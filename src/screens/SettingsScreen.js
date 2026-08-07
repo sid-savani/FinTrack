@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View, Switch, Pressable, Modal, TextInput, Alert, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import AppHeader from '../components/AppHeader';
+import SectionHeader from '../components/SectionHeader';
+import SettingsRow from '../components/SettingsRow';
 import { colors, radii, shadows, spacing } from '../theme/theme';
-import { formatMoney } from '../data/dashboardData';
-
-const formatIncomeInputValue = (amount) => {
-  if (!Number.isFinite(amount)) {
-    return '';
-  }
-  return amount.toFixed(2);
-};
 
 export default function SettingsScreen({
   onOpenProfile,
@@ -19,39 +22,176 @@ export default function SettingsScreen({
   onToggleTimeTravel,
   currency = 'USD',
   onChangeCurrency,
+  weekStartDay = 'Monday',
+  onUpdateWeekStartDay,
+  notificationsEnabled = true,
+  onToggleNotifications,
+  defaultAccount = 'bank',
+  onUpdateDefaultAccount,
+  accounts = [],
+  incomeSchedule = {},
+  onClearAppData,
 }) {
-  const [modalVisible, setModalVisible] = useState(false);
+  // Currency Modal state
+  const [currencyModalVisible, setCurrencyModalVisible] = useState(false);
   const [pendingCurrency, setPendingCurrency] = useState(null);
   const [conversionRateInput, setConversionRateInput] = useState('');
 
+  // Selector Modals
+  const [weekStartModalVisible, setWeekStartModalVisible] = useState(false);
+  const [defaultAccountModalVisible, setDefaultAccountModalVisible] = useState(false);
+
+  // Info Modal state (Privacy, Terms, FAQ, Licenses, Support)
+  const [infoModalContent, setInfoModalContent] = useState(null);
+
+  // Currency Selection Handlers
   const handleCurrencySelect = (selectedCode) => {
     if (selectedCode === currency) return;
     setPendingCurrency(selectedCode);
     setConversionRateInput('');
-    setModalVisible(true);
+    setCurrencyModalVisible(true);
   };
 
   const handleConfirmConvert = () => {
     const rateVal = Number(conversionRateInput);
     if (conversionRateInput.trim() !== '' && (isNaN(rateVal) || rateVal <= 0)) {
-      Alert.alert('Invalid Rate', 'Please enter a valid positive number, or leave it blank to switch the symbol only.');
+      Alert.alert(
+        'Invalid Rate',
+        'Please enter a valid positive number, or leave it blank to switch the symbol only.'
+      );
       return;
     }
     onChangeCurrency(pendingCurrency, conversionRateInput.trim());
-    setModalVisible(false);
+    setCurrencyModalVisible(false);
     setPendingCurrency(null);
   };
 
   const handleChangeSymbolOnly = () => {
     onChangeCurrency(pendingCurrency, '');
-    setModalVisible(false);
+    setCurrencyModalVisible(false);
     setPendingCurrency(null);
   };
 
-  const handleCancel = () => {
-    setModalVisible(false);
+  const handleCancelCurrencyModal = () => {
+    setCurrencyModalVisible(false);
     setPendingCurrency(null);
   };
+
+  // Clear App Data Confirmation
+  const handleConfirmClearData = () => {
+    Alert.alert(
+      'Clear App Data',
+      'Are you sure you want to reset all app data? This will clear all transactions, custom budget categories, accounts, and saved goals. This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset All Data',
+          style: 'destructive',
+          onPress: () => {
+            if (onClearAppData) {
+              onClearAppData();
+              Alert.alert('Data Cleared', 'FinTrack app data has been restored to default settings.');
+            } else {
+              Alert.alert('Notice', 'App data reset requested.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  // Helper to open information modals
+  const openInfoModal = (type) => {
+    switch (type) {
+      case 'Privacy Policy':
+        setInfoModalContent({
+          title: 'Privacy Policy',
+          subtitle: 'Offline-First & Local Data Storage',
+          body: `FinTrack is built with an offline-first architecture. All your financial data—including transactions, budgets, income, account balances, and goals—is stored locally on your device.
+
+• No Cloud Sync: Your financial information is never uploaded to any remote server or third-party cloud service.
+• No Tracking: We do not collect analytics, personal identifiers, or usage telemetry.
+• Complete Control: You retain full ownership of your data and can reset or wipe it at any time from this Settings screen.`,
+        });
+        break;
+
+      case 'Terms of Service':
+        setInfoModalContent({
+          title: 'Terms of Service',
+          subtitle: 'Usage Guidelines & Disclaimers',
+          body: `Welcome to FinTrack. By using this application, you agree to the following terms:
+
+• Personal Finance Tool: FinTrack is provided for personal budgeting and estimation purposes only and does not constitute financial, legal, or accounting advice.
+• Local Storage Responsibility: Because data is kept offline on your device, backing up or preserving your device data is your responsibility.
+• As-Is Basis: FinTrack is provided "as is" without warranty of any kind.`,
+        });
+        break;
+
+      case 'Help & FAQ':
+        setInfoModalContent({
+          title: 'Help & FAQ',
+          subtitle: 'Frequently Asked Questions',
+          body: `Q: How does the offline budget cycle work?
+A: FinTrack automatically calculates your current cycle based on your income schedule (Monthly, Weekly, etc.).
+
+Q: How do I change my base currency?
+A: Tap "Currency" under General settings to switch between USD ($) and INR (₹). You can optionally enter a conversion rate to scale your existing transactions.
+
+Q: What is Clock Testing Mode?
+A: Sandbox Clock Testing Mode allows developers to shift device dates for cycle testing without locking the application.`,
+        });
+        break;
+
+      case 'Contact Support':
+        setInfoModalContent({
+          title: 'Contact Support',
+          subtitle: 'Feedback & Bug Reports',
+          body: `Have feedback, feature suggestions, or issue reports?
+
+• Email: support@fintrack.app
+• Version: 1.0.0 (Build 104)
+• Response Time: We welcome community feedback as we prepare FinTrack for a full Play Store release!`,
+        });
+        break;
+
+      case 'Open Source Licenses':
+        setInfoModalContent({
+          title: 'Open Source Licenses',
+          subtitle: 'Third-Party Software Notices',
+          body: `FinTrack is built with amazing open source software:
+
+• React Native (MIT License) - Meta Platforms, Inc.
+• Expo SDK (MIT License) - 650 Industries, Inc.
+• @react-native-async-storage/async-storage (MIT License)
+
+We express our gratitude to the open source developer community.`,
+        });
+        break;
+
+      default:
+        break;
+    }
+  };
+
+  const handleRateApp = () => {
+    Alert.alert(
+      'Rate FinTrack',
+      'Thank you for using FinTrack! Rating options will open directly on the Google Play Store once published.'
+    );
+  };
+
+  const handleShareApp = () => {
+    Alert.alert(
+      'Share FinTrack',
+      'FinTrack is an offline-first personal budgeting app. Share link will be activated upon Play Store release!'
+    );
+  };
+
+  const availableAccounts = accounts.length > 0 ? accounts : [
+    { id: 'bank', title: 'Bank' },
+    { id: 'cash', title: 'Cash' },
+    { id: 'ewallet', title: 'E-Wallet' },
+  ];
 
   return (
     <View style={styles.screen}>
@@ -61,121 +201,469 @@ export default function SettingsScreen({
         onOpenProfile={onOpenProfile}
         onOpenSettings={onOpenSettings}
       />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
-        {/* Sandbox Settings */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Sandbox Settings</Text>
-          <View style={styles.settingRow}>
-            <View style={styles.settingTextContainer}>
-              <Text style={styles.settingTitle}>Clock Testing Mode</Text>
-              <Text style={styles.settingSubtitle}>
-                Allow date shifts in device settings for cycle testing. If disabled, FinTrack locks if device clock is inaccurate.
-              </Text>
-            </View>
-            <Switch
-              value={allowTimeTravel}
-              onValueChange={onToggleTimeTravel}
-              trackColor={{ false: colors.border, true: colors.primary + '80' }}
-              thumbColor={allowTimeTravel ? colors.primary : '#F4F3F4'}
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        
+        {/* GENERAL SECTION */}
+        <View style={styles.section}>
+          <SectionHeader title="General" />
+          <View style={styles.card}>
+            <SettingsRow
+              icon="💱"
+              iconBg="#E0F2FE"
+              title="Currency"
+              subtitle="Primary currency symbol & conversion"
+              badgeText={currency === 'USD' ? 'USD ($)' : 'INR (₹)'}
+              onPress={() => setCurrencyModalVisible(true)}
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="🎨"
+              iconBg="#F3E8FF"
+              title="Theme"
+              subtitle="App visual appearance"
+              value="Light Mode"
+              isComingSoon
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="📅"
+              iconBg="#FEF3C7"
+              title="Week Start Day"
+              subtitle="First day of the budget calendar"
+              badgeText={weekStartDay}
+              onPress={() => setWeekStartModalVisible(true)}
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="🔔"
+              iconBg="#E0E7FF"
+              title="Notifications"
+              subtitle="Bill reminders and budget alerts"
+              isSwitch
+              switchValue={Boolean(notificationsEnabled)}
+              onSwitchChange={(val) => {
+                if (onToggleNotifications) onToggleNotifications(val);
+              }}
             />
           </View>
         </View>
 
-        {/* Experimental Features */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Experimental Features</Text>
-          <Text style={styles.settingSubtitle}>
-            Configure custom dashboard metrics and cycle breakdown charts.
-          </Text>
-          <View style={styles.experimentalActionsRow}>
-            <Pressable
-              style={({ pressed }) => [styles.dropdownBtn, pressed && styles.pressed]}
-              onPress={() => Alert.alert('Experiment Active', 'This Month filter options will be fully customizable here in a future update.')}
-            >
-              <Text style={styles.dropdownBtnText}>This Month</Text>
-              <Text style={styles.dropdownBtnArrow}>▼</Text>
-            </Pressable>
+        {/* DATA SECTION */}
+        <View style={styles.section}>
+          <SectionHeader title="Data & Storage" />
+          <View style={styles.card}>
+            <SettingsRow
+              icon="📤"
+              iconBg="#E0F2FE"
+              title="Export Data"
+              subtitle="Export transactions to CSV or PDF"
+              isComingSoon
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="☁️"
+              iconBg="#DCFCE7"
+              title="Backup & Restore"
+              subtitle="Cloud backup and cross-device sync"
+              isComingSoon
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="🗑️"
+              iconBg="#FEE2E2"
+              title="Clear App Data"
+              subtitle="Wipe local budgets, transactions & accounts"
+              destructive
+              onPress={handleConfirmClearData}
+            />
           </View>
         </View>
 
-        {/* Currency Preference */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Base Currency</Text>
-          <Text style={styles.settingSubtitle}>
-            Select the primary currency for your budgets, balances, and transaction tracking.
-          </Text>
-          <View style={styles.currencySelectorRow}>
-            <Pressable
-              onPress={() => handleCurrencySelect('USD')}
-              style={[styles.currencyOption, currency === 'USD' && styles.currencyOptionActive]}
-            >
-              <Text style={[styles.currencyOptionText, currency === 'USD' && styles.currencyOptionTextActive]}>
-                USD ($)
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => handleCurrencySelect('INR')}
-              style={[styles.currencyOption, currency === 'INR' && styles.currencyOptionActive]}
-            >
-              <Text style={[styles.currencyOptionText, currency === 'INR' && styles.currencyOptionTextActive]}>
-                INR (₹)
-              </Text>
-            </Pressable>
+        {/* BUDGETS SECTION */}
+        <View style={styles.section}>
+          <SectionHeader title="Budgets & Accounts" />
+          <View style={styles.card}>
+            <SettingsRow
+              icon="🔄"
+              iconBg="#E0F2FE"
+              title="Default Budget Cycle"
+              subtitle="Income cycle reset frequency"
+              badgeText={incomeSchedule?.frequency || 'Monthly'}
+              showChevron={false}
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="📆"
+              iconBg="#FEF3C7"
+              title="Budget Reset Preferences"
+              subtitle={`Resets on day ${incomeSchedule?.incomeDay || 1} of cycle`}
+              showChevron={false}
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="🏦"
+              iconBg="#DCFCE7"
+              title="Default Account"
+              subtitle="Default payment method for new expenses"
+              badgeText={availableAccounts.find((a) => a.id === defaultAccount)?.title || 'Bank'}
+              onPress={() => setDefaultAccountModalVisible(true)}
+            />
           </View>
         </View>
 
-        {/* Future Settings Placeholder */}
-        <View style={[styles.card, styles.placeholderCard]}>
-          <Image
-            source={require('../../assets/settings.png')}
-            style={styles.placeholderIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.placeholderTitle}>System Preferences</Text>
-          <Text style={styles.placeholderBody}>
-            Configurations for notifications, dark mode, and backup recovery will be available in a future update.
-          </Text>
+        {/* PRIVACY & SECURITY SECTION */}
+        <View style={styles.section}>
+          <SectionHeader title="Privacy & Security" />
+          <View style={styles.card}>
+            <SettingsRow
+              icon="🔒"
+              iconBg="#F3E8FF"
+              title="App Lock"
+              subtitle="Biometric or PIN authentication"
+              isComingSoon
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="📜"
+              iconBg="#E0F2FE"
+              title="Privacy Policy"
+              subtitle="Data privacy & offline security policy"
+              onPress={() => openInfoModal('Privacy Policy')}
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="📋"
+              iconBg="#FEF3C7"
+              title="Terms of Service"
+              subtitle="App usage rules & guidelines"
+              onPress={() => openInfoModal('Terms of Service')}
+            />
+          </View>
         </View>
+
+        {/* SUPPORT SECTION */}
+        <View style={styles.section}>
+          <SectionHeader title="Support & Community" />
+          <View style={styles.card}>
+            <SettingsRow
+              icon="❓"
+              iconBg="#E0E7FF"
+              title="Help & FAQ"
+              subtitle="Common questions & user guides"
+              onPress={() => openInfoModal('Help & FAQ')}
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="✉️"
+              iconBg="#DCFCE7"
+              title="Contact Support"
+              subtitle="Get help or submit feedback"
+              onPress={() => openInfoModal('Contact Support')}
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="⭐"
+              iconBg="#FEF3C7"
+              title="Rate FinTrack"
+              subtitle="Support future development on Play Store"
+              onPress={handleRateApp}
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="🔗"
+              iconBg="#F3E8FF"
+              title="Share FinTrack"
+              subtitle="Share app with friends & family"
+              onPress={handleShareApp}
+            />
+          </View>
+        </View>
+
+        {/* ABOUT SECTION */}
+        <View style={styles.section}>
+          <SectionHeader title="About" />
+          <View style={styles.card}>
+            <SettingsRow
+              icon="ℹ️"
+              iconBg="#E0F2FE"
+              title="App Version"
+              subtitle="Current release version"
+              value="1.0.0"
+              showChevron={false}
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="🔢"
+              iconBg="#E0E7FF"
+              title="Build Number"
+              subtitle="Internal build identifier"
+              value="Build 104"
+              showChevron={false}
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="📄"
+              iconBg="#DCFCE7"
+              title="Open Source Licenses"
+              subtitle="Third-party software notices"
+              onPress={() => openInfoModal('Open Source Licenses')}
+            />
+          </View>
+        </View>
+
+        {/* DEVELOPER SECTION */}
+        <View style={styles.section}>
+          <SectionHeader title="Developer Tools" />
+          <View style={styles.card}>
+            <SettingsRow
+              icon="⏳"
+              iconBg="#FEE2E2"
+              title="Sandbox Clock Testing Mode"
+              subtitle="Allow date shifts in device settings for cycle testing. If disabled, FinTrack locks if device clock is inaccurate."
+              isSwitch
+              switchValue={allowTimeTravel}
+              onSwitchChange={onToggleTimeTravel}
+            />
+            <View style={styles.rowDivider} />
+            <SettingsRow
+              icon="🧪"
+              iconBg="#FEF3C7"
+              title="Experimental Features"
+              subtitle="Custom dashboard metrics and cycle breakdown options"
+              onPress={() =>
+                Alert.alert(
+                  'Experiment Active',
+                  'This Month filter options will be fully customizable here in a future update.'
+                )
+              }
+            />
+          </View>
+        </View>
+
       </ScrollView>
 
-      {/* Currency Conversion Rate Modal */}
-      <Modal animationType="fade" transparent visible={modalVisible} onRequestClose={handleCancel}>
+      {/* CURRENCY SELECTION / CONVERSION MODAL */}
+      <Modal
+        animationType="fade"
+        transparent
+        visible={currencyModalVisible}
+        onRequestClose={handleCancelCurrencyModal}
+      >
         <View style={styles.modalOverlay}>
-          <Pressable style={styles.modalBackdrop} onPress={handleCancel} />
+          <Pressable style={styles.modalBackdrop} onPress={handleCancelCurrencyModal} />
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>Convert Balances?</Text>
+            <Text style={styles.modalTitle}>Base Currency</Text>
             <Text style={styles.modalSubtitle}>
-              You are changing your base currency from {currency} to {pendingCurrency}.
+              Select primary currency or convert existing amounts.
             </Text>
 
-            <View style={styles.modalBody}>
-              <Text style={styles.modalLabel}>Conversion Rate (Optional)</Text>
-              <TextInput
-                value={conversionRateInput}
-                onChangeText={setConversionRateInput}
-                placeholder="e.g. 83.5 for USD to INR"
-                placeholderTextColor={colors.textMuted}
-                keyboardType="decimal-pad"
-                style={styles.modalInput}
-              />
-              <Text style={styles.modalHelpText}>
-                Enter a conversion rate multiplier to automatically scale all your existing transactions, budgets, income, and account starting balances. Leave empty to change the currency symbol only.
-              </Text>
+            <View style={styles.currencySelectorRow}>
+              <Pressable
+                onPress={() => handleCurrencySelect('USD')}
+                style={[
+                  styles.currencyOption,
+                  currency === 'USD' && !pendingCurrency && styles.currencyOptionActive,
+                  pendingCurrency === 'USD' && styles.currencyOptionActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.currencyOptionText,
+                    (currency === 'USD' || pendingCurrency === 'USD') &&
+                      styles.currencyOptionTextActive,
+                  ]}
+                >
+                  USD ($)
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => handleCurrencySelect('INR')}
+                style={[
+                  styles.currencyOption,
+                  currency === 'INR' && !pendingCurrency && styles.currencyOptionActive,
+                  pendingCurrency === 'INR' && styles.currencyOptionActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.currencyOptionText,
+                    (currency === 'INR' || pendingCurrency === 'INR') &&
+                      styles.currencyOptionTextActive,
+                  ]}
+                >
+                  INR (₹)
+                </Text>
+              </Pressable>
             </View>
 
-            <View style={styles.modalFooter}>
-              <Pressable onPress={handleCancel} style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}>
-                <Text style={styles.cancelBtnText}>Cancel</Text>
+            {Boolean(pendingCurrency) && (
+              <View style={styles.conversionSection}>
+                <Text style={styles.modalLabel}>Conversion Rate (Optional)</Text>
+                <TextInput
+                  value={conversionRateInput}
+                  onChangeText={setConversionRateInput}
+                  placeholder={pendingCurrency === 'INR' ? 'e.g. 83.5 for USD to INR' : 'e.g. 0.012 for INR to USD'}
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="decimal-pad"
+                  style={styles.modalInput}
+                />
+                <Text style={styles.modalHelpText}>
+                  Enter a multiplier to convert all existing transactions, budgets, and account balances. Leave empty to update the symbol only.
+                </Text>
+
+                <View style={styles.modalFooter}>
+                  <Pressable
+                    onPress={handleCancelCurrencyModal}
+                    style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.cancelBtnText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={handleChangeSymbolOnly}
+                    style={({ pressed }) => [styles.symbolOnlyBtn, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.symbolOnlyBtnText}>Symbol Only</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={handleConfirmConvert}
+                    style={({ pressed }) => [styles.convertBtn, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.convertBtnText}>Convert</Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
+
+            {!pendingCurrency && (
+              <Pressable
+                onPress={handleCancelCurrencyModal}
+                style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+              >
+                <Text style={styles.closeBtnText}>Close</Text>
               </Pressable>
-              <Pressable onPress={handleChangeSymbolOnly} style={({ pressed }) => [styles.symbolOnlyBtn, pressed && styles.pressed]}>
-                <Text style={styles.symbolOnlyBtnText}>Symbol Only</Text>
-              </Pressable>
-              <Pressable onPress={handleConfirmConvert} style={({ pressed }) => [styles.convertBtn, pressed && styles.pressed]}>
-                <Text style={styles.convertBtnText}>Convert & Update</Text>
-              </Pressable>
+            )}
+          </View>
+        </View>
+      </Modal>
+
+      {/* WEEK START DAY MODAL */}
+      <Modal
+        animationType="fade"
+        transparent
+        visible={weekStartModalVisible}
+        onRequestClose={() => setWeekStartModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setWeekStartModalVisible(false)} />
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>Week Start Day</Text>
+            <Text style={styles.modalSubtitle}>Select your preferred start of the week</Text>
+
+            <View style={styles.optionsContainer}>
+              {['Sunday', 'Monday'].map((day) => (
+                <Pressable
+                  key={day}
+                  style={({ pressed }) => [
+                    styles.optionRow,
+                    weekStartDay === day && styles.optionRowActive,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={() => {
+                    if (onUpdateWeekStartDay) onUpdateWeekStartDay(day);
+                    setWeekStartModalVisible(false);
+                  }}
+                >
+                  <Text style={[styles.optionText, weekStartDay === day && styles.optionTextActive]}>
+                    {day}
+                  </Text>
+                  {weekStartDay === day && <Text style={styles.checkmark}>✓</Text>}
+                </Pressable>
+              ))}
             </View>
+
+            <Pressable
+              onPress={() => setWeekStartModalVisible(false)}
+              style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+            >
+              <Text style={styles.closeBtnText}>Done</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* DEFAULT ACCOUNT MODAL */}
+      <Modal
+        animationType="fade"
+        transparent
+        visible={defaultAccountModalVisible}
+        onRequestClose={() => setDefaultAccountModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setDefaultAccountModalVisible(false)} />
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>Default Account</Text>
+            <Text style={styles.modalSubtitle}>Select primary payment method for transactions</Text>
+
+            <View style={styles.optionsContainer}>
+              {availableAccounts.map((acc) => (
+                <Pressable
+                  key={acc.id}
+                  style={({ pressed }) => [
+                    styles.optionRow,
+                    defaultAccount === acc.id && styles.optionRowActive,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={() => {
+                    if (onUpdateDefaultAccount) onUpdateDefaultAccount(acc.id);
+                    setDefaultAccountModalVisible(false);
+                  }}
+                >
+                  <Text style={[styles.optionText, defaultAccount === acc.id && styles.optionTextActive]}>
+                    {acc.title}
+                  </Text>
+                  {defaultAccount === acc.id && <Text style={styles.checkmark}>✓</Text>}
+                </Pressable>
+              ))}
+            </View>
+
+            <Pressable
+              onPress={() => setDefaultAccountModalVisible(false)}
+              style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+            >
+              <Text style={styles.closeBtnText}>Done</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* INFORMATION MODAL (Privacy, Terms, FAQ, Licenses, Support) */}
+      <Modal
+        animationType="fade"
+        transparent
+        visible={Boolean(infoModalContent)}
+        onRequestClose={() => setInfoModalContent(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setInfoModalContent(null)} />
+          <View style={[styles.modalSheet, styles.infoModalSheet]}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>{infoModalContent?.title}</Text>
+            <Text style={styles.modalSubtitle}>{infoModalContent?.subtitle}</Text>
+
+            <ScrollView style={styles.infoScroll} showsVerticalScrollIndicator={false}>
+              <Text style={styles.infoBodyText}>{infoModalContent?.body}</Text>
+            </ScrollView>
+
+            <Pressable
+              onPress={() => setInfoModalContent(null)}
+              style={({ pressed }) => [styles.closeBtn, { marginTop: spacing.md }, pressed && styles.pressed]}
+            >
+              <Text style={styles.closeBtnText}>Close</Text>
+            </Pressable>
           </View>
         </View>
       </Modal>
@@ -190,97 +678,31 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    padding: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xxl * 2,
     gap: spacing.lg,
   },
+  section: {
+    gap: spacing.xs,
+  },
   card: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
     borderRadius: radii.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     ...shadows.card,
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: colors.navy,
-    marginBottom: spacing.xs,
-  },
-  settingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    marginTop: spacing.md,
-  },
-  settingTextContainer: {
-    flex: 1,
-  },
-  settingTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.text,
-    marginBottom: 2,
-  },
-  settingSubtitle: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textMuted,
-    lineHeight: 15,
-    marginBottom: spacing.md,
-  },
-  currencySelectorRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  currencyOption: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  currencyOptionActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary + '15',
-  },
-  currencyOptionText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.textMuted,
-  },
-  currencyOptionTextActive: {
-    color: colors.primaryDark,
-  },
-  placeholderCard: {
-    alignItems: 'center',
-    paddingVertical: spacing.xl,
-  },
-  placeholderIcon: {
-    width: 48,
-    height: 48,
-  },
-  placeholderTitle: {
-    marginTop: spacing.md,
-    fontSize: 16,
-    fontWeight: '900',
-    color: colors.navy,
-  },
-  placeholderBody: {
-    marginTop: spacing.xs,
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textMuted,
-    textAlign: 'center',
-    lineHeight: 18,
+  rowDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginHorizontal: spacing.xs,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(11, 31, 51, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.xl,
@@ -297,6 +719,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     ...shadows.card,
+  },
+  infoModalSheet: {
+    maxHeight: '80%',
   },
   modalHandle: {
     width: 32,
@@ -320,8 +745,35 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: spacing.lg,
   },
-  modalBody: {
-    marginBottom: spacing.lg,
+  currencySelectorRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  currencyOption: {
+    flex: 1,
+    paddingVertical: spacing.md,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  currencyOptionActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary + '15',
+  },
+  currencyOptionText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.textMuted,
+  },
+  currencyOptionTextActive: {
+    color: colors.primaryDark,
+  },
+  conversionSection: {
+    marginTop: spacing.sm,
   },
   modalLabel: {
     fontSize: 13,
@@ -341,11 +793,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   modalHelpText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
     color: colors.textMuted,
-    lineHeight: 14,
+    lineHeight: 15,
     marginTop: spacing.xs,
+    marginBottom: spacing.md,
   },
   modalFooter: {
     flexDirection: 'row',
@@ -382,7 +835,7 @@ const styles = StyleSheet.create({
     color: colors.navy,
   },
   convertBtn: {
-    flex: 1.3,
+    flex: 1.2,
     paddingVertical: spacing.md,
     borderRadius: radii.sm,
     backgroundColor: colors.primary,
@@ -394,267 +847,63 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFFFFF',
   },
+  closeBtn: {
+    paddingVertical: spacing.md,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  closeBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.primaryDark,
+  },
+  optionsContainer: {
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  optionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: spacing.md,
+    borderRadius: radii.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  optionRowActive: {
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.primary,
+  },
+  optionText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  optionTextActive: {
+    color: colors.primaryDark,
+    fontWeight: '800',
+  },
+  checkmark: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: colors.primary,
+  },
+  infoScroll: {
+    marginVertical: spacing.xs,
+    maxHeight: 280,
+  },
+  infoBodyText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.text,
+    lineHeight: 20,
+  },
   pressed: {
     opacity: 0.8,
-  },
-  incomeCard: {
-    padding: spacing.xl,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
-  },
-  sectionLabel: {
-    color: colors.primaryDark,
-    fontSize: 12,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  incomeTitle: {
-    marginTop: spacing.xs,
-    color: colors.navy,
-    fontSize: 22,
-    fontWeight: '900',
-  },
-  incomeBody: {
-    marginTop: spacing.xs,
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: '600',
-    lineHeight: 20,
-    marginBottom: spacing.lg,
-  },
-  amountPanel: {
-    padding: spacing.lg,
-    borderRadius: radii.md,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.md,
-  },
-  amountLabel: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  amountValue: {
-    marginTop: spacing.xs,
-    color: colors.navy,
-    fontSize: 28,
-    fontWeight: '900',
-  },
-  scheduleValue: {
-    marginTop: spacing.xs,
-    color: colors.primaryDark,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  editButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 50,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: '#CBEADF',
-    marginTop: spacing.sm,
-  },
-  editButtonText: {
-    color: colors.primaryDark,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  incomeOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  incomeBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(11, 31, 51, 0.45)',
-  },
-  incomeSheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radii.lg,
-    borderTopRightRadius: radii.lg,
-    maxHeight: '85%',
-    paddingBottom: spacing.xxl,
-  },
-  incomeHandle: {
-    width: 44,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.border,
-    alignSelf: 'center',
-    marginTop: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  incomeModalTitle: {
-    color: colors.navy,
-    fontSize: 22,
-    fontWeight: '900',
-    paddingHorizontal: spacing.xl,
-  },
-  incomeModalSubtitle: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: '600',
-    lineHeight: 20,
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.xl,
-    marginBottom: spacing.md,
-  },
-  incomeFormScroll: {
-    flexShrink: 1,
-    width: '100%',
-  },
-  incomeFormScrollContent: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.md,
-  },
-  incomeForm: {
-    gap: spacing.md,
-  },
-  incomeLabel: {
-    color: colors.navy,
-    fontSize: 14,
-    fontWeight: '800',
-    marginTop: spacing.xs,
-  },
-  incomeInputStyle: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 14,
-    borderRadius: radii.md,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  incomeFrequencyRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  incomeFreqChip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 10,
-    borderRadius: radii.sm,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  incomeFreqChipActive: {
-    backgroundColor: colors.successSoft,
-    borderColor: '#BFEAD8',
-  },
-  incomeFreqChipText: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  incomeFreqChipTextActive: {
-    color: colors.primaryDark,
-  },
-  incomeDaysRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  incomeDayChip: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 8,
-    borderRadius: radii.sm,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    minWidth: 44,
-    alignItems: 'center',
-  },
-  incomeDayChipActive: {
-    backgroundColor: colors.successSoft,
-    borderColor: '#BFEAD8',
-  },
-  incomeDayChipText: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  incomeDayChipTextActive: {
-    color: colors.primaryDark,
-  },
-  incomeNoteText: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '600',
-    fontStyle: 'italic',
-    paddingVertical: spacing.xs,
-  },
-  incomeErrorText: {
-    color: '#EC4899',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  incomeFooter: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginTop: spacing.xs,
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.lg,
-  },
-  incomeSaveButton: {
-    flex: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52,
-    borderRadius: radii.md,
-    backgroundColor: colors.primary,
-  },
-  incomeSaveButtonText: {
-    color: colors.surface,
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  incomeCancelButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52,
-    borderRadius: radii.md,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  incomeCancelButtonText: {
-    color: colors.textMuted,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  experimentalActionsRow: {
-    marginTop: spacing.sm,
-    alignItems: 'flex-start',
-  },
-  dropdownBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.sm,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    gap: 6,
-  },
-  dropdownBtnText: {
-    color: colors.primaryDark,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  dropdownBtnArrow: {
-    color: colors.primaryDark,
-    fontSize: 8,
-    lineHeight: 12,
   },
 });

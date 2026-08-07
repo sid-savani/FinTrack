@@ -2,6 +2,9 @@ export const initialBudgetState = {
   monthlyIncome: 1500,
   allowTimeTravel: false,
   currency: 'USD',
+  weekStartDay: 'Monday',
+  notificationsEnabled: true,
+  defaultAccount: 'bank',
   lastProcessedPayday: '', // YYYY-MM-DD
   lastProcessedAutopayDate: '', // YYYY-MM-DD
   incomeSchedule: {

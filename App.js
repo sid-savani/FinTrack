@@ -645,6 +645,32 @@ export default function App() {
     });
   };
 
+  const handleUpdateWeekStartDay = (weekStartDay) => {
+    setBudgetState((currentState) => ({
+      ...currentState,
+      weekStartDay,
+    }));
+  };
+
+  const handleToggleNotifications = (notificationsEnabled) => {
+    setBudgetState((currentState) => ({
+      ...currentState,
+      notificationsEnabled,
+    }));
+  };
+
+  const handleUpdateDefaultAccount = (defaultAccount) => {
+    setBudgetState((currentState) => ({
+      ...currentState,
+      defaultAccount,
+    }));
+  };
+
+  const handleClearAppData = () => {
+    setBudgetState(initialBudgetState);
+    setGlobalCurrency(initialBudgetState.currency);
+  };
+
   const persistBudgetState = async (nextBudgetState) => {
     if (!isHydrated) {
       return;
@@ -1796,6 +1822,14 @@ export default function App() {
                 monthlyIncome={budgetState.monthlyIncome}
                 incomeSchedule={budgetState.incomeSchedule}
                 onUpdateIncomeAndSchedule={handleUpdateIncomeAndSchedule}
+                weekStartDay={budgetState.weekStartDay || 'Monday'}
+                onUpdateWeekStartDay={handleUpdateWeekStartDay}
+                notificationsEnabled={budgetState.notificationsEnabled}
+                onToggleNotifications={handleToggleNotifications}
+                defaultAccount={budgetState.defaultAccount || 'bank'}
+                onUpdateDefaultAccount={handleUpdateDefaultAccount}
+                accounts={budgetState.accounts || []}
+                onClearAppData={handleClearAppData}
               />
             ) : activeScreen === 'profile' ? (
               <ProfileScreen
