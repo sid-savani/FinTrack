@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -13,7 +13,8 @@ import {
 import AppHeader from '../components/AppHeader';
 import SectionHeader from '../components/SectionHeader';
 import SettingsRow from '../components/SettingsRow';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 
 export default function SettingsScreen({
   onOpenProfile,
@@ -32,12 +33,16 @@ export default function SettingsScreen({
   incomeSchedule = {},
   onClearAppData,
 }) {
+  const { colors, themeMode, setThemeMode, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+
   // Currency Modal state
   const [currencyModalVisible, setCurrencyModalVisible] = useState(false);
   const [pendingCurrency, setPendingCurrency] = useState(null);
   const [conversionRateInput, setConversionRateInput] = useState('');
 
   // Selector Modals
+  const [themeModalVisible, setThemeModalVisible] = useState(false);
   const [weekStartModalVisible, setWeekStartModalVisible] = useState(false);
   const [defaultAccountModalVisible, setDefaultAccountModalVisible] = useState(false);
 
@@ -193,6 +198,12 @@ We express our gratitude to the open source developer community.`,
     { id: 'ewallet', title: 'E-Wallet' },
   ];
 
+  const getThemeModeLabel = () => {
+    if (themeMode === 'light') return 'Light';
+    if (themeMode === 'dark') return 'Dark';
+    return 'System Default';
+  };
+
   return (
     <View style={styles.screen}>
       <AppHeader
@@ -204,13 +215,28 @@ We express our gratitude to the open source developer community.`,
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         
+        {/* APPEARANCE SECTION */}
+        <View style={styles.section}>
+          <SectionHeader title="Appearance" />
+          <View style={styles.card}>
+            <SettingsRow
+              icon="🎨"
+              iconBg={isDark ? '#2B233D' : '#F3E8FF'}
+              title="Theme"
+              subtitle="App visual appearance"
+              badgeText={getThemeModeLabel()}
+              onPress={() => setThemeModalVisible(true)}
+            />
+          </View>
+        </View>
+
         {/* GENERAL SECTION */}
         <View style={styles.section}>
           <SectionHeader title="General" />
           <View style={styles.card}>
             <SettingsRow
               icon="💱"
-              iconBg="#E0F2FE"
+              iconBg={isDark ? '#192C3D' : '#E0F2FE'}
               title="Currency"
               subtitle="Primary currency symbol & conversion"
               badgeText={currency === 'USD' ? 'USD ($)' : 'INR (₹)'}
@@ -218,17 +244,8 @@ We express our gratitude to the open source developer community.`,
             />
             <View style={styles.rowDivider} />
             <SettingsRow
-              icon="🎨"
-              iconBg="#F3E8FF"
-              title="Theme"
-              subtitle="App visual appearance"
-              value="Light Mode"
-              isComingSoon
-            />
-            <View style={styles.rowDivider} />
-            <SettingsRow
               icon="📅"
-              iconBg="#FEF3C7"
+              iconBg={isDark ? '#332B19' : '#FEF3C7'}
               title="Week Start Day"
               subtitle="First day of the budget calendar"
               badgeText={weekStartDay}
@@ -237,7 +254,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="🔔"
-              iconBg="#E0E7FF"
+              iconBg={isDark ? '#1F2542' : '#E0E7FF'}
               title="Notifications"
               subtitle="Bill reminders and budget alerts"
               isSwitch
@@ -255,7 +272,7 @@ We express our gratitude to the open source developer community.`,
           <View style={styles.card}>
             <SettingsRow
               icon="📤"
-              iconBg="#E0F2FE"
+              iconBg={isDark ? '#192C3D' : '#E0F2FE'}
               title="Export Data"
               subtitle="Export transactions to CSV or PDF"
               isComingSoon
@@ -263,7 +280,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="☁️"
-              iconBg="#DCFCE7"
+              iconBg={isDark ? '#18382B' : '#DCFCE7'}
               title="Backup & Restore"
               subtitle="Cloud backup and cross-device sync"
               isComingSoon
@@ -271,7 +288,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="🗑️"
-              iconBg="#FEE2E2"
+              iconBg={isDark ? '#3D1C20' : '#FEE2E2'}
               title="Clear App Data"
               subtitle="Wipe local budgets, transactions & accounts"
               destructive
@@ -286,7 +303,7 @@ We express our gratitude to the open source developer community.`,
           <View style={styles.card}>
             <SettingsRow
               icon="🔄"
-              iconBg="#E0F2FE"
+              iconBg={isDark ? '#192C3D' : '#E0F2FE'}
               title="Default Budget Cycle"
               subtitle="Income cycle reset frequency"
               badgeText={incomeSchedule?.frequency || 'Monthly'}
@@ -295,7 +312,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="📆"
-              iconBg="#FEF3C7"
+              iconBg={isDark ? '#332B19' : '#FEF3C7'}
               title="Budget Reset Preferences"
               subtitle={`Resets on day ${incomeSchedule?.incomeDay || 1} of cycle`}
               showChevron={false}
@@ -303,7 +320,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="🏦"
-              iconBg="#DCFCE7"
+              iconBg={isDark ? '#18382B' : '#DCFCE7'}
               title="Default Account"
               subtitle="Default payment method for new expenses"
               badgeText={availableAccounts.find((a) => a.id === defaultAccount)?.title || 'Bank'}
@@ -318,7 +335,7 @@ We express our gratitude to the open source developer community.`,
           <View style={styles.card}>
             <SettingsRow
               icon="🔒"
-              iconBg="#F3E8FF"
+              iconBg={isDark ? '#2B233D' : '#F3E8FF'}
               title="App Lock"
               subtitle="Biometric or PIN authentication"
               isComingSoon
@@ -326,7 +343,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="📜"
-              iconBg="#E0F2FE"
+              iconBg={isDark ? '#192C3D' : '#E0F2FE'}
               title="Privacy Policy"
               subtitle="Data privacy & offline security policy"
               onPress={() => openInfoModal('Privacy Policy')}
@@ -334,7 +351,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="📋"
-              iconBg="#FEF3C7"
+              iconBg={isDark ? '#332B19' : '#FEF3C7'}
               title="Terms of Service"
               subtitle="App usage rules & guidelines"
               onPress={() => openInfoModal('Terms of Service')}
@@ -348,7 +365,7 @@ We express our gratitude to the open source developer community.`,
           <View style={styles.card}>
             <SettingsRow
               icon="❓"
-              iconBg="#E0E7FF"
+              iconBg={isDark ? '#1F2542' : '#E0E7FF'}
               title="Help & FAQ"
               subtitle="Common questions & user guides"
               onPress={() => openInfoModal('Help & FAQ')}
@@ -356,7 +373,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="✉️"
-              iconBg="#DCFCE7"
+              iconBg={isDark ? '#18382B' : '#DCFCE7'}
               title="Contact Support"
               subtitle="Get help or submit feedback"
               onPress={() => openInfoModal('Contact Support')}
@@ -364,7 +381,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="⭐"
-              iconBg="#FEF3C7"
+              iconBg={isDark ? '#332B19' : '#FEF3C7'}
               title="Rate FinTrack"
               subtitle="Support future development on Play Store"
               onPress={handleRateApp}
@@ -372,7 +389,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="🔗"
-              iconBg="#F3E8FF"
+              iconBg={isDark ? '#2B233D' : '#F3E8FF'}
               title="Share FinTrack"
               subtitle="Share app with friends & family"
               onPress={handleShareApp}
@@ -386,7 +403,7 @@ We express our gratitude to the open source developer community.`,
           <View style={styles.card}>
             <SettingsRow
               icon="ℹ️"
-              iconBg="#E0F2FE"
+              iconBg={isDark ? '#192C3D' : '#E0F2FE'}
               title="App Version"
               subtitle="Current release version"
               value="1.0.0"
@@ -395,7 +412,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="🔢"
-              iconBg="#E0E7FF"
+              iconBg={isDark ? '#1F2542' : '#E0E7FF'}
               title="Build Number"
               subtitle="Internal build identifier"
               value="Build 104"
@@ -404,7 +421,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="📄"
-              iconBg="#DCFCE7"
+              iconBg={isDark ? '#18382B' : '#DCFCE7'}
               title="Open Source Licenses"
               subtitle="Third-party software notices"
               onPress={() => openInfoModal('Open Source Licenses')}
@@ -418,7 +435,7 @@ We express our gratitude to the open source developer community.`,
           <View style={styles.card}>
             <SettingsRow
               icon="⏳"
-              iconBg="#FEE2E2"
+              iconBg={isDark ? '#3D1C20' : '#FEE2E2'}
               title="Sandbox Clock Testing Mode"
               subtitle="Allow date shifts in device settings for cycle testing. If disabled, FinTrack locks if device clock is inaccurate."
               isSwitch
@@ -428,7 +445,7 @@ We express our gratitude to the open source developer community.`,
             <View style={styles.rowDivider} />
             <SettingsRow
               icon="🧪"
-              iconBg="#FEF3C7"
+              iconBg={isDark ? '#332B19' : '#FEF3C7'}
               title="Experimental Features"
               subtitle="Custom dashboard metrics and cycle breakdown options"
               onPress={() =>
@@ -442,6 +459,56 @@ We express our gratitude to the open source developer community.`,
         </View>
 
       </ScrollView>
+
+      {/* THEME SELECTION MODAL */}
+      <Modal
+        animationType="fade"
+        transparent
+        visible={themeModalVisible}
+        onRequestClose={() => setThemeModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setThemeModalVisible(false)} />
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>Theme</Text>
+            <Text style={styles.modalSubtitle}>Select your preferred visual appearance</Text>
+
+            <View style={styles.optionsContainer}>
+              {[
+                { label: 'Light', value: 'light' },
+                { label: 'Dark', value: 'dark' },
+                { label: 'System Default', value: 'system' },
+              ].map((opt) => (
+                <Pressable
+                  key={opt.value}
+                  style={({ pressed }) => [
+                    styles.optionRow,
+                    themeMode === opt.value && styles.optionRowActive,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={() => {
+                    setThemeMode(opt.value);
+                    setThemeModalVisible(false);
+                  }}
+                >
+                  <Text style={[styles.optionText, themeMode === opt.value && styles.optionTextActive]}>
+                    {opt.label}
+                  </Text>
+                  {themeMode === opt.value && <Text style={styles.checkmark}>✓</Text>}
+                </Pressable>
+              ))}
+            </View>
+
+            <Pressable
+              onPress={() => setThemeModalVisible(false)}
+              style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+            >
+              <Text style={styles.closeBtnText}>Done</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       {/* CURRENCY SELECTION / CONVERSION MODAL */}
       <Modal
@@ -672,238 +739,241 @@ We express our gratitude to the open source developer community.`,
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xxl * 2,
-    gap: spacing.lg,
-  },
-  section: {
-    gap: spacing.xs,
-  },
-  card: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
-  },
-  rowDivider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginHorizontal: spacing.xs,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(11, 31, 51, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.xl,
-  },
-  modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  modalSheet: {
-    width: '100%',
-    maxWidth: 380,
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
-  },
-  infoModalSheet: {
-    maxHeight: '80%',
-  },
-  modalHandle: {
-    width: 32,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.border,
-    alignSelf: 'center',
-    marginBottom: spacing.md,
-  },
-  modalTitle: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: colors.navy,
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  modalSubtitle: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-  },
-  currencySelectorRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  currencyOption: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  currencyOptionActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary + '15',
-  },
-  currencyOptionText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.textMuted,
-  },
-  currencyOptionTextActive: {
-    color: colors.primaryDark,
-  },
-  conversionSection: {
-    marginTop: spacing.sm,
-  },
-  modalLabel: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.text,
-    marginBottom: spacing.xs,
-  },
-  modalInput: {
-    height: 48,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    paddingHorizontal: spacing.md,
-    fontSize: 14,
-    color: colors.text,
-    fontWeight: '700',
-  },
-  modalHelpText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textMuted,
-    lineHeight: 15,
-    marginTop: spacing.xs,
-    marginBottom: spacing.md,
-  },
-  modalFooter: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  cancelBtn: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelBtnText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.textMuted,
-  },
-  symbolOnlyBtn: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  symbolOnlyBtnText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.navy,
-  },
-  convertBtn: {
-    flex: 1.2,
-    paddingVertical: spacing.md,
-    borderRadius: radii.sm,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  convertBtnText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  closeBtn: {
-    paddingVertical: spacing.md,
-    borderRadius: radii.sm,
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeBtnText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.primaryDark,
-  },
-  optionsContainer: {
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  optionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.md,
-    borderRadius: radii.sm,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  optionRowActive: {
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.primary,
-  },
-  optionText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.navy,
-  },
-  optionTextActive: {
-    color: colors.primaryDark,
-    fontWeight: '800',
-  },
-  checkmark: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: colors.primary,
-  },
-  infoScroll: {
-    marginVertical: spacing.xs,
-    maxHeight: 280,
-  },
-  infoBodyText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.text,
-    lineHeight: 20,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-});
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.xxl * 2,
+      gap: spacing.lg,
+    },
+    section: {
+      gap: spacing.xs,
+    },
+    card: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      borderRadius: radii.md,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      ...shadows.card,
+    },
+    rowDivider: {
+      height: 1,
+      backgroundColor: colors.border,
+      marginHorizontal: spacing.xs,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: isDark ? 'rgba(0, 0, 0, 0.7)' : 'rgba(11, 31, 51, 0.5)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: spacing.xl,
+    },
+    modalBackdrop: {
+      ...StyleSheet.absoluteFillObject,
+    },
+    modalSheet: {
+      width: '100%',
+      maxWidth: 380,
+      backgroundColor: colors.surface,
+      borderRadius: radii.lg,
+      padding: spacing.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      ...shadows.card,
+    },
+    infoModalSheet: {
+      maxHeight: '80%',
+    },
+    modalHandle: {
+      width: 32,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.border,
+      alignSelf: 'center',
+      marginBottom: spacing.md,
+    },
+    modalTitle: {
+      fontSize: 19,
+      fontWeight: '800',
+      color: colors.navy,
+      textAlign: 'center',
+      marginBottom: 4,
+    },
+    modalSubtitle: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.textMuted,
+      textAlign: 'center',
+      marginBottom: spacing.lg,
+    },
+    currencySelectorRow: {
+      flexDirection: 'row',
+      gap: spacing.md,
+      marginBottom: spacing.md,
+    },
+    currencyOption: {
+      flex: 1,
+      paddingVertical: spacing.md,
+      borderRadius: radii.sm,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    currencyOptionActive: {
+      borderColor: colors.primary,
+      backgroundColor: isDark ? colors.primary + '25' : colors.primary + '15',
+    },
+    currencyOptionText: {
+      fontSize: 14,
+      fontWeight: '800',
+      color: colors.textMuted,
+    },
+    currencyOptionTextActive: {
+      color: colors.primaryDark,
+    },
+    conversionSection: {
+      marginTop: spacing.sm,
+    },
+    modalLabel: {
+      fontSize: 13,
+      fontWeight: '800',
+      color: colors.text,
+      marginBottom: spacing.xs,
+    },
+    modalInput: {
+      height: 48,
+      borderRadius: radii.sm,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      paddingHorizontal: spacing.md,
+      fontSize: 14,
+      color: colors.text,
+      fontWeight: '700',
+    },
+    modalHelpText: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: colors.textMuted,
+      lineHeight: 15,
+      marginTop: spacing.xs,
+      marginBottom: spacing.md,
+    },
+    modalFooter: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+    },
+    cancelBtn: {
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.sm,
+      borderRadius: radii.sm,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cancelBtnText: {
+      fontSize: 12,
+      fontWeight: '800',
+      color: colors.textMuted,
+    },
+    symbolOnlyBtn: {
+      flex: 1,
+      paddingVertical: spacing.md,
+      borderRadius: radii.sm,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    symbolOnlyBtnText: {
+      fontSize: 12,
+      fontWeight: '800',
+      color: colors.navy,
+    },
+    convertBtn: {
+      flex: 1.2,
+      paddingVertical: spacing.md,
+      borderRadius: radii.sm,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    convertBtnText: {
+      fontSize: 12,
+      fontWeight: '800',
+      color: '#FFFFFF',
+    },
+    closeBtn: {
+      paddingVertical: spacing.md,
+      borderRadius: radii.sm,
+      backgroundColor: colors.surfaceMuted,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    closeBtnText: {
+      fontSize: 13,
+      fontWeight: '800',
+      color: colors.primaryDark,
+    },
+    optionsContainer: {
+      gap: spacing.sm,
+      marginBottom: spacing.lg,
+    },
+    optionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: spacing.md,
+      borderRadius: radii.sm,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    optionRowActive: {
+      backgroundColor: colors.surfaceMuted,
+      borderColor: colors.primary,
+    },
+    optionText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.navy,
+    },
+    optionTextActive: {
+      color: colors.primaryDark,
+      fontWeight: '800',
+    },
+    checkmark: {
+      fontSize: 16,
+      fontWeight: '900',
+      color: colors.primary,
+    },
+    infoScroll: {
+      marginVertical: spacing.xs,
+      maxHeight: 280,
+    },
+    infoBodyText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.text,
+      lineHeight: 20,
+    },
+    pressed: {
+      opacity: 0.8,
+    },
+  });
+};

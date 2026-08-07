@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -14,7 +14,8 @@ import {
 } from 'react-native';
 
 import AppHeader from '../components/AppHeader';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import { formatMoney } from '../data/dashboardData';
 
 const formatIncomeInputValue = (amount) => {
@@ -55,6 +56,8 @@ export default function ManageAccountsScreen({
   incomeSchedule = { frequency: 'Monthly', incomeDay: 1 },
   onUpdateIncomeAndSchedule,
 }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const accounts = budgetSummary?.accounts || [];
   const balances = budgetSummary?.accountBalances || {};
 
@@ -875,7 +878,9 @@ export default function ManageAccountsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -1458,3 +1463,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
+};

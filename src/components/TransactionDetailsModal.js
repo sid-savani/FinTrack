@@ -6,7 +6,8 @@ import CameraModal from './CameraModal';
 import ImageViewerModal from './ImageViewerModal';
 import CalculatorModal from './CalculatorModal';
 import { savePhotoPermanently } from '../data/photoStorage';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import { formatTransactionAmount } from '../data/dashboardData';
 
 const getAmountInputValue = (transaction) => {
@@ -36,6 +37,8 @@ export default function TransactionDetailsModal({
   onSaveTransaction,
   onDeleteTransaction,
 }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const activeAccounts = accounts.length > 0 ? accounts : [
     { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
     { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
@@ -732,7 +735,9 @@ export default function TransactionDetailsModal({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -1267,3 +1272,4 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
 });
+};

@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 
 export default function ClockBlockScreen({ errorType, onRetry }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const isRollback = errorType === 'rollback';
   
   return (
@@ -27,63 +30,66 @@ export default function ClockBlockScreen({ errorType, onRetry }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.xl,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    padding: spacing.xl,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
-    width: '100%',
-    maxWidth: 360,
-  },
-  iconContainer: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.red + '15',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
-  icon: {
-    fontSize: 36,
-  },
-  title: {
-    color: colors.navy,
-    fontSize: 20,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  body: {
-    color: colors.textMuted,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-    fontWeight: '600',
-    marginBottom: spacing.xl,
-  },
-  retryBtn: {
-    backgroundColor: colors.primary,
-    paddingVertical: 12,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radii.md,
-    width: '100%',
-    alignItems: 'center',
-  },
-  retryText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-});
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: spacing.xl,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radii.lg,
+      padding: spacing.xl,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      ...shadows.card,
+      width: '100%',
+      maxWidth: 360,
+    },
+    iconContainer: {
+      width: 72,
+      height: 72,
+      borderRadius: 36,
+      backgroundColor: colors.redSoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: spacing.lg,
+    },
+    icon: {
+      fontSize: 36,
+    },
+    title: {
+      color: colors.navy,
+      fontSize: 20,
+      fontWeight: '900',
+      textAlign: 'center',
+      marginBottom: spacing.sm,
+    },
+    body: {
+      color: colors.textMuted,
+      fontSize: 14,
+      lineHeight: 20,
+      textAlign: 'center',
+      fontWeight: '600',
+      marginBottom: spacing.xl,
+    },
+    retryBtn: {
+      backgroundColor: colors.primary,
+      paddingVertical: 12,
+      paddingHorizontal: spacing.xl,
+      borderRadius: radii.md,
+      width: '100%',
+      alignItems: 'center',
+    },
+    retryText: {
+      color: '#FFFFFF',
+      fontSize: 15,
+      fontWeight: '800',
+    },
+  });
+};

@@ -1,10 +1,11 @@
-import { useEffect, useState, useRef, forwardRef, useImperativeHandle } from 'react';
+import { useEffect, useState, useRef, forwardRef, useImperativeHandle, useMemo } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, Animated, Dimensions, SafeAreaView } from 'react-native';
 
 import AppHeader from '../components/AppHeader';
 import FloatingActionButton from '../components/FloatingActionButton';
 import { formatMoney, getCategoryPeriodStart, formatDailyRate, getCategoryResetText } from '../data/dashboardData';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 
 const windowWidth = Dimensions.get('window').width;
 const cardWidth = windowWidth - 48; // Centers the card matching the 24px layout margin
@@ -99,6 +100,9 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
   onClearPendingNavigation,
   onShowToast,
 }, ref) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+
   // Navigation & Interactive Filters State
   const [activeFilter, setActiveFilter] = useState('All');
   const [expandedCategoryId, setExpandedCategoryId] = useState(null);
@@ -1899,7 +1903,9 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
 
 export default BudgetCenterScreen;
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -3190,3 +3196,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+};

@@ -6,7 +6,8 @@ import CameraModal from './CameraModal';
 import ImageViewerModal from './ImageViewerModal';
 import CalculatorModal from './CalculatorModal';
 import { savePhotoPermanently } from '../data/photoStorage';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import { getCurrentDateLabel, formatMoney } from '../data/dashboardData';
 
 const incomeCategories = [
@@ -62,6 +63,8 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
   prefilledTx = null,
   expenseOnly = false,
 }, ref) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const activeAccounts = accounts.length > 0 ? accounts : [
     { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
     { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
@@ -1282,7 +1285,9 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
   );
 });
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   card: {
     gap: spacing.sm,
     padding: spacing.xl,
@@ -1996,5 +2001,6 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
 });
+};
 
 export default AddExpenseForm;

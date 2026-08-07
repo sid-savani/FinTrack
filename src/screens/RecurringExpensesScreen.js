@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -11,7 +11,8 @@ import {
 import AppHeader from '../components/AppHeader';
 import SectionHeader from '../components/SectionHeader';
 import RecurringExpenseModal from '../components/RecurringExpenseModal';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import { formatMoney, getDueDateStatus } from '../data/dashboardData';
 
 const RecurringExpensesScreen = forwardRef(function RecurringExpensesScreen({
@@ -31,6 +32,8 @@ const RecurringExpensesScreen = forwardRef(function RecurringExpensesScreen({
   editingExpense,
   setEditingExpense,
 }, ref) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const flatListRef = useRef(null);
 
   useImperativeHandle(ref, () => ({
@@ -370,7 +373,9 @@ const RecurringExpensesScreen = forwardRef(function RecurringExpensesScreen({
   );
 });
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -735,5 +740,6 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
 });
+};
 
 export default RecurringExpensesScreen;

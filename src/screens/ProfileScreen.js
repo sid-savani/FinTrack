@@ -6,7 +6,8 @@ import FinScoreCard from '../components/FinScoreCard';
 import FinScoreDetailsModal from '../components/FinScoreDetailsModal';
 import SectionHeader from '../components/SectionHeader';
 import { formatMoney, getCurrentCycleStart } from '../data/dashboardData';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 
 export default function ProfileScreen({
   budgetSummary,
@@ -20,6 +21,8 @@ export default function ProfileScreen({
   onOpenProfile,
   onOpenSettings,
 }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const [finScoreModalVisible, setFinScoreModalVisible] = useState(false);
 
   // Financial Snapshot Calculations
@@ -281,7 +284,9 @@ export default function ProfileScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
@@ -550,3 +555,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
+};

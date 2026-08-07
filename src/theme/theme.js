@@ -1,7 +1,8 @@
-export const colors = {
+export const lightTheme = {
   background: '#F3F7F4',
   surface: '#FFFFFF',
   surfaceMuted: '#EAF5EF',
+  elevatedSurface: '#FFFFFF',
   mintBorder: '#CBEADF',
   blueSoft: '#EFF6FF',
   blueBorder: '#DBEAFE',
@@ -22,6 +23,34 @@ export const colors = {
   shadow: '#0B1F33',
 };
 
+export const darkTheme = {
+  background: '#0F1720',
+  surface: '#18232F',
+  surfaceMuted: '#16212B',
+  elevatedSurface: '#213040',
+  mintBorder: '#1F3832',
+  blueSoft: '#17253D',
+  blueBorder: '#1E3A5F',
+  amberSoft: '#332815',
+  amberBorder: '#5C481A',
+  redSoft: '#3D1B1E',
+  redBorder: '#6E2A30',
+  primary: '#10B981',
+  primaryDark: '#34D399',
+  navy: '#F8FAFC',
+  text: '#F8FAFC',
+  textMuted: '#A8B5C3',
+  border: '#263545',
+  blue: '#60A5FA',
+  red: '#F87171',
+  amber: '#FBBF24',
+  successSoft: '#13382C',
+  shadow: '#000000',
+};
+
+// Default fallback export
+export const colors = lightTheme;
+
 export const spacing = {
   xs: 4,
   sm: 8,
@@ -37,12 +66,14 @@ export const radii = {
   lg: 22,
 };
 
-export const shadows = {
+export const getShadows = (themeColors = lightTheme) => ({
   card: {
-    shadowColor: colors.shadow,
+    shadowColor: themeColors.shadow,
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.08,
+    shadowOpacity: themeColors.shadow === '#000000' ? 0.35 : 0.08,
     shadowRadius: 18,
     elevation: 3,
   },
-};
+});
+
+export const shadows = getShadows(lightTheme);

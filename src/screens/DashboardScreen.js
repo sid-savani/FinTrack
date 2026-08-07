@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
@@ -23,11 +23,14 @@ import RecentTransactions from '../components/RecentTransactions';
 import GoalModal from '../components/GoalModal';
 import FinScoreCard from '../components/FinScoreCard';
 import FinScoreDetailsModal from '../components/FinScoreDetailsModal';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import { formatMoney, getCurrencySymbol, calculateGoalSavingsRequired } from '../data/dashboardData';
 
 
 function CustomSlider({ value, min, max, onChange }) {
+  const { colors } = useTheme();
+  const sliderStyles = useMemo(() => getSliderStyles(colors), [colors]);
   const [sliderWidth, setSliderWidth] = useState(0);
 
   const handleTouch = (evt) => {
@@ -62,50 +65,53 @@ function CustomSlider({ value, min, max, onChange }) {
   );
 }
 
-const sliderStyles = StyleSheet.create({
-  sliderContainer: {
-    alignSelf: 'stretch',
-    marginVertical: spacing.xs,
-  },
-  sliderTrackContainer: {
-    height: 30,
-    justifyContent: 'center',
-    alignSelf: 'stretch',
-    position: 'relative',
-  },
-  sliderTrack: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.border,
-  },
-  sliderTrackFill: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.primary,
-    position: 'absolute',
-    left: 0,
-  },
-  sliderKnob: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.primaryDark,
-    position: 'absolute',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-    ...shadows.card,
-  },
-  sliderLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 4,
-  },
-  sliderLabelText: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-});
+const getSliderStyles = (colors) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
+    sliderContainer: {
+      alignSelf: 'stretch',
+      marginVertical: spacing.xs,
+    },
+    sliderTrackContainer: {
+      height: 30,
+      justifyContent: 'center',
+      alignSelf: 'stretch',
+      position: 'relative',
+    },
+    sliderTrack: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.border,
+    },
+    sliderTrackFill: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.primary,
+      position: 'absolute',
+      left: 0,
+    },
+    sliderKnob: {
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      backgroundColor: colors.primaryDark,
+      position: 'absolute',
+      borderWidth: 2,
+      borderColor: '#FFFFFF',
+      ...shadows.card,
+    },
+    sliderLabels: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: 4,
+    },
+    sliderLabelText: {
+      color: colors.textMuted,
+      fontSize: 11,
+      fontWeight: '700',
+    },
+  });
+};
 
 const getQuickAddIncrements = (goal, incomeSchedule, transactions) => {
   if (!goal) return [1, 5, 10];
@@ -165,6 +171,8 @@ const DashboardScreen = forwardRef(function DashboardScreen({
   onOpenSettings,
   onInitiateGoalAction,
 }, ref) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const mainScrollViewRef = useRef(null);
 
   useImperativeHandle(ref, () => ({
@@ -850,7 +858,9 @@ const DashboardScreen = forwardRef(function DashboardScreen({
   );
 });
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   screen: {
     flex: 1,
   },
@@ -1585,5 +1595,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
+};
 
 export default DashboardScreen;

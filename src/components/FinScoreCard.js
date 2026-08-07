@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import { getScoreDetails } from '../data/finScoreService';
 
 export default function FinScoreCard({ finScoreData, previousCycleScore, insights = [], onPress }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+
   const { score, isEmpty, status } = finScoreData || {};
 
   const scoreColor = getScoreDetails(score).color;
@@ -127,117 +131,120 @@ export default function FinScoreCard({ finScoreData, previousCycleScore, insight
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
-    gap: spacing.sm,
-  },
-  pressedCard: {
-    opacity: 0.94,
-    transform: [{ scale: 0.99 }],
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  healthHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  statusDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  healthLabel: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 14,
-  },
-  statusText: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  scoreRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  scoreContainer: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: spacing.xs,
-  },
-  scoreTitle: {
-    color: colors.navy,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  scoreValue: {
-    color: colors.navy,
-    fontSize: 22,
-    fontWeight: '900',
-  },
-  scoreMax: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  milestoneContainer: {
-    alignItems: 'flex-end',
-    gap: 1,
-  },
-  milestoneLabel: {
-    color: colors.navy,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  milestoneNeeded: {
-    color: colors.textMuted,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  emptyContainer: {
-    paddingVertical: 4,
-    gap: 2,
-  },
-  emptyTitle: {
-    color: colors.navy,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  emptySubtitle: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  coachDivider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: 2,
-  },
-  coachContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  coachIcon: {
-    fontSize: 15,
-  },
-  coachText: {
-    flex: 1,
-    color: colors.navy,
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 16,
-  },
-});
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
+    card: {
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.md,
+      borderRadius: radii.md,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      ...shadows.card,
+      gap: spacing.sm,
+    },
+    pressedCard: {
+      opacity: 0.94,
+      transform: [{ scale: 0.99 }],
+    },
+    row: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    healthHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    statusDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+    },
+    healthLabel: {
+      color: colors.textMuted,
+      fontSize: 12,
+      fontWeight: '700',
+      lineHeight: 14,
+    },
+    statusText: {
+      fontSize: 14,
+      fontWeight: '800',
+    },
+    scoreRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    scoreContainer: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: spacing.xs,
+    },
+    scoreTitle: {
+      color: colors.navy,
+      fontSize: 14,
+      fontWeight: '800',
+    },
+    scoreValue: {
+      color: colors.navy,
+      fontSize: 22,
+      fontWeight: '900',
+    },
+    scoreMax: {
+      color: colors.textMuted,
+      fontSize: 13,
+      fontWeight: '700',
+    },
+    milestoneContainer: {
+      alignItems: 'flex-end',
+      gap: 1,
+    },
+    milestoneLabel: {
+      color: colors.navy,
+      fontSize: 11,
+      fontWeight: '800',
+    },
+    milestoneNeeded: {
+      color: colors.textMuted,
+      fontSize: 10,
+      fontWeight: '700',
+    },
+    emptyContainer: {
+      paddingVertical: 4,
+      gap: 2,
+    },
+    emptyTitle: {
+      color: colors.navy,
+      fontSize: 15,
+      fontWeight: '800',
+    },
+    emptySubtitle: {
+      color: colors.textMuted,
+      fontSize: 11,
+      fontWeight: '600',
+    },
+    coachDivider: {
+      height: 1,
+      backgroundColor: colors.border,
+      marginVertical: 2,
+    },
+    coachContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    coachIcon: {
+      fontSize: 15,
+    },
+    coachText: {
+      flex: 1,
+      color: colors.navy,
+      fontSize: 12,
+      fontWeight: '700',
+      lineHeight: 16,
+    },
+  });
+};

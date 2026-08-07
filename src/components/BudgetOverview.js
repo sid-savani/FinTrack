@@ -17,7 +17,8 @@ import {
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 import Svg, { Circle } from 'react-native-svg';
 
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import SectionHeader from './SectionHeader';
 import {
   calculateGoalSavingsRequired,
@@ -47,6 +48,8 @@ const BudgetOverview = forwardRef(function BudgetOverview({
   onDeleteGoal,
   onNavigateToTab,
 }, ref) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const [activePageIndex, setActivePageIndex] = useState(0);
   const [isChartModalVisible, setIsChartModalVisible] = useState(false);
   const [carouselWidth, setCarouselWidth] = useState(320); // Fallback layout width
@@ -1033,7 +1036,9 @@ const BudgetOverview = forwardRef(function BudgetOverview({
 
 export default BudgetOverview;
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   container: {
     marginHorizontal: -24,
     gap: spacing.sm,
@@ -1828,3 +1833,4 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
 });
+};
