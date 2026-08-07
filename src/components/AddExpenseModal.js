@@ -11,6 +11,7 @@ export default function AddExpenseModal({
   onClose,
   categories = [],
   accounts = [],
+  defaultAccount,
   onSaveExpense,
   onAddCategory,
   expenseOnly = false,
@@ -124,6 +125,7 @@ export default function AddExpenseModal({
                 ref={formRef}
                 categories={categories}
                 accounts={accounts}
+                defaultAccount={defaultAccount}
                 onSaveExpense={onSaveExpense}
                 onAddCategory={onAddCategory}
                 autoFocus={true}

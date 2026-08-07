@@ -8,6 +8,7 @@ export default function AddExpenseScreen({
   title,
   categories = [],
   accounts = [],
+  defaultAccount,
   onSaveExpense,
   onAddCategory,
   onOpenProfile,
@@ -30,6 +31,7 @@ export default function AddExpenseScreen({
         <AddExpenseForm
           categories={categories}
           accounts={accounts}
+          defaultAccount={defaultAccount}
           onSaveExpense={onSaveExpense}
           onAddCategory={onAddCategory}
           autoFocus={false}

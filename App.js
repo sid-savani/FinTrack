@@ -1793,6 +1793,7 @@ export default function App() {
                 title={screens[activeScreen].label}
                 categories={budgetState.categories}
                 accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
+                defaultAccount={budgetState.defaultAccount}
                 onSaveExpense={handleSaveTransaction}
                 onAddCategory={handleAddCategory}
                 onOpenProfile={() => setActiveScreen('profile')}
@@ -1871,6 +1872,7 @@ export default function App() {
               expenseOnly={modalExpenseOnly}
               categories={budgetState.categories}
               accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
+              defaultAccount={budgetState.defaultAccount}
               onSaveExpense={handleSaveExpenseInModal}
               onAddCategory={handleAddCategory}
             />
