@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import TransactionItem from './TransactionItem';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import SectionHeader from './SectionHeader';
 
 export default function RecentTransactions({ recentTransactions, accounts = [], onViewAll, onDeleteTransaction }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState(new Set());
 
@@ -114,72 +118,73 @@ export default function RecentTransactions({ recentTransactions, accounts = [], 
   );
 }
 
-const styles = StyleSheet.create({
-  list: {
-    overflow: 'hidden',
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  selectionHeaderContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
-    paddingBottom: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  selectionTitle: {
-    color: colors.navy,
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  selectionActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  selectionCancelButton: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radii.sm,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  selectionCancelText: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  selectionDeleteButton: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radii.sm,
-    backgroundColor: '#FFE7EB',
-    borderWidth: 1,
-    borderColor: '#FDBCC5',
-  },
-  selectionDeleteText: {
-    color: '#D62F4C',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  disabledButton: {
-    opacity: 0.5,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  emptyContainer: {
-    paddingVertical: spacing.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyText: {
-    color: colors.textMuted,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-});
+const getStyles = (colors, isDark) =>
+  StyleSheet.create({
+    list: {
+      overflow: 'hidden',
+      borderRadius: radii.lg,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    selectionHeaderContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: spacing.md,
+      paddingBottom: spacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    selectionTitle: {
+      color: colors.navy,
+      fontSize: 19,
+      fontWeight: '800',
+    },
+    selectionActions: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+    },
+    selectionCancelButton: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: 6,
+      borderRadius: radii.sm,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    selectionCancelText: {
+      color: colors.textMuted,
+      fontSize: 13,
+      fontWeight: '800',
+    },
+    selectionDeleteButton: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: 6,
+      borderRadius: radii.sm,
+      backgroundColor: colors.redSoft,
+      borderWidth: 1,
+      borderColor: colors.redBorder,
+    },
+    selectionDeleteText: {
+      color: colors.red,
+      fontSize: 13,
+      fontWeight: '800',
+    },
+    disabledButton: {
+      opacity: 0.5,
+    },
+    pressed: {
+      opacity: 0.8,
+    },
+    emptyContainer: {
+      paddingVertical: spacing.xl,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    emptyText: {
+      color: colors.textMuted,
+      fontSize: 14,
+      fontWeight: '600',
+    },
+  });

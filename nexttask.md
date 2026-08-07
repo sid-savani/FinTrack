@@ -60,6 +60,7 @@
 - Savings Vault Account Selection Filtering: Restricted Savings Vault from general non-goal transactions in both Add and edit forms to prevent ledger corruption
 - Goal Unlocked/Purchased Persistence Self-Healing: Dynamic restoration and self-healing of goal unlocked/purchased status on app load in `budgetStorage.js`
 - Goal Timeline Progress Preservation: Preserved `100%` progress bar and target amounts for completed goals instead of resetting them to `0%` after unlock/purchase
+- Production-Ready Theme System: Created `lightTheme` and `darkTheme` matching color tokens, `ThemeContext`/`ThemeProvider` and `useTheme()` hook with `@fintrack_theme_mode` AsyncStorage persistence & system preference listener (`useColorScheme`), built Appearance section in `SettingsScreen.js` with checkmark theme selector modal, and connected all screens & components dynamically.
 
 ## Next Goal
 Implement Phase 2 - Shopping List workflow.

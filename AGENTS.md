@@ -158,6 +158,7 @@ Features:
 - Remaining spendable amount
 - Summary cards and details modal
 - Switchable base currency preference (USD / INR) with optional manual exchange rate conversion
+- Production-Ready Theme System (Light, Dark, and System Default modes) with local AsyncStorage persistence and context-driven dynamic styling
 
 Phase 2 - Shopping List (Not Started)
 Features:

@@ -1,8 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 
 export default function Toast({ visible, message, onClose }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(20)).current;
   const onCloseRef = useRef(onClose);
@@ -13,7 +17,6 @@ export default function Toast({ visible, message, onClose }) {
 
   useEffect(() => {
     if (visible) {
-      // Reset values
       fadeAnim.setValue(0);
       slideAnim.setValue(20);
 
@@ -73,38 +76,41 @@ export default function Toast({ visible, message, onClose }) {
 
 const TOAST_BOTTOM = Platform.OS === 'android' ? 78 + 16 + 24 : 78 + 24;
 
-const styles = StyleSheet.create({
-  container: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: TOAST_BOTTOM,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 9999,
-  },
-  toast: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.navy,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    ...shadows.card,
-    shadowOpacity: 0.15,
-  },
-  successDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.primary,
-    marginRight: spacing.sm,
-  },
-  text: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-});
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
+    container: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: TOAST_BOTTOM,
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 9999,
+    },
+    toast: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: isDark ? colors.elevatedSurface : colors.navy,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.xl,
+      borderRadius: radii.lg,
+      borderWidth: 1,
+      borderColor: isDark ? colors.border : 'rgba(255, 255, 255, 0.1)',
+      ...shadows.card,
+      shadowOpacity: 0.15,
+    },
+    successDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: colors.primary,
+      marginRight: spacing.sm,
+    },
+    text: {
+      color: '#FFFFFF',
+      fontSize: 14,
+      fontWeight: '700',
+    },
+  });
+};

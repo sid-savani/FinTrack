@@ -5,7 +5,8 @@ import Svg, { Path } from 'react-native-svg';
 import AppHeader from '../components/AppHeader';
 import TransactionDetailsModal from '../components/TransactionDetailsModal';
 import TransactionItem from '../components/TransactionItem';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import { getLocalDateString, parseLocalDate } from '../data/dashboardData';
 
 const incomeCategoryOptions = [
@@ -28,6 +29,8 @@ const TransactionsScreen = forwardRef(function TransactionsScreen({
   onOpenProfile,
   onOpenSettings,
 }, ref) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const flatListRef = useRef(null);
 
   useImperativeHandle(ref, () => ({
@@ -909,7 +912,9 @@ const TransactionsScreen = forwardRef(function TransactionsScreen({
   );
 });
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   screen: {
     flex: 1,
   },
@@ -1362,5 +1367,6 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
 });
+};
 
 export default TransactionsScreen;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Dimensions,
@@ -9,7 +9,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -185,6 +186,8 @@ export default function CalculatorModal({
   initialValue = '',
   onUseResult,
 }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const [shouldRender, setShouldRender] = useState(visible);
   const anim = useRef(new Animated.Value(0)).current;
 
@@ -423,7 +426,9 @@ export default function CalculatorModal({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -593,3 +598,4 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
 });
+};

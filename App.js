@@ -35,7 +35,7 @@ import RecurringExpensesScreen from './src/screens/RecurringExpensesScreen';
 import PlaceholderScreen from './src/screens/PlaceholderScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
-import { colors } from './src/theme/theme';
+import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 
 const rebuildExpensesByCategory = (transactions) => {
   const totals = {};
@@ -399,7 +399,8 @@ const screens = {
 
 const bottomTabs = ['dashboard', 'budgets', 'recurringExpenses', 'transactions'];
 
-export default function App() {
+function AppContent() {
+  const { colors, isDark } = useTheme();
   const budgetCenterRef = useRef(null);
   const dashboardRef = useRef(null);
   const recurringExpensesRef = useRef(null);
@@ -1694,9 +1695,9 @@ export default function App() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" backgroundColor={colors.background} translucent={false} />
-      <View style={styles.appShell}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.background} translucent={false} />
+      <View style={[styles.appShell, { backgroundColor: colors.background }]}>
         {clockError && !budgetState.allowTimeTravel ? (
           <ClockBlockScreen
             errorType={clockError}
@@ -1793,6 +1794,7 @@ export default function App() {
                 title={screens[activeScreen].label}
                 categories={budgetState.categories}
                 accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
+                defaultAccount={budgetState.defaultAccount}
                 onSaveExpense={handleSaveTransaction}
                 onAddCategory={handleAddCategory}
                 onOpenProfile={() => setActiveScreen('profile')}
@@ -1853,7 +1855,7 @@ export default function App() {
                 onOpenSettings={() => setActiveScreen('settings')}
               />
             )}
-            <View style={styles.navigationSafeArea}>
+            <View style={[styles.navigationSafeArea, { backgroundColor: colors.surface }]}>
               <BottomNavigation
                 tabs={tabs}
                 activeTab={activeScreen}
@@ -1871,6 +1873,7 @@ export default function App() {
               expenseOnly={modalExpenseOnly}
               categories={budgetState.categories}
               accounts={dashboardData.budgetSummary.accounts || budgetState.accounts}
+              defaultAccount={budgetState.defaultAccount}
               onSaveExpense={handleSaveExpenseInModal}
               onAddCategory={handleAddCategory}
             />
@@ -1886,6 +1889,14 @@ export default function App() {
   );
 }
 
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+}
+
 const androidStatusBarHeight = Platform.OS === 'android' ? NativeStatusBar.currentHeight ?? 0 : 0;
 const androidNavigationInset = 0;
 
@@ -1893,14 +1904,11 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     paddingTop: androidStatusBarHeight,
-    backgroundColor: colors.background,
   },
   appShell: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   navigationSafeArea: {
     paddingBottom: androidNavigationInset,
-    backgroundColor: colors.surface,
   },
 });

@@ -1,20 +1,43 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useMemo } from 'react';
 
-import { colors, radii, spacing } from '../theme/theme';
+import { radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import { formatMoney, parseLocalDate } from '../data/dashboardData';
 
+const getSafeSpendTint = (discretionarySafeSpend, income, colors) => {
+  if (discretionarySafeSpend < 0) {
+    return {
+      bg: colors.redSoft,
+      border: colors.redBorder,
+    };
+  }
+  if (income > 0 && (discretionarySafeSpend / income) < 0.3) {
+    return {
+      bg: colors.amberSoft,
+      border: colors.amberBorder,
+    };
+  }
+  return {
+    bg: colors.surfaceMuted,
+    border: colors.mintBorder,
+  };
+};
+
 export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+
   const daysUntilNextIncome = summary.daysUntilNextIncome ?? 1;
 
   let thirdCardTitle = 'Safe Daily Spend';
   let thirdCardValue = `${formatMoney(0)}/day`;
-  let thirdCardColor = null; // null defaults to colors.navy style
+  let thirdCardColor = null;
   let thirdCardSubtext = '';
 
   const income = summary.income ?? 0;
   const discretionarySafeSpend = summary.discretionarySafeSpend ?? summary.remainingBalance ?? 0;
 
-  // Format the subtext for days count
   if (daysUntilNextIncome === 0) {
     thirdCardSubtext = 'Payday today!';
   } else if (daysUntilNextIncome === 1) {
@@ -23,7 +46,6 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
     thirdCardSubtext = `${daysUntilNextIncome} days until income`;
   }
 
-  // Divisor to prevent divide by zero
   const divisor = daysUntilNextIncome === 0 ? 1 : daysUntilNextIncome;
 
   if (discretionarySafeSpend < 0) {
@@ -53,9 +75,9 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
     }
   }
 
+  const safeSpendTint = getSafeSpendTint(discretionarySafeSpend, income, colors);
   const additionalIncome = summary.additionalIncome ?? 0;
 
-  // Find all active (incomplete) goals
   const activeGoals = (goals || []).filter((g) => !g.completed);
   const activeCount = activeGoals.length;
   const activeGoal = activeCount > 0 ? activeGoals[0] : null;
@@ -63,7 +85,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
   return (
     <View style={styles.row}>
       {/* Card 1: Income */}
-      <View style={styles.card}>
+      <View style={[styles.card, styles.incomeCard]}>
         <View style={styles.titleContainer}>
           <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
             Income This Month
@@ -87,7 +109,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
       <TouchableOpacity
         activeOpacity={0.7}
         onPress={() => onPressGoal(activeGoal)}
-        style={[styles.card, styles.interactiveCard]}
+        style={[styles.card, styles.goalCard]}
       >
         <View style={styles.titleContainer}>
           <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
@@ -168,7 +190,7 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
       </TouchableOpacity>
 
       {/* Card 3: Safe Daily Spend */}
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: safeSpendTint.bg, borderColor: safeSpendTint.border }]}>
         <View style={styles.titleContainer}>
           <Text numberOfLines={2} adjustsFontSizeToFit style={styles.label}>
             {thirdCardTitle}
@@ -193,60 +215,66 @@ export default function BudgetSummary({ summary, goals = [], onPressGoal }) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  card: {
-    flex: 1,
-    height: 104,
-    padding: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    justifyContent: 'space-between',
-  },
-  interactiveCard: {
-    borderColor: colors.border,
-  },
-  titleContainer: {
-    height: 36,
-    justifyContent: 'flex-start',
-  },
-  label: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 16,
-  },
-  valueSection: {
-    height: 38,
-    justifyContent: 'center',
-    gap: 2,
-  },
-  value: {
-    color: colors.navy,
-    fontSize: 14,
-    fontWeight: '900',
-    lineHeight: 18,
-  },
-  goalName: {
-    color: colors.primaryDark,
-    fontSize: 10,
-    fontWeight: '800',
-    lineHeight: 12,
-  },
-  noGoalValue: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  subtext: {
-    color: colors.textMuted,
-    fontSize: 10,
-    fontWeight: '700',
-    lineHeight: 14,
-  },
-});
+const getStyles = (colors, isDark) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+    },
+    card: {
+      flex: 1,
+      height: 104,
+      padding: spacing.md,
+      borderRadius: radii.md,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: 'space-between',
+    },
+    incomeCard: {
+      backgroundColor: colors.surfaceMuted,
+      borderColor: colors.mintBorder,
+    },
+    goalCard: {
+      backgroundColor: colors.blueSoft,
+      borderColor: colors.blueBorder,
+    },
+    titleContainer: {
+      height: 36,
+      justifyContent: 'flex-start',
+    },
+    label: {
+      color: colors.textMuted,
+      fontSize: 12,
+      fontWeight: '700',
+      lineHeight: 16,
+    },
+    valueSection: {
+      height: 38,
+      justifyContent: 'center',
+      gap: 2,
+    },
+    value: {
+      color: colors.navy,
+      fontSize: 14,
+      fontWeight: '900',
+      lineHeight: 18,
+    },
+    goalName: {
+      color: colors.primaryDark,
+      fontSize: 10,
+      fontWeight: '800',
+      lineHeight: 12,
+    },
+    noGoalValue: {
+      color: colors.textMuted,
+      fontSize: 12,
+      fontWeight: '800',
+    },
+    subtext: {
+      color: colors.textMuted,
+      fontSize: 10,
+      fontWeight: '700',
+      lineHeight: 14,
+    },
+  });

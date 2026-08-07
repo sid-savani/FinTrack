@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Dimensions,
@@ -12,7 +12,8 @@ import {
   View,
 } from 'react-native';
 
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import { getScoreDetails } from '../data/finScoreService';
 import { formatMoney } from '../data/dashboardData';
 
@@ -27,6 +28,8 @@ export default function FinScoreDetailsModal({
   onNavigateToTab,
   onPressQuickSave,
 }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const { score, isEmpty, status, breakdown = [] } = finScoreData || {};
 
   const [shouldRender, setShouldRender] = useState(visible);
@@ -265,7 +268,9 @@ export default function FinScoreDetailsModal({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -516,3 +521,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
 });
+};

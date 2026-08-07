@@ -1,19 +1,25 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo } from 'react';
 
 import AppHeader from '../components/AppHeader';
 import AddExpenseForm from '../components/AddExpenseForm';
-import { colors, spacing } from '../theme/theme';
+import { spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 
 export default function AddExpenseScreen({
   title,
   categories = [],
   accounts = [],
+  defaultAccount,
   onSaveExpense,
   onAddCategory,
   onOpenProfile,
   onOpenSettings,
   prefilledTx = null,
 }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => getStyles(colors), [colors]);
+
   return (
     <View style={styles.screen}>
       <AppHeader
@@ -30,6 +36,7 @@ export default function AddExpenseScreen({
         <AddExpenseForm
           categories={categories}
           accounts={accounts}
+          defaultAccount={defaultAccount}
           onSaveExpense={onSaveExpense}
           onAddCategory={onAddCategory}
           autoFocus={false}
@@ -40,12 +47,13 @@ export default function AddExpenseScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    padding: spacing.xl,
-  },
-});
+const getStyles = (colors) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    content: {
+      padding: spacing.xl,
+    },
+  });

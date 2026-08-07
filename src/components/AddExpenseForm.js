@@ -6,7 +6,8 @@ import CameraModal from './CameraModal';
 import ImageViewerModal from './ImageViewerModal';
 import CalculatorModal from './CalculatorModal';
 import { savePhotoPermanently } from '../data/photoStorage';
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import { getCurrentDateLabel, formatMoney } from '../data/dashboardData';
 
 const incomeCategories = [
@@ -53,6 +54,7 @@ const extendedColorPalette = [
 const AddExpenseForm = forwardRef(function AddExpenseForm({
   categories = [],
   accounts = [],
+  defaultAccount,
   onSaveExpense,
   autoFocus = false,
   onAddCategory,
@@ -61,18 +63,28 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
   prefilledTx = null,
   expenseOnly = false,
 }, ref) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const activeAccounts = accounts.length > 0 ? accounts : [
     { id: 'bank', title: 'Bank', color: '#3B82F6', icon: 'bank' },
     { id: 'cash', title: 'Cash', color: '#10B981', icon: 'cash' },
     { id: 'ewallet', title: 'E-Wallet', color: '#8B5CF6', icon: 'wallet' },
   ];
 
+  const getInitialAccountId = () => {
+    if (prefilledTx?.accountId) return prefilledTx.accountId;
+    if (defaultAccount && activeAccounts.some((a) => a.id === defaultAccount)) {
+      return defaultAccount;
+    }
+    return activeAccounts[0]?.id || 'bank';
+  };
+
   const [transactionType, setTransactionType] = useState(() => prefilledTx?.type || 'expense');
   const [form, setForm] = useState(() => ({
     title: prefilledTx?.title || '',
     amount: prefilledTx?.amount || '',
     category: prefilledTx?.category || (categories.length > 0 ? categories[0].id : ''),
-    accountId: prefilledTx?.accountId || activeAccounts[0].id,
+    accountId: getInitialAccountId(),
     type: prefilledTx?.type || 'expense',
     date: prefilledTx?.date || getCurrentDateLabel(),
     goalId: prefilledTx?.goalId || null,
@@ -90,16 +102,19 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
     }
   }, [activeAccounts, transactionType, form.goalId, form.accountId]);
 
-  // If the currently selected account ID is not in the filtered accounts list, reset it to the first available one
+  // If the currently selected account ID is not in the filtered accounts list, reset it
   useEffect(() => {
     const isAvailable = filteredAccounts.some(acc => acc.id === form.accountId);
     if (!isAvailable && filteredAccounts.length > 0) {
+      const fallbackAccount = defaultAccount && filteredAccounts.some(a => a.id === defaultAccount)
+        ? defaultAccount
+        : filteredAccounts[0].id;
       setForm(current => ({
         ...current,
-        accountId: filteredAccounts[0].id
+        accountId: fallbackAccount
       }));
     }
-  }, [filteredAccounts, form.accountId]);
+  }, [filteredAccounts, form.accountId, defaultAccount]);
 
   useEffect(() => {
     if (prefilledTx) {
@@ -108,14 +123,24 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
         title: prefilledTx.title || '',
         amount: prefilledTx.amount || '',
         category: prefilledTx.category || (categories.length > 0 ? categories[0].id : ''),
-        accountId: prefilledTx.accountId || (activeAccounts.find(a => a.id === prefilledTx.accountId)?.id || activeAccounts[0].id),
+        accountId: prefilledTx.accountId || (activeAccounts.find(a => a.id === prefilledTx.accountId)?.id || getInitialAccountId()),
         type: prefilledTx.type || 'expense',
         date: prefilledTx.date || getCurrentDateLabel(),
         goalId: prefilledTx.goalId || null,
         photoUri: prefilledTx.photoUri || null,
       });
+    } else {
+      // Sync default account when defaultAccount prop changes and form is not prefilled
+      setForm(current => {
+        const targetAcc = getInitialAccountId();
+        if (current.accountId === targetAcc) return current;
+        return {
+          ...current,
+          accountId: targetAcc,
+        };
+      });
     }
-  }, [prefilledTx]);
+  }, [prefilledTx, defaultAccount, accounts]);
 
   // Photo & Camera State
   const [isPhotoOptionsVisible, setIsPhotoOptionsVisible] = useState(false);
@@ -472,7 +497,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
         title: '',
         amount: '',
         category: transactionType === 'expense' && categories.length > 0 ? categories[0].id : 'income',
-        accountId: form.accountId || activeAccounts[0].id,
+        accountId: getInitialAccountId(),
         type: transactionType,
         date: getCurrentDateLabel(),
         photoUri: null,
@@ -1260,7 +1285,9 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
   );
 });
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   card: {
     gap: spacing.sm,
     padding: spacing.xl,
@@ -1974,5 +2001,6 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
 });
+};
 
 export default AddExpenseForm;

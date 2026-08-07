@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Dimensions,
@@ -14,7 +14,8 @@ import {
   View,
 } from 'react-native';
 
-import { colors, radii, shadows, spacing } from '../theme/theme';
+import { getShadows, radii, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
 import { getCurrencySymbol } from '../data/dashboardData';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
@@ -28,6 +29,9 @@ export default function RecurringExpenseModal({
   onSaveExpense,
   onUpdateExpense,
 }) {
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+  const isEditing = Boolean(expense);
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [frequency, setFrequency] = useState('Monthly');
@@ -401,7 +405,9 @@ export default function RecurringExpenseModal({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (colors, isDark) => {
+  const shadows = getShadows(colors);
+  return StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -635,3 +641,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+};
