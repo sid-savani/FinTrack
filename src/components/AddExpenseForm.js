@@ -628,6 +628,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
       <View style={styles.categories}>
         {filteredAccounts.map((account) => {
           const isSelected = form.accountId === account.id;
+          const accColor = account.color || colors.primary;
 
           return (
             <Pressable
@@ -635,11 +636,23 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
               onPress={() => setForm((current) => ({ ...current, accountId: account.id }))}
               style={({ pressed }) => [
                 styles.categoryChip,
-                isSelected && styles.categoryChipSelected,
+                { borderColor: accColor },
+                isSelected && { backgroundColor: accColor },
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
+              <View
+                style={[
+                  styles.categoryDot,
+                  { backgroundColor: isSelected ? '#FFFFFF' : accColor },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.categoryChipText,
+                  isSelected ? { color: '#FFFFFF', fontWeight: '800' } : { color: colors.navy },
+                ]}
+              >
                 {account.title}{account.id === 'goal_vault' ? ' 🔒' : ''}
               </Text>
             </Pressable>
@@ -675,6 +688,7 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
           <View style={styles.categories}>
             {categories.slice(0, 5).map((category) => {
               const isSelected = form.category === category.id;
+              const catColor = category.color || colors.primary;
 
               return (
                 <Pressable
@@ -682,11 +696,23 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
                   onPress={() => setForm((current) => ({ ...current, category: category.id }))}
                   style={({ pressed }) => [
                     styles.categoryChip,
-                    isSelected && styles.categoryChipSelected,
+                    { borderColor: catColor },
+                    isSelected && { backgroundColor: catColor },
                     pressed && styles.pressed,
                   ]}
                 >
-                  <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
+                  <View
+                    style={[
+                      styles.categoryDot,
+                      { backgroundColor: isSelected ? '#FFFFFF' : catColor },
+                    ]}
+                  />
+                  <Text
+                    style={[
+                      styles.categoryChipText,
+                      isSelected ? { color: '#FFFFFF', fontWeight: '800' } : { color: colors.navy },
+                    ]}
+                  >
                     {category.title}
                   </Text>
                 </Pressable>
@@ -700,17 +726,19 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
               const selectedCategoryObj = categories.find((cat) => cat.id === form.category);
 
               if (form.category && !isSelectedInFirstFive && selectedCategoryObj) {
+                const catColor = selectedCategoryObj.color || colors.primary;
                 return (
                   <Pressable
                     key={selectedCategoryObj.id}
                     onPress={() => setForm((current) => ({ ...current, category: selectedCategoryObj.id }))}
                     style={({ pressed }) => [
                       styles.categoryChip,
-                      styles.categoryChipSelected,
+                      { borderColor: catColor, backgroundColor: catColor },
                       pressed && styles.pressed,
                     ]}
                   >
-                    <Text style={[styles.categoryChipText, styles.categoryChipTextSelected]}>
+                    <View style={[styles.categoryDot, { backgroundColor: '#FFFFFF' }]} />
+                    <Text style={[styles.categoryChipText, { color: '#FFFFFF', fontWeight: '800' }]}>
                       {selectedCategoryObj.title}
                     </Text>
                   </Pressable>
@@ -756,6 +784,15 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
         <View style={styles.categories}>
           {incomeCategories.map((category) => {
             const isSelected = form.category === category.id;
+            const incomeColors = {
+              income: '#10B981',
+              salary: '#3B82F6',
+              bonus: '#F59E0B',
+              freelance: '#8B5CF6',
+              gift: '#EC4899',
+              other: '#64748B',
+            };
+            const catColor = incomeColors[category.id] || colors.primary;
 
             return (
               <Pressable
@@ -763,11 +800,23 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
                 onPress={() => setForm((current) => ({ ...current, category: category.id }))}
                 style={({ pressed }) => [
                   styles.categoryChip,
-                  isSelected && styles.categoryChipSelected,
+                  { borderColor: catColor },
+                  isSelected && { backgroundColor: catColor },
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={[styles.categoryChipText, isSelected && styles.categoryChipTextSelected]}>
+                <View
+                  style={[
+                    styles.categoryDot,
+                    { backgroundColor: isSelected ? '#FFFFFF' : catColor },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.categoryChipText,
+                    isSelected ? { color: '#FFFFFF', fontWeight: '800' } : { color: colors.navy },
+                  ]}
+                >
                   {category.title}
                 </Text>
               </Pressable>
@@ -1296,12 +1345,20 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   categoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: spacing.md,
-    paddingVertical: 10,
-    borderRadius: 999,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.md,
     backgroundColor: colors.background,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
+    gap: 6,
+  },
+  categoryDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   categoryChipSelected: {
     backgroundColor: colors.successSoft,
