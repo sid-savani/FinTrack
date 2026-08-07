@@ -153,6 +153,9 @@ const normalizeBudgetState = (storedState) => {
     goals: normalizedGoals,
     recurringExpenses: normalizedRecurringExpenses,
     currency,
+    weekStartDay: storedState?.weekStartDay ?? initialBudgetState.weekStartDay,
+    notificationsEnabled: storedState?.notificationsEnabled !== undefined ? Boolean(storedState.notificationsEnabled) : initialBudgetState.notificationsEnabled,
+    defaultAccount: storedState?.defaultAccount ?? initialBudgetState.defaultAccount,
   };
 };
 
