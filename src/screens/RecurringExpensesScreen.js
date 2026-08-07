@@ -179,34 +179,43 @@ const RecurringExpensesScreen = forwardRef(function RecurringExpensesScreen({
           )}
 
           <View style={styles.infoSection}>
-            <View style={styles.titleRow}>
-              <Text numberOfLines={1} style={styles.itemName}>
-                {item.name}
-              </Text>
-              
-              {/* Due Date Status Badge */}
-              <View style={[styles.statusBadge, { backgroundColor: badgeBg }]}>
-                <Text style={[styles.statusBadgeText, { color: badgeTextColor }]}>
-                  {dueStatus.label}
+            {/* Top Row: Expense Name & Amount */}
+            <View style={styles.topRow}>
+              <View style={styles.nameBadgeContainer}>
+                <Text numberOfLines={1} style={styles.itemName}>
+                  {item.name}
                 </Text>
+                
+                {/* Due Date Status Badge */}
+                <View style={[styles.statusBadge, { backgroundColor: badgeBg }]}>
+                  <Text style={[styles.statusBadgeText, { color: badgeTextColor }]}>
+                    {dueStatus.label}
+                  </Text>
+                </View>
               </View>
+
+              <Text style={styles.itemAmount}>{formatMoney(item.amountValue)}</Text>
             </View>
 
+            {/* Second Row: Category • Account */}
             <View style={styles.metaRow}>
               <View style={[styles.categoryDot, { backgroundColor: catInfo.color }]} />
               <Text style={styles.categoryName}>{catInfo.title}</Text>
               {accountInfo && (
                 <>
                   <Text style={styles.bullet}>•</Text>
-                  <View style={[styles.accountBadge, { backgroundColor: `${accountInfo.color}22` }]}>
+                  <View style={[styles.accountBadge, { backgroundColor: `${accountInfo.color}18` }]}>
                     <Text style={[styles.accountBadgeText, { color: accountInfo.color }]}>
                       {accountInfo.title}
                     </Text>
                   </View>
                 </>
               )}
-              <Text style={styles.bullet}>•</Text>
-              <Text style={styles.metaText}>{dueStatus.subLabel}</Text>
+            </View>
+
+            {/* Third Row: Due information */}
+            <View style={styles.dueRow}>
+              <Text style={styles.dueText}>{dueStatus.subLabel}</Text>
             </View>
 
             {/* Warnings Area */}
@@ -222,10 +231,6 @@ const RecurringExpensesScreen = forwardRef(function RecurringExpensesScreen({
             )}
           </View>
 
-          <View style={styles.actionSection}>
-            <Text style={styles.itemAmount}>{formatMoney(item.amountValue)}</Text>
-          </View>
-
           {/* Manual Payment Trigger Switch */}
           <TouchableOpacity
             onPress={() => {
@@ -236,13 +241,15 @@ const RecurringExpensesScreen = forwardRef(function RecurringExpensesScreen({
               }
             }}
             style={[
-              styles.checkbox,
-              isPaid ? styles.checkboxPaid : styles.checkboxUnpaid,
+              styles.paymentToggleBtn,
+              isPaid ? styles.paymentTogglePaid : styles.paymentToggleUnpaid,
             ]}
             accessibilityRole="checkbox"
             accessibilityLabel={`Mark ${item.name} as ${isPaid ? 'unpaid' : 'paid'}`}
           >
-            {isPaid ? <Text style={styles.checkboxCheck}>✓</Text> : null}
+            <Text style={[styles.paymentToggleCheck, isPaid && styles.paymentToggleCheckPaid]}>
+              {isPaid ? '✓' : ''}
+            </Text>
           </TouchableOpacity>
         </View>
       </TouchableOpacity>
@@ -294,11 +301,11 @@ const RecurringExpensesScreen = forwardRef(function RecurringExpensesScreen({
 
         {/* Cycle Summary Header Card */}
         <View style={styles.summaryCard}>
-          <View style={styles.summaryTitleContainer}>
+          <View style={styles.summaryHeaderRow}>
             <Text style={styles.summaryLabel}>Total Recurring Bills</Text>
             <Text style={styles.summaryTotalValue}>{formatMoney(totalAmount)}</Text>
           </View>
-          <View style={styles.divider} />
+          <View style={styles.summaryDivider} />
           <View style={styles.summaryRow}>
             <View style={styles.summaryCol}>
               <Text style={styles.summarySubLabel}>Paid This Cycle</Text>
@@ -306,9 +313,9 @@ const RecurringExpensesScreen = forwardRef(function RecurringExpensesScreen({
                 {formatMoney(paidAmount)}
               </Text>
             </View>
-            <View style={styles.summaryCol}>
+            <View style={styles.summaryColRight}>
               <Text style={styles.summarySubLabel}>Remaining Due</Text>
-              <Text style={[styles.summarySubValue, { color: remainingAmount > 0 ? colors.amber : colors.textMuted }]}>
+              <Text style={[styles.summarySubValue, { color: remainingAmount > 0 ? '#D97706' : colors.textMuted }]}>
                 {formatMoney(remainingAmount)}
               </Text>
             </View>
@@ -320,15 +327,22 @@ const RecurringExpensesScreen = forwardRef(function RecurringExpensesScreen({
           title="Recurring Expenses List"
           actionLabel="+ Add Recurring"
           onActionPress={handleAddPress}
+          actionStyle={styles.headerAddBtn}
+          actionTextStyle={styles.headerAddBtnText}
+          titleStyle={styles.headerTitleText}
         />
 
         {/* List of Recurring Expenses */}
         {recurringExpenses.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyTitle}>No recurring expenses</Text>
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyEmoji}>🔁</Text>
+            <Text style={styles.emptyTitle}>No recurring expenses yet</Text>
             <Text style={styles.emptySubtitle}>
-              Tap "+ Add Recurring" above to add Netflix, Rent, Wifi, or other subscriptions.
+              Track subscriptions, bills, rent, and regular payments in one place to avoid missed due dates.
             </Text>
+            <TouchableOpacity onPress={handleAddPress} style={styles.emptyCtaBtn} activeOpacity={0.8}>
+              <Text style={styles.emptyCtaText}>+ Add First Recurring Expense</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <FlatList
@@ -383,32 +397,35 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   summaryCard: {
-    padding: spacing.xl,
+    padding: spacing.lg,
     borderRadius: radii.lg,
     backgroundColor: colors.surfaceMuted,
     borderWidth: 1,
     borderColor: '#CBEADF',
     ...shadows.card,
-    gap: spacing.md,
   },
-  summaryTitleContainer: {
+  summaryHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'baseline',
+    marginBottom: spacing.xs,
   },
   summaryLabel: {
     color: colors.textMuted,
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   summaryTotalValue: {
     color: colors.primaryDark,
     fontSize: 24,
     fontWeight: '900',
   },
-  divider: {
+  summaryDivider: {
     height: 1,
     backgroundColor: '#CBEADF',
+    marginBottom: spacing.sm,
   },
   summaryRow: {
     flexDirection: 'row',
@@ -416,16 +433,35 @@ const styles = StyleSheet.create({
   },
   summaryCol: {
     flex: 1,
-    gap: 4,
+  },
+  summaryColRight: {
+    flex: 1,
+    alignItems: 'flex-end',
   },
   summarySubLabel: {
     color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
+    marginBottom: 2,
   },
   summarySubValue: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '800',
+  },
+  headerTitleText: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  headerAddBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radii.sm,
+  },
+  headerAddBtnText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '900',
   },
   listContent: {
     paddingBottom: spacing.xxl,
@@ -446,36 +482,43 @@ const styles = StyleSheet.create({
     backgroundColor: '#FAFDFB',
   },
   categoryIndicator: {
-    width: 6,
+    width: 5,
     height: '100%',
   },
   cardContent: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: spacing.md,
-    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md - 2,
+    gap: spacing.sm,
   },
   infoSection: {
     flex: 1,
-    gap: 6,
+    gap: 4,
   },
-  titleRow: {
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  nameBadgeContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginRight: spacing.sm,
   },
   itemName: {
     color: colors.navy,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
     flexShrink: 1,
   },
   statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -483,26 +526,46 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
   },
+  itemAmount: {
+    color: colors.navy,
+    fontSize: 16,
+    fontWeight: '900',
+  },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
   categoryDot: {
-    width: 8,
-    height: 8,
+    width: 7,
+    height: 7,
     borderRadius: 4,
   },
   categoryName: {
     color: colors.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   bullet: {
     color: colors.textMuted,
     fontSize: 11,
   },
-  metaText: {
+  accountBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountBadgeText: {
+    fontSize: 9,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+  },
+  dueRow: {
+    marginTop: 1,
+  },
+  dueText: {
     color: colors.textMuted,
     fontSize: 11,
     fontWeight: '600',
@@ -510,7 +573,7 @@ const styles = StyleSheet.create({
   warningBadge: {
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: 6,
     marginTop: 2,
   },
@@ -529,76 +592,77 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '800',
   },
-  actionSection: {
-    alignItems: 'flex-end',
-    alignSelf: 'flex-start',
-    paddingTop: 2,
-  },
-  itemAmount: {
-    color: colors.navy,
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  checkbox: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  paymentToggleBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
+    marginLeft: 2,
   },
-  checkboxUnpaid: {
+  paymentToggleUnpaid: {
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  checkboxPaid: {
+  paymentTogglePaid: {
     borderColor: colors.primary,
     backgroundColor: colors.primary,
   },
-  checkboxCheck: {
-    color: '#FFFFFF',
-    fontSize: 15,
+  paymentToggleCheck: {
+    color: 'transparent',
+    fontSize: 14,
     fontWeight: '900',
-    marginTop: -2,
   },
-  emptyState: {
+  paymentToggleCheckPaid: {
+    color: '#FFFFFF',
+  },
+  emptyCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1.5,
+    borderColor: '#CBEADF',
     padding: spacing.xl,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
     marginTop: spacing.sm,
+    ...shadows.card,
+  },
+  emptyEmoji: {
+    fontSize: 42,
+    marginBottom: spacing.xs,
   },
   emptyTitle: {
     color: colors.navy,
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '900',
+    marginBottom: spacing.xs,
+    textAlign: 'center',
   },
   emptySubtitle: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 16,
+    lineHeight: 18,
+    marginBottom: spacing.lg,
   },
-  accountBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 4,
+  emptyCtaBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: 12,
+    borderRadius: radii.md,
     alignItems: 'center',
-    justifyContent: 'center',
-    maxWidth: 90,
+    width: '100%',
   },
-  accountBadgeText: {
-    fontSize: 9,
-    fontWeight: '800',
-    textTransform: 'uppercase',
+  emptyCtaText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '900',
   },
   cardSelected: {
     borderColor: colors.primary,
+    borderWidth: 2,
     backgroundColor: '#FAFDFB',
   },
   checkboxContainer: {

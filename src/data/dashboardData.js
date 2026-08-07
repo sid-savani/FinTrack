@@ -217,6 +217,47 @@ export const getCategoryPeriodStart = (frequency) => {
   return new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
 };
 
+/**
+ * Calculates remaining days until reset and returns formatted text.
+ * E.g., "Resets in 8 days", "Resets in 1 day", "Resets today"
+ */
+export const getCategoryResetText = (frequency, fromDate = new Date()) => {
+  const today = new Date(fromDate);
+  today.setHours(0, 0, 0, 0);
+
+  const freq = frequency || 'Monthly';
+  let daysRemaining = 0;
+
+  if (freq === 'Weekly') {
+    const dayOfWeek = today.getDay(); // 0 = Sun, 1 = Mon ...
+    const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    daysRemaining = 7 - daysSinceMonday;
+  } else if (freq === 'Bi-Weekly') {
+    const periodStart = getCategoryPeriodStart('Bi-Weekly');
+    const msInDay = 24 * 60 * 60 * 1000;
+    const daysElapsed = Math.max(0, Math.floor((today.getTime() - periodStart.getTime()) / msInDay));
+    const cycleDays = 14;
+    daysRemaining = Math.max(0, cycleDays - (daysElapsed % cycleDays));
+  } else if (freq === 'Yearly') {
+    const nextYear = new Date(today.getFullYear() + 1, 0, 1, 0, 0, 0, 0);
+    const msInDay = 24 * 60 * 60 * 1000;
+    daysRemaining = Math.max(0, Math.ceil((nextYear.getTime() - today.getTime()) / msInDay));
+  } else {
+    // Default: 'Monthly'
+    const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1, 0, 0, 0, 0);
+    const msInDay = 24 * 60 * 60 * 1000;
+    daysRemaining = Math.max(0, Math.ceil((nextMonth.getTime() - today.getTime()) / msInDay));
+  }
+
+  if (daysRemaining === 0) {
+    return 'Resets today';
+  }
+  if (daysRemaining === 1) {
+    return 'Resets in 1 day';
+  }
+  return `Resets in ${daysRemaining} days`;
+};
+
 export const getNextPaydayDate = (schedule, fromDate) => {
   const { frequency = 'Monthly', incomeDay = 1, dayOfWeek = 'Monday', nextPayday = '' } = schedule || {};
   
