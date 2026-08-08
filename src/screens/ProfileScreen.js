@@ -454,7 +454,7 @@ const getStyles = (colors, isDark) => {
   },
   actionCardDisabled: {
     opacity: 0.75,
-    backgroundColor: '#F8FAF9',
+    backgroundColor: isDark ? colors.surfaceMuted : '#F8FAF9',
   },
   actionIconContainer: {
     width: 42,
@@ -468,7 +468,7 @@ const getStyles = (colors, isDark) => {
     width: 42,
     height: 42,
     borderRadius: radii.sm,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: isDark ? colors.border : '#E2E8F0',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -508,12 +508,12 @@ const getStyles = (colors, isDark) => {
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
     borderRadius: radii.sm,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: isDark ? colors.amberSoft : '#FEF3C7',
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: isDark ? colors.amberBorder : '#F59E0B',
   },
   comingSoonBadgeText: {
-    color: '#92400E',
+    color: isDark ? colors.amber : '#92400E',
     fontSize: 10,
     fontWeight: '800',
   },

@@ -975,9 +975,9 @@ const getStyles = (colors, isDark) => {
   },
   deleteBtn: {
     flex: 1,
-    backgroundColor: '#FEF2F2',
+    backgroundColor: isDark ? colors.redSoft : '#FEF2F2',
     borderWidth: 1,
-    borderColor: colors.red,
+    borderColor: isDark ? colors.redBorder : colors.red,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 52,
@@ -989,15 +989,15 @@ const getStyles = (colors, isDark) => {
     fontWeight: '800',
   },
   errorBanner: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: isDark ? colors.redSoft : '#FEF2F2',
     borderWidth: 1,
-    borderColor: colors.red,
+    borderColor: isDark ? colors.redBorder : colors.red,
     borderRadius: radii.sm,
     padding: spacing.md,
     marginBottom: spacing.xs,
   },
   errorBannerText: {
-    color: '#B91C1C',
+    color: isDark ? colors.red : '#B91C1C',
     fontSize: 13,
     fontWeight: '700',
     textAlign: 'center',
@@ -1213,10 +1213,10 @@ const getStyles = (colors, isDark) => {
     justifyContent: 'center',
   },
   savingsIconBg: {
-    backgroundColor: '#DDF7EA',
+    backgroundColor: isDark ? colors.mintBorder : '#DDF7EA',
   },
   spendIconBg: {
-    backgroundColor: '#DBEAFE',
+    backgroundColor: isDark ? colors.blueBorder : '#DBEAFE',
   },
   selectionIcon: {
     fontSize: 26,

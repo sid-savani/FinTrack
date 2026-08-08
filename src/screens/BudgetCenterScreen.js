@@ -44,6 +44,7 @@ const extendedColorPalette = [
 
 // Animated Progress Bar Component
 const BudgetProgressBar = ({ percentVal, color }) => {
+  const { colors, isDark } = useTheme();
   const animatedWidth = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -60,7 +61,7 @@ const BudgetProgressBar = ({ percentVal, color }) => {
   });
 
   return (
-    <View style={progressBarStyles.container}>
+    <View style={[progressBarStyles.container, { backgroundColor: isDark ? colors.border : '#E2E8F0' }]}>
       <Animated.View style={[progressBarStyles.bar, { width: widthInterpolation, backgroundColor: color }]} />
     </View>
   );
@@ -391,47 +392,47 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
       return {
         label: 'Unused',
         color: colors.textMuted,
-        bg: '#F1F5F9',
-        textCol: '#475569',
+        bg: isDark ? colors.surfaceMuted : '#F1F5F9',
+        textCol: isDark ? colors.textMuted : '#475569',
       };
     }
     if (spent === 0) {
       return {
         label: 'Unused',
         color: colors.textMuted,
-        bg: '#F1F5F9',
-        textCol: '#475569',
+        bg: isDark ? colors.surfaceMuted : '#F1F5F9',
+        textCol: isDark ? colors.textMuted : '#475569',
       };
     }
     if (spent > limit) {
       return {
         label: 'Overspent',
         color: colors.red,
-        bg: '#FFE7EB',
-        textCol: '#D62F4C',
+        bg: isDark ? colors.redSoft : '#FFE7EB',
+        textCol: isDark ? colors.red : '#D62F4C',
       };
     }
     if (spent >= limit * 0.9) {
       return {
         label: 'Warning',
-        color: '#F97316', // Orange
-        bg: '#FFEDD5',
-        textCol: '#C2410C',
+        color: colors.amber,
+        bg: isDark ? colors.amberSoft : '#FFEDD5',
+        textCol: isDark ? colors.amber : '#C2410C',
       };
     }
     if (spent >= limit * 0.8) {
       return {
         label: 'Near Limit',
-        color: colors.amber, // Yellow
-        bg: '#FEF3C7',
-        textCol: '#B45309',
+        color: colors.amber,
+        bg: isDark ? colors.amberSoft : '#FEF3C7',
+        textCol: isDark ? colors.amber : '#B45309',
       };
     }
     return {
       label: 'Healthy',
-      color: colors.primary, // Green
-      bg: '#DDF7EA',
-      textCol: '#0F766E',
+      color: colors.primary,
+      bg: isDark ? colors.successSoft : '#DDF7EA',
+      textCol: isDark ? colors.primaryDark : '#0F766E',
     };
   };
 
@@ -1116,7 +1117,7 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
                   style={({ pressed }) => [styles.actionButton, styles.deleteActionButton, pressed && styles.pressed]}
                 >
                   <Text style={styles.actionBtnIcon}>🗑️</Text>
-                  <Text style={[styles.actionBtnLabel, { color: '#D62F4C' }]}>Delete Category</Text>
+                  <Text style={[styles.actionBtnLabel, { color: isDark ? '#FFFFFF' : '#D62F4C' }]}>Delete Category</Text>
                 </Pressable>
               </View>
             </View>
@@ -1689,6 +1690,22 @@ const BudgetCenterScreen = forwardRef(function BudgetCenterScreen({
                           <View style={styles.cardActionRow}>
                             <Pressable 
                               onPress={() => {
+                                const targetCategory = categories.find(cat => cat.id === summary.id) || { 
+                                  id: summary.id, 
+                                  title: summary.title, 
+                                  budget: summary.limit, 
+                                  color: summary.color,
+                                  frequency: summary.frequency || 'Monthly',
+                                };
+                                openEditCategory(targetCategory);
+                              }} 
+                              style={({ pressed }) => [styles.cardActionBtn, pressed && styles.pressed]}
+                            >
+                              <Text style={styles.cardActionText}>✏️ Edit</Text>
+                            </Pressable>
+
+                            <Pressable 
+                              onPress={() => {
                                 setExpandedCategoryId(null);
                                 setSelectedDetailsCategoryId(summary.id);
                                 setShowAllTransactions(false);
@@ -2053,7 +2070,7 @@ const getStyles = (colors, isDark) => {
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: 'rgba(255,255,255,0.6)',
+    backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.6)',
     padding: spacing.sm,
     borderRadius: radii.sm,
     borderWidth: 1,
@@ -2368,7 +2385,8 @@ const getStyles = (colors, isDark) => {
   },
   cardActionRow: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginTop: spacing.sm,
   },
   cardActionBtn: {
@@ -2377,7 +2395,7 @@ const getStyles = (colors, isDark) => {
     paddingVertical: 6,
     borderRadius: radii.sm,
     borderWidth: 1,
-    borderColor: '#CBEADF',
+    borderColor: isDark ? colors.mintBorder : '#CBEADF',
   },
   cardActionText: {
     color: colors.primaryDark,
@@ -2496,12 +2514,12 @@ const getStyles = (colors, isDark) => {
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
     borderRadius: radii.sm,
-    backgroundColor: '#FFE7EB',
+    backgroundColor: isDark ? colors.redSoft : '#FFE7EB',
     borderWidth: 1,
-    borderColor: '#FDBCC5',
+    borderColor: isDark ? colors.redBorder : '#FDBCC5',
   },
   selectionDeleteText: {
-    color: '#D62F4C',
+    color: isDark ? colors.red : '#D62F4C',
     fontSize: 13,
     fontWeight: '800',
   },
@@ -2724,12 +2742,12 @@ const getStyles = (colors, isDark) => {
     justifyContent: 'center',
     minHeight: 52,
     borderRadius: radii.md,
-    backgroundColor: '#FFE7EB',
+    backgroundColor: isDark ? colors.red : '#FFE7EB',
     borderWidth: 1,
-    borderColor: '#FDBCC5',
+    borderColor: isDark ? colors.red : '#FDBCC5',
   },
   deleteButtonText: {
-    color: '#D62F4C',
+    color: isDark ? '#FFFFFF' : '#D62F4C',
     fontSize: 15,
     fontWeight: '800',
   },
@@ -2790,12 +2808,12 @@ const getStyles = (colors, isDark) => {
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
     borderRadius: radii.sm,
-    backgroundColor: '#FFE7EB',
+    backgroundColor: isDark ? colors.redSoft : '#FFE7EB',
     borderWidth: 1,
-    borderColor: '#FDBCC5',
+    borderColor: isDark ? colors.redBorder : '#FDBCC5',
   },
   selectionDeleteText: {
-    color: '#D62F4C',
+    color: isDark ? colors.red : '#D62F4C',
     fontSize: 13,
     fontWeight: '800',
   },
@@ -3066,11 +3084,11 @@ const getStyles = (colors, isDark) => {
     borderRadius: radii.md,
     backgroundColor: colors.surfaceMuted,
     borderWidth: 1,
-    borderColor: '#CBEADF',
+    borderColor: isDark ? colors.mintBorder : '#CBEADF',
   },
   deleteActionButton: {
-    backgroundColor: '#FFE7EB',
-    borderColor: '#FDBCC5',
+    backgroundColor: isDark ? colors.red : '#FFE7EB',
+    borderColor: isDark ? colors.red : '#FDBCC5',
   },
   actionBtnIcon: {
     fontSize: 16,

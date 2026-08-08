@@ -8,9 +8,30 @@ const THEME_STORAGE_KEY = '@fintrack_theme_mode';
 const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
-  const systemColorScheme = useColorScheme(); // 'light' | 'dark' | null | undefined
+  const hookColorScheme = useColorScheme();
+  const [systemScheme, setSystemScheme] = useState(Appearance.getColorScheme() || 'light');
   const [themeMode, setThemeModeState] = useState('system');
   const [isLoaded, setIsLoaded] = useState(false);
+
+  // Sync hook color scheme when updated by React Native
+  useEffect(() => {
+    if (hookColorScheme) {
+      setSystemScheme(hookColorScheme);
+    }
+  }, [hookColorScheme]);
+
+  // Listen for live system appearance changes (e.g. Android notification shade toggle)
+  useEffect(() => {
+    const subscription = Appearance.addChangeListener(({ colorScheme }) => {
+      if (colorScheme) {
+        setSystemScheme(colorScheme);
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -42,9 +63,18 @@ export function ThemeProvider({ children }) {
     }
   };
 
+  const currentAppearance = Appearance.getColorScheme();
+  const activeSystemScheme = (hookColorScheme === 'dark' || hookColorScheme === 'light') 
+    ? hookColorScheme 
+    : (systemScheme === 'dark' || systemScheme === 'light')
+      ? systemScheme
+      : (currentAppearance === 'dark' || currentAppearance === 'light')
+        ? currentAppearance
+        : 'light';
+
   const effectiveScheme =
     themeMode === 'system'
-      ? systemColorScheme === 'dark'
+      ? activeSystemScheme === 'dark'
         ? 'dark'
         : 'light'
       : themeMode;
