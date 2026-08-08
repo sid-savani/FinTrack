@@ -1831,6 +1831,8 @@ function AppContent() {
                 defaultAccount={budgetState.defaultAccount || 'bank'}
                 onUpdateDefaultAccount={handleUpdateDefaultAccount}
                 accounts={budgetState.accounts || []}
+                categories={budgetState.categories || []}
+                transactions={budgetState.transactions || []}
                 onClearAppData={handleClearAppData}
               />
             ) : activeScreen === 'profile' ? (
@@ -1838,6 +1840,8 @@ function AppContent() {
                 budgetSummary={dashboardData.budgetSummary}
                 transactions={budgetState.transactions || []}
                 accounts={budgetState.accounts || []}
+                categories={budgetState.categories || []}
+                currency={budgetState.currency || 'USD'}
                 finScoreData={finScoreData}
                 previousCycleScore={previousCycleScore}
                 insights={insights}
