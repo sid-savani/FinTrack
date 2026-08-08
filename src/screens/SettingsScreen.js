@@ -11,8 +11,10 @@ import {
 } from 'react-native';
 
 import AppHeader from '../components/AppHeader';
+import ExportDataModal from '../components/ExportDataModal';
 import SectionHeader from '../components/SectionHeader';
 import SettingsRow from '../components/SettingsRow';
+import { exportTransactionsToPDF } from '../data/exportService';
 import { getShadows, radii, spacing } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -30,11 +32,16 @@ export default function SettingsScreen({
   defaultAccount = 'bank',
   onUpdateDefaultAccount,
   accounts = [],
+  categories = [],
+  transactions = [],
   incomeSchedule = {},
   onClearAppData,
 }) {
   const { colors, themeMode, setThemeMode, isDark } = useTheme();
   const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
+
+  // Export Data Modal state
+  const [exportModalVisible, setExportModalVisible] = useState(false);
 
   // Currency Modal state
   const [currencyModalVisible, setCurrencyModalVisible] = useState(false);
@@ -48,6 +55,17 @@ export default function SettingsScreen({
 
   // Info Modal state (Privacy, Terms, FAQ, Licenses, Support)
   const [infoModalContent, setInfoModalContent] = useState(null);
+
+  // Export Data Handler
+  const handleExportPDF = async (options = {}) => {
+    await exportTransactionsToPDF({
+      transactions,
+      accounts,
+      categories,
+      currency,
+      ...options,
+    });
+  };
 
   // Currency Selection Handlers
   const handleCurrencySelect = (selectedCode) => {
@@ -274,8 +292,8 @@ We express our gratitude to the open source developer community.`,
               icon="📤"
               iconBg={isDark ? '#192C3D' : '#E0F2FE'}
               title="Export Data"
-              subtitle="Export transactions to CSV or PDF"
-              isComingSoon
+              subtitle="Export financial report as PDF"
+              onPress={() => setExportModalVisible(true)}
             />
             <View style={styles.rowDivider} />
             <SettingsRow
@@ -734,6 +752,14 @@ We express our gratitude to the open source developer community.`,
           </View>
         </View>
       </Modal>
+
+      {/* EXPORT DATA MODAL */}
+      <ExportDataModal
+        visible={exportModalVisible}
+        onClose={() => setExportModalVisible(false)}
+        onExportPDF={handleExportPDF}
+        transactions={transactions}
+      />
 
     </View>
   );

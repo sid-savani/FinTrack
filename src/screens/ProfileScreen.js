@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import AppHeader from '../components/AppHeader';
+import ExportDataModal from '../components/ExportDataModal';
 import FinScoreCard from '../components/FinScoreCard';
 import FinScoreDetailsModal from '../components/FinScoreDetailsModal';
 import SectionHeader from '../components/SectionHeader';
 import { formatMoney, getCurrentCycleStart } from '../data/dashboardData';
+import { exportTransactionsToPDF } from '../data/exportService';
 import { getShadows, radii, spacing } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -13,6 +15,8 @@ export default function ProfileScreen({
   budgetSummary,
   transactions = [],
   accounts = [],
+  categories = [],
+  currency = 'USD',
   finScoreData,
   previousCycleScore,
   insights = [],
@@ -24,6 +28,18 @@ export default function ProfileScreen({
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
   const [finScoreModalVisible, setFinScoreModalVisible] = useState(false);
+  const [exportModalVisible, setExportModalVisible] = useState(false);
+
+  // Export Data Handler
+  const handleExportPDF = async (options = {}) => {
+    await exportTransactionsToPDF({
+      transactions,
+      accounts,
+      categories,
+      currency,
+      ...options,
+    });
+  };
 
   // Financial Snapshot Calculations
   const snapshotData = useMemo(() => {
@@ -201,19 +217,19 @@ export default function ProfileScreen({
               <Text style={styles.actionChevron}>›</Text>
             </Pressable>
 
-            {/* Non-interactive Coming Soon Actions */}
-            <View style={[styles.actionCard, styles.actionCardDisabled]}>
-              <View style={styles.actionIconContainerDisabled}>
+            <Pressable
+              style={({ pressed }) => [styles.actionCard, pressed && styles.pressedCard]}
+              onPress={() => setExportModalVisible(true)}
+            >
+              <View style={styles.actionIconContainer}>
                 <Text style={styles.actionEmoji}>📤</Text>
               </View>
               <View style={styles.actionTextContainer}>
-                <Text style={styles.actionTitleDisabled}>Export Data</Text>
-                <Text style={styles.actionSubtitle}>Export transactions as CSV or PDF</Text>
+                <Text style={styles.actionTitle}>Export Data</Text>
+                <Text style={styles.actionSubtitle}>Export financial report as PDF</Text>
               </View>
-              <View style={styles.comingSoonBadge}>
-                <Text style={styles.comingSoonBadgeText}>Coming Soon</Text>
-              </View>
-            </View>
+              <Text style={styles.actionChevron}>›</Text>
+            </Pressable>
 
             <View style={[styles.actionCard, styles.actionCardDisabled]}>
               <View style={styles.actionIconContainerDisabled}>
@@ -279,6 +295,14 @@ export default function ProfileScreen({
         insights={insights}
         onToggleRecurringPaid={onToggleRecurringPaid}
         onNavigateToTab={onNavigateToTab}
+      />
+
+      {/* Export Data Modal */}
+      <ExportDataModal
+        visible={exportModalVisible}
+        onClose={() => setExportModalVisible(false)}
+        onExportPDF={handleExportPDF}
+        transactions={transactions}
       />
     </View>
   );
