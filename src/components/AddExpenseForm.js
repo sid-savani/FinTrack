@@ -1312,7 +1312,7 @@ const getStyles = (colors, isDark) => {
     borderRadius: radii.sm,
   },
   toggleBtnActiveExpense: {
-    backgroundColor: '#FFE7EB',
+    backgroundColor: isDark ? colors.redSoft : '#FFE7EB',
   },
   toggleBtnActiveIncome: {
     backgroundColor: colors.successSoft,
@@ -1355,7 +1355,7 @@ const getStyles = (colors, isDark) => {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.surfaceMuted,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
@@ -1363,6 +1363,30 @@ const getStyles = (colors, isDark) => {
   },
   calculatorIconText: {
     fontSize: 18,
+  },
+  dateInputWrapper: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  dateInput: {
+    paddingRight: 48,
+  },
+  calendarBtn: {
+    position: 'absolute',
+    right: 8,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  calendarIcon: {
+    width: 20,
+    height: 20,
+    tintColor: isDark ? colors.text : undefined,
   },
   categories: {
     flexDirection: 'row',

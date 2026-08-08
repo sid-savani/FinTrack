@@ -1143,12 +1143,12 @@ const getStyles = (colors, isDark) => {
     paddingHorizontal: spacing.sm,
     paddingVertical: 6,
     borderRadius: radii.sm,
-    backgroundColor: '#FFE7EB',
+    backgroundColor: isDark ? colors.redSoft : '#FFE7EB',
     borderWidth: 1,
-    borderColor: '#FDBCC5',
+    borderColor: isDark ? colors.redBorder : '#FDBCC5',
   },
   selectionDeleteTextInline: {
-    color: '#D62F4C',
+    color: isDark ? colors.red : '#D62F4C',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -1390,13 +1390,13 @@ const getStyles = (colors, isDark) => {
     borderRadius: 4,
   },
   focusBadgeHigh: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: isDark ? colors.redSoft : '#FEE2E2',
   },
   focusBadgeMedium: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: isDark ? colors.amberSoft : '#FEF3C7',
   },
   focusBadgeLow: {
-    backgroundColor: '#E6F4F1',
+    backgroundColor: isDark ? colors.surfaceMuted : '#E6F4F1',
   },
   focusPriorityText: {
     fontSize: 9,
@@ -1521,12 +1521,12 @@ const getStyles = (colors, isDark) => {
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
     borderRadius: radii.sm,
-    backgroundColor: '#FFE7EB',
+    backgroundColor: isDark ? colors.redSoft : '#FFE7EB',
     borderWidth: 1,
-    borderColor: '#FDBCC5',
+    borderColor: isDark ? colors.redBorder : '#FDBCC5',
   },
   selectionDeleteText: {
-    color: '#D62F4C',
+    color: isDark ? colors.red : '#D62F4C',
     fontSize: 13,
     fontWeight: '800',
   },

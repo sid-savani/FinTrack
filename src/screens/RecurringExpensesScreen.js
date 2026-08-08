@@ -151,18 +151,18 @@ const RecurringExpensesScreen = forwardRef(function RecurringExpensesScreen({
     const isBalanceInsufficient = !isPaid && remainingBalance < item.amountValue;
     const isOverdrawnPaid = isPaid && remainingBalance < 0;
 
-    let badgeBg = '#F3F4F6';
+    let badgeBg = isDark ? colors.surfaceMuted : '#F3F4F6';
     let badgeTextColor = colors.textMuted;
     
     if (dueStatus.status === 'paid') {
       badgeBg = colors.successSoft;
       badgeTextColor = colors.primaryDark;
     } else if (dueStatus.status === 'overdue') {
-      badgeBg = '#FEE2E2';
-      badgeTextColor = '#B91C1C';
+      badgeBg = isDark ? colors.redSoft : '#FEE2E2';
+      badgeTextColor = isDark ? colors.red : '#B91C1C';
     } else if (dueStatus.status === 'due_today' || dueStatus.status === 'due_tomorrow') {
-      badgeBg = '#FEF3C7';
-      badgeTextColor = '#B45309';
+      badgeBg = isDark ? colors.amberSoft : '#FEF3C7';
+      badgeTextColor = isDark ? colors.amber : '#B45309';
     }
 
     return (
@@ -484,7 +484,7 @@ const getStyles = (colors, isDark) => {
   cardPaid: {
     opacity: 0.78,
     borderColor: colors.border,
-    backgroundColor: '#FAFDFB',
+    backgroundColor: isDark ? colors.surfaceMuted : '#FAFDFB',
   },
   categoryIndicator: {
     width: 5,
@@ -583,17 +583,17 @@ const getStyles = (colors, isDark) => {
     marginTop: 2,
   },
   warningInsufficient: {
-    backgroundColor: '#FFFBEB',
-    borderColor: '#FEF3C7',
+    backgroundColor: isDark ? colors.amberSoft : '#FFFBEB',
+    borderColor: isDark ? colors.amberBorder : '#FEF3C7',
     borderWidth: 0.5,
   },
   warningOverdrawn: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FEE2E2',
+    backgroundColor: isDark ? colors.redSoft : '#FEF2F2',
+    borderColor: isDark ? colors.redBorder : '#FEE2E2',
     borderWidth: 0.5,
   },
   warningBadgeText: {
-    color: '#B45309',
+    color: isDark ? colors.amber : '#B45309',
     fontSize: 9,
     fontWeight: '800',
   },
@@ -626,7 +626,7 @@ const getStyles = (colors, isDark) => {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
     borderWidth: 1.5,
-    borderColor: '#CBEADF',
+    borderColor: isDark ? colors.mintBorder : '#CBEADF',
     padding: spacing.xl,
     alignItems: 'center',
     justifyContent: 'center',
@@ -668,7 +668,7 @@ const getStyles = (colors, isDark) => {
   cardSelected: {
     borderColor: colors.primary,
     borderWidth: 2,
-    backgroundColor: '#FAFDFB',
+    backgroundColor: isDark ? colors.surfaceMuted : '#FAFDFB',
   },
   checkboxContainer: {
     width: 20,
@@ -727,12 +727,12 @@ const getStyles = (colors, isDark) => {
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
     borderRadius: radii.sm,
-    backgroundColor: '#FFE7EB',
+    backgroundColor: isDark ? colors.redSoft : '#FFE7EB',
     borderWidth: 1,
-    borderColor: '#FDBCC5',
+    borderColor: isDark ? colors.redBorder : '#FDBCC5',
   },
   selectionDeleteText: {
-    color: '#D62F4C',
+    color: isDark ? colors.red : '#D62F4C',
     fontSize: 13,
     fontWeight: '800',
   },

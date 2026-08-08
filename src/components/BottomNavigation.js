@@ -75,15 +75,13 @@ const getStyles = (colors, isDark) => {
     icon: {
       width: 24,
       height: 24,
-      opacity: 0.72,
+      opacity: 1,
     },
     darkInactiveIcon: {
-      tintColor: colors.textMuted,
-      opacity: 0.85,
+      opacity: 1,
     },
     activeIcon: {
       opacity: 1,
-      tintColor: isDark ? colors.primaryDark : undefined,
     },
     label: {
       color: colors.textMuted,

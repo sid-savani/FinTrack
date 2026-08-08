@@ -387,6 +387,7 @@ export default function ManageAccountsScreen({
             <TextInput
               style={styles.formInput}
               placeholder="e.g. Pocket Cash, Savings Bond"
+              placeholderTextColor={colors.textMuted}
               value={accountNameInput}
               onChangeText={(val) => {
                 setAccountNameInput(val);
@@ -401,6 +402,7 @@ export default function ManageAccountsScreen({
             <TextInput
               style={styles.formInput}
               placeholder="e.g. 0.00"
+              placeholderTextColor={colors.textMuted}
               value={accountStartingBalanceInput}
               onChangeText={(val) => {
                 setAccountStartingBalanceInput(val);
@@ -612,6 +614,7 @@ export default function ManageAccountsScreen({
               <TextInput
                 style={styles.formInput}
                 placeholder="Account Name"
+                placeholderTextColor={colors.textMuted}
                 value={accountNameInput}
                 onChangeText={(val) => {
                   setAccountNameInput(val);
@@ -625,6 +628,7 @@ export default function ManageAccountsScreen({
               <TextInput
                 style={styles.formInput}
                 placeholder="Starting Balance"
+                placeholderTextColor={colors.textMuted}
                 value={accountStartingBalanceInput}
                 onChangeText={(val) => {
                   setAccountStartingBalanceInput(val);
@@ -983,7 +987,7 @@ const getStyles = (colors, isDark) => {
   },
   accountCardSelected: {
     borderColor: colors.primary,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: isDark ? colors.surfaceMuted : '#F0FDF4',
   },
   accountCardLeft: {
     flexDirection: 'row',
@@ -1169,12 +1173,12 @@ const getStyles = (colors, isDark) => {
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
     borderRadius: radii.sm,
-    backgroundColor: '#FFE7EB',
+    backgroundColor: isDark ? colors.redSoft : '#FFE7EB',
     borderWidth: 1,
-    borderColor: '#FDBCC5',
+    borderColor: isDark ? colors.redBorder : '#FDBCC5',
   },
   selectionDeleteText: {
-    color: '#D62F4C',
+    color: isDark ? colors.red : '#D62F4C',
     fontSize: 13,
     fontWeight: '800',
   },
@@ -1188,7 +1192,7 @@ const getStyles = (colors, isDark) => {
   },
   editAccountSheet: {
     width: '100%',
-    backgroundColor: 'rgba(255, 255, 255, 0.98)',
+    backgroundColor: colors.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: spacing.xl,
@@ -1378,7 +1382,7 @@ const getStyles = (colors, isDark) => {
   },
   incomeFreqChipActive: {
     backgroundColor: colors.successSoft,
-    borderColor: '#BFEAD8',
+    borderColor: isDark ? colors.mintBorder : '#BFEAD8',
   },
   incomeFreqChipText: {
     color: colors.textMuted,
@@ -1405,7 +1409,7 @@ const getStyles = (colors, isDark) => {
   },
   incomeDayChipActive: {
     backgroundColor: colors.successSoft,
-    borderColor: '#BFEAD8',
+    borderColor: isDark ? colors.mintBorder : '#BFEAD8',
   },
   incomeDayChipText: {
     color: colors.textMuted,

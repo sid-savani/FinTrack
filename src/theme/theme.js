@@ -26,9 +26,9 @@ export const lightTheme = {
 export const darkTheme = {
   background: '#0F1720',
   surface: '#18232F',
-  surfaceMuted: '#16212B',
+  surfaceMuted: '#142622',
   elevatedSurface: '#213040',
-  mintBorder: '#1F3832',
+  mintBorder: '#1E3A33',
   blueSoft: '#17253D',
   blueBorder: '#1E3A5F',
   amberSoft: '#332815',

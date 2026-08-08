@@ -522,17 +522,17 @@ const BudgetOverview = forwardRef(function BudgetOverview({
                         const overAmount = spentRound - limitRound;
                         const formattedOverAmount = formatMoney(overAmount);
                         remainingText = `Over by ${formattedOverAmount}`;
-                        remainingTextColor = '#C2415A';
+                        remainingTextColor = isDark ? colors.red : '#C2415A';
                         progressBarColor = colors.red;
                         rowStyle = styles.rowOverspent;
                       } else if (isReached) {
                         remainingText = 'Budget Reached';
-                        remainingTextColor = '#C2415A';
+                        remainingTextColor = isDark ? colors.red : '#C2415A';
                         progressBarColor = colors.red;
                         rowStyle = styles.rowReached;
                       } else if (isWarning) {
                         remainingText = `${category.formattedRemaining} left`;
-                        remainingTextColor = '#D97706';
+                        remainingTextColor = isDark ? colors.amber : '#D97706';
                         progressBarColor = colors.amber;
                         rowStyle = styles.rowWarning;
                       } else {
@@ -1127,13 +1127,13 @@ const getStyles = (colors, isDark) => {
     paddingRight: 28,
   },
   rowWarning: {
-    backgroundColor: '#FFFBEB',
+    backgroundColor: isDark ? colors.amberSoft : '#FFFBEB',
   },
   rowReached: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: isDark ? colors.redSoft : '#FEF2F2',
   },
   rowOverspent: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: isDark ? colors.redSoft : '#FEF2F2',
   },
   customScrollbarTrack: {
     width: 4,
@@ -1192,7 +1192,7 @@ const getStyles = (colors, isDark) => {
   progressBarTrack: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: isDark ? colors.border : colors.surfaceMuted,
     overflow: 'hidden',
     marginTop: spacing.xs,
   },
@@ -1355,30 +1355,30 @@ const getStyles = (colors, isDark) => {
     marginBottom: spacing.sm,
   },
   cardWarning: {
-    backgroundColor: '#FFFBEB',
-    borderColor: '#FCD34D',
+    backgroundColor: isDark ? colors.amberSoft : '#FFFBEB',
+    borderColor: isDark ? colors.amberBorder : '#FCD34D',
   },
   cardReached: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FCA5A5',
+    backgroundColor: isDark ? colors.redSoft : '#FEF2F2',
+    borderColor: isDark ? colors.redBorder : '#FCA5A5',
   },
   cardOverspent: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FCA5A5',
+    backgroundColor: isDark ? colors.redSoft : '#FEF2F2',
+    borderColor: isDark ? colors.redBorder : '#FCA5A5',
   },
   warningBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FCA5A5',
+    backgroundColor: isDark ? colors.redSoft : '#FEF2F2',
+    borderColor: isDark ? colors.redBorder : '#FCA5A5',
     borderWidth: 1,
     borderRadius: radii.sm,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
   },
   warningBannerText: {
-    color: '#991B1B',
+    color: isDark ? colors.red : '#991B1B',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -1494,7 +1494,7 @@ const getStyles = (colors, isDark) => {
   goalItemProgressTrack: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: isDark ? colors.border : colors.surfaceMuted,
     overflow: 'hidden',
   },
   goalItemProgressFill: {
@@ -1809,7 +1809,7 @@ const getStyles = (colors, isDark) => {
   },
   goalCardSelected: {
     borderColor: colors.primary,
-    backgroundColor: '#FAFDFB',
+    backgroundColor: isDark ? colors.surfaceMuted : '#FAFDFB',
   },
   checkboxContainer: {
     width: 20,

@@ -35,7 +35,6 @@ const getStyles = (colors, isDark) =>
     icon: {
       width: 24,
       height: 24,
-      tintColor: isDark ? colors.text : undefined,
     },
     pressed: {
       opacity: 0.72,
