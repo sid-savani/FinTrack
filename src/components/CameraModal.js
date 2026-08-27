@@ -1,12 +1,36 @@
 import { useMemo, useRef, useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Dimensions,
+  Image,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 
 import { savePhotoPermanently } from '../data/photoStorage';
 import { radii, spacing } from '../theme/theme';
 import { useTheme } from '../theme/ThemeContext';
+import { scanReceiptImage } from '../services/receipt/receiptScanner';
+import { parseReceipt } from '../services/receipt/receiptParser';
+import { matchCategory } from '../services/receipt/receiptCategoryMatcher';
+import { matchAccount } from '../services/receipt/receiptAccountMatcher';
 
-export default function CameraModal({ visible, onClose, onPhotoCaptured }) {
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+export default function CameraModal({
+  visible,
+  mode = 'photo', // 'photo' | 'scan'
+  onClose,
+  onPhotoCaptured,
+  onScanCompleted,
+  categories = [],
+  accounts = [],
+  defaultAccount,
+}) {
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => getStyles(colors, isDark), [colors, isDark]);
 
@@ -15,7 +39,10 @@ export default function CameraModal({ visible, onClose, onPhotoCaptured }) {
   const [flash, setFlash] = useState('off');
   const [capturedPhoto, setCapturedPhoto] = useState(null);
   const [isCapturing, setIsCapturing] = useState(false);
+  const [isProcessingScan, setIsProcessingScan] = useState(false);
   const cameraRef = useRef(null);
+
+  const isScanMode = mode === 'scan';
 
   const toggleCameraFacing = () => {
     setFacing((current) => (current === 'back' ? 'front' : 'back'));
@@ -30,20 +57,61 @@ export default function CameraModal({ visible, onClose, onPhotoCaptured }) {
   };
 
   const handleTakePicture = async () => {
-    if (!cameraRef.current || isCapturing) return;
+    if (!cameraRef.current || isCapturing || isProcessingScan) return;
+
     try {
       setIsCapturing(true);
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.8,
+        quality: 0.85,
         skipProcessing: false,
       });
-      if (photo && photo.uri) {
+
+      if (!photo || !photo.uri) {
+        setIsCapturing(false);
+        return;
+      }
+
+      if (isScanMode) {
+        // Run OCR + Parsing pipeline
+        setIsProcessingScan(true);
+        setIsCapturing(false);
+
+        // 1. Save photo permanently first
+        const permUri = await savePhotoPermanently(photo.uri);
+
+        // 2. Perform on-device OCR
+        const ocrResult = await scanReceiptImage(permUri);
+
+        // 3. Deterministically parse receipt
+        const parsed = parseReceipt(ocrResult);
+
+        // 4. Match category & account
+        const categoryMatch = matchCategory(parsed, categories);
+        const accountMatch = matchAccount(parsed, accounts, defaultAccount);
+
+        setIsProcessingScan(false);
+
+        if (onScanCompleted) {
+          onScanCompleted({
+            photoUri: permUri,
+            parsed,
+            categoryMatch,
+            accountMatch,
+            ocrError: ocrResult.success ? null : ocrResult.error,
+            rawText: ocrResult.text,
+          });
+        }
+
+        handleClose();
+      } else {
+        // Standard photo preview mode
         setCapturedPhoto(photo.uri);
+        setIsCapturing(false);
       }
     } catch (error) {
-      console.error('[FinTrack Camera] Failed to capture photo:', error);
-    } finally {
+      console.error('[FinTrack Camera] Capture or OCR error:', error);
       setIsCapturing(false);
+      setIsProcessingScan(false);
     }
   };
 
@@ -54,7 +122,7 @@ export default function CameraModal({ visible, onClose, onPhotoCaptured }) {
   const handleUsePhoto = async () => {
     if (capturedPhoto) {
       const permUri = await savePhotoPermanently(capturedPhoto);
-      onPhotoCaptured(permUri);
+      onPhotoCaptured && onPhotoCaptured(permUri);
       setCapturedPhoto(null);
       onClose();
     }
@@ -62,6 +130,8 @@ export default function CameraModal({ visible, onClose, onPhotoCaptured }) {
 
   const handleClose = () => {
     setCapturedPhoto(null);
+    setIsCapturing(false);
+    setIsProcessingScan(false);
     onClose();
   };
 
@@ -83,7 +153,7 @@ export default function CameraModal({ visible, onClose, onPhotoCaptured }) {
           <View style={styles.messageContainer}>
             <Text style={styles.titleText}>Camera Permission Needed</Text>
             <Text style={styles.messageText}>
-              FinTrack needs access to your camera so you can attach photo receipts to your transactions.
+              FinTrack needs access to your camera to capture and scan receipts.
             </Text>
             <Pressable
               style={({ pressed }) => [styles.permissionButton, pressed && styles.pressed]}
@@ -99,7 +169,7 @@ export default function CameraModal({ visible, onClose, onPhotoCaptured }) {
             </Pressable>
           </View>
         ) : capturedPhoto ? (
-          /* Preview captured image screen */
+          /* Preview captured image screen (photo mode) */
           <View style={styles.previewContainer}>
             <Image source={{ uri: capturedPhoto }} style={styles.previewImage} resizeMode="contain" />
             <View style={styles.previewTopHeader}>
@@ -134,17 +204,44 @@ export default function CameraModal({ visible, onClose, onPhotoCaptured }) {
               style={StyleSheet.absoluteFillObject}
               facing={facing}
               flash={flash}
-            >
-              <SafeAreaControls
-                flash={flash}
-                onToggleFlash={toggleFlash}
-                onToggleFacing={toggleCameraFacing}
-                onClose={handleClose}
-                onCapture={handleTakePicture}
-                isCapturing={isCapturing}
-                styles={styles}
-              />
-            </CameraView>
+            />
+
+            {/* Receipt Framing Guide for Scan Mode */}
+            {isScanMode && (
+              <View style={styles.framingGuideContainer} pointerEvents="none">
+                <View style={styles.framingBox}>
+                  {/* 4 Corner Indicators */}
+                  <View style={[styles.corner, styles.cornerTopLeft]} />
+                  <View style={[styles.corner, styles.cornerTopRight]} />
+                  <View style={[styles.corner, styles.cornerBottomLeft]} />
+                  <View style={[styles.corner, styles.cornerBottomRight]} />
+
+                  <View style={styles.framingLabelContainer}>
+                    <Text style={styles.framingLabel}>PLACE RECEIPT INSIDE FRAME</Text>
+                  </View>
+                </View>
+              </View>
+            )}
+
+            {/* Processing Overlay during Scan */}
+            {isProcessingScan && (
+              <View style={styles.processingOverlay}>
+                <ActivityIndicator size="large" color="#FFFFFF" />
+                <Text style={styles.processingText}>Reading receipt...</Text>
+                <Text style={styles.processingSubtext}>Processing OCR on-device</Text>
+              </View>
+            )}
+
+            <SafeAreaControls
+              isScanMode={isScanMode}
+              flash={flash}
+              onToggleFlash={toggleFlash}
+              onToggleFacing={toggleCameraFacing}
+              onClose={handleClose}
+              onCapture={handleTakePicture}
+              isCapturing={isCapturing || isProcessingScan}
+              styles={styles}
+            />
           </View>
         )}
       </View>
@@ -152,7 +249,16 @@ export default function CameraModal({ visible, onClose, onPhotoCaptured }) {
   );
 }
 
-function SafeAreaControls({ flash, onToggleFlash, onToggleFacing, onClose, onCapture, isCapturing, styles }) {
+function SafeAreaControls({
+  isScanMode,
+  flash,
+  onToggleFlash,
+  onToggleFacing,
+  onClose,
+  onCapture,
+  isCapturing,
+  styles,
+}) {
   return (
     <View style={styles.overlayControls}>
       {/* Top control bar */}
@@ -163,7 +269,9 @@ function SafeAreaControls({ flash, onToggleFlash, onToggleFacing, onClose, onCap
         >
           <Text style={styles.iconButtonText}>✕</Text>
         </Pressable>
-        <Text style={styles.cameraHeaderTitle}>In-App Camera</Text>
+        <Text style={styles.cameraHeaderTitle}>
+          {isScanMode ? 'Scan Receipt' : 'Take Photo'}
+        </Text>
         <Pressable
           style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           onPress={onToggleFlash}
@@ -268,9 +376,9 @@ const getStyles = (colors, isDark) =>
     },
     cameraHeaderTitle: {
       color: '#FFFFFF',
-      fontSize: 16,
-      fontWeight: '700',
-      textShadowColor: 'rgba(0,0,0,0.6)',
+      fontSize: 17,
+      fontWeight: '800',
+      textShadowColor: 'rgba(0,0,0,0.7)',
       textShadowOffset: { width: 0, height: 1 },
       textShadowRadius: 3,
     },
@@ -378,6 +486,98 @@ const getStyles = (colors, isDark) =>
       color: '#FFFFFF',
       fontWeight: '800',
       fontSize: 15,
+    },
+    /* Receipt Framing Guide */
+    framingGuideContainer: {
+      ...StyleSheet.absoluteFillObject,
+      justifyContent: 'center',
+      alignItems: 'center',
+      zIndex: 2,
+    },
+    framingBox: {
+      width: SCREEN_WIDTH * 0.82,
+      height: SCREEN_HEIGHT * 0.52,
+      position: 'relative',
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: 'transparent',
+      borderWidth: 1.5,
+      borderColor: 'rgba(255, 255, 255, 0.45)',
+      borderStyle: 'dashed',
+      borderRadius: 16,
+    },
+    corner: {
+      position: 'absolute',
+      width: 32,
+      height: 32,
+      borderColor: '#FFFFFF',
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.8,
+      shadowRadius: 2,
+      elevation: 4,
+    },
+    cornerTopLeft: {
+      top: -2,
+      left: -2,
+      borderTopWidth: 4,
+      borderLeftWidth: 4,
+      borderTopLeftRadius: 12,
+    },
+    cornerTopRight: {
+      top: -2,
+      right: -2,
+      borderTopWidth: 4,
+      borderRightWidth: 4,
+      borderTopRightRadius: 12,
+    },
+    cornerBottomLeft: {
+      bottom: -2,
+      left: -2,
+      borderBottomWidth: 4,
+      borderLeftWidth: 4,
+      borderBottomLeftRadius: 12,
+    },
+    cornerBottomRight: {
+      bottom: -2,
+      right: -2,
+      borderBottomWidth: 4,
+      borderRightWidth: 4,
+      borderBottomRightRadius: 12,
+    },
+    framingLabelContainer: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      backgroundColor: 'rgba(0, 0, 0, 0.65)',
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.2)',
+    },
+    framingLabel: {
+      color: '#FFFFFF',
+      fontSize: 11,
+      fontWeight: '800',
+      letterSpacing: 0.8,
+    },
+    /* Processing State Overlay */
+    processingOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: 'rgba(0, 0, 0, 0.75)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: spacing.sm,
+      zIndex: 10,
+    },
+    processingText: {
+      color: '#FFFFFF',
+      fontSize: 18,
+      fontWeight: '800',
+      marginTop: spacing.sm,
+    },
+    processingSubtext: {
+      color: 'rgba(255, 255, 255, 0.75)',
+      fontSize: 13,
+      fontWeight: '600',
     },
     pressed: {
       opacity: 0.75,

@@ -145,7 +145,52 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
   // Photo & Camera State
   const [isPhotoOptionsVisible, setIsPhotoOptionsVisible] = useState(false);
   const [isCameraModalVisible, setIsCameraModalVisible] = useState(false);
+  const [cameraMode, setCameraMode] = useState('photo');
   const [isImageViewerVisible, setIsImageViewerVisible] = useState(false);
+
+  const handleScanCompleted = ({ photoUri, parsed, categoryMatch, accountMatch, ocrError }) => {
+    if (ocrError) {
+      Alert.alert(
+        'Receipt Scanner Notice',
+        `${ocrError}\n\nThe receipt photo has been attached. You can fill in the transaction details manually.`
+      );
+    }
+
+    setForm((current) => {
+      const nextForm = { ...current };
+
+      if (photoUri) {
+        nextForm.photoUri = photoUri;
+      }
+
+      // Prefill merchant / title if detected with confidence
+      if (parsed?.merchant?.value) {
+        nextForm.title = parsed.merchant.value;
+      }
+
+      // Prefill amount if detected
+      if (parsed?.amount?.value !== null && parsed?.amount?.value !== undefined && parsed?.amount?.value > 0) {
+        nextForm.amount = String(parsed.amount.value);
+      }
+
+      // Prefill date if detected with high confidence
+      if (parsed?.date?.value && parsed?.date?.confidence >= 0.7) {
+        nextForm.date = parsed.date.value;
+      }
+
+      // Prefill category if matching score is confident and present in categories
+      if (categoryMatch?.categoryId && categories.some((c) => c.id === categoryMatch.categoryId)) {
+        nextForm.category = categoryMatch.categoryId;
+      }
+
+      // Prefill account if matching score is confident and present in filteredAccounts
+      if (accountMatch?.accountId && filteredAccounts.some((a) => a.id === accountMatch.accountId)) {
+        nextForm.accountId = accountMatch.accountId;
+      }
+
+      return nextForm;
+    });
+  };
 
   const handlePickFromGallery = async () => {
     try {
@@ -1205,10 +1250,30 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
               <Text style={styles.photoSubtitle}>Add a photo of your receipt or any proof.</Text>
             </View>
 
-            {/* Card 1: Take Photo */}
+            {/* Card 1: Scan Receipt */}
             <Pressable
               style={({ pressed }) => [styles.photoCard, pressed && styles.pressed]}
               onPress={() => {
+                setCameraMode('scan');
+                setIsPhotoOptionsVisible(false);
+                setIsCameraModalVisible(true);
+              }}
+            >
+              <View style={[styles.photoIconSquare, { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : '#EFF6FF' }]}>
+                <Text style={{ fontSize: 26 }}>🧾</Text>
+              </View>
+              <View style={styles.photoCardTextContainer}>
+                <Text style={styles.photoCardTitle}>Scan Receipt</Text>
+                <Text style={styles.photoCardSubtitle}>Auto-read details & attach receipt</Text>
+              </View>
+              <Text style={styles.photoCardChevron}>›</Text>
+            </Pressable>
+
+            {/* Card 2: Take Photo */}
+            <Pressable
+              style={({ pressed }) => [styles.photoCard, pressed && styles.pressed]}
+              onPress={() => {
+                setCameraMode('photo');
                 setIsPhotoOptionsVisible(false);
                 setIsCameraModalVisible(true);
               }}
@@ -1218,12 +1283,12 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
               </View>
               <View style={styles.photoCardTextContainer}>
                 <Text style={styles.photoCardTitle}>Take Photo</Text>
-                <Text style={styles.photoCardSubtitle}>Use your camera to take a new photo</Text>
+                <Text style={styles.photoCardSubtitle}>Use your camera to take a photo</Text>
               </View>
               <Text style={styles.photoCardChevron}>›</Text>
             </Pressable>
 
-            {/* Card 2: Choose from Gallery */}
+            {/* Card 3: Choose from Gallery */}
             <Pressable
               style={({ pressed }) => [styles.photoCard, pressed && styles.pressed]}
               onPress={() => {
@@ -1258,10 +1323,15 @@ const AddExpenseForm = forwardRef(function AddExpenseForm({
       {/* In-App Camera Modal */}
       <CameraModal
         visible={isCameraModalVisible}
+        mode={cameraMode}
         onClose={() => setIsCameraModalVisible(false)}
         onPhotoCaptured={(uri) => {
           setForm((current) => ({ ...current, photoUri: uri }));
         }}
+        onScanCompleted={handleScanCompleted}
+        categories={categories}
+        accounts={filteredAccounts}
+        defaultAccount={defaultAccount}
       />
 
       {/* Calculator Modal */}
