@@ -1,6 +1,7 @@
 💰 FinTrack
 
 A modern expense and budget tracking app built with React Native and Expo.
+demo video 🔗 https://youtube.com/shorts/F1kKfcBGPr4?si=A2NgmjR5xTE7ejBG
 
 
 
